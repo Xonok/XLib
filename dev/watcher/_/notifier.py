@@ -6,19 +6,33 @@ CREATE = 1
 CHANGE = 2
 NONE = 99
 
+def get(paths,excludes):
+	try:
+		return notifier(paths,excludes)
+	except OSError:
+		print("Notifier: no inotify available. Falling back to polling.")
+		notify = fallback_notifier()
+		for path in paths:
+			notify.add_watch(path)
+		return notify
 class notifier:
-	def __init__(self,excludes):
+	def __init__(self,paths,excludes):
+		paths = [pathutil.to_native(p) for p in paths]
+		excludes = [pathutil.to_native(p) for p in excludes]
 		self.fd = inotify.create()
-		self.paths = {}
+		self.basepaths = {}
 		self.wds = {}
+		self.paths = paths
 		self.excludes = excludes
+		for path in paths:
+			self.add_watch(path)
 	def add_watch(self,path):
 		base = path if os.path.isdir(path) else os.path.dirname(path)
 		if pathutil.path_in_scope(base,self.excludes): return
 		if base in self.wds: return
 		wd = inotify.add_watch(self.fd,base)
 		self.wds[base] = wd
-		self.paths[wd] = base
+		self.basepaths[wd] = base
 		if os.path.isdir(path):
 			for fname in os.listdir(path):
 				child = os.path.join(path,fname)
@@ -26,10 +40,10 @@ class notifier:
 					self.add_watch(child)
 	def remove_path(self,path):
 		prefix = path + os.sep
-		for wd,p in list(self.paths.items()):
+		for wd,p in list(self.basepaths.items()):
 			if p == path or p.startswith(prefix):
 				inotify.remove_watch(self.fd,wd)
-				self.paths.pop(wd,None)
+				self.basepaths.pop(wd,None)
 				self.wds.pop(p,None)
 	def read(self,timeout):
 		events = inotify.read_events(self.fd,timeout)
@@ -46,15 +60,15 @@ class notifier:
 		}
 		for wd,mask,path in events:
 			if mask & inotify.IS_IGNORED:
-				p = self.paths.pop(wd,None)
+				p = self.basepaths.pop(wd,None)
 				if p is not None:
 					self.wds.pop(p,None)
 				continue
 			if mask & inotify.Q_OVERFLOW:
 				#TODO: figure out what to do about this.
 				continue
-			base = self.paths.get(wd)
-			if base is None: continue
+			base = self.basepaths.get(wd)
+			if not base: continue
 			if mask & inotify.IS_DIR:
 				fullpath = os.path.join(base,path) if path else base
 				if mask & (inotify.CREATE | inotify.MOVED_TO):
@@ -66,11 +80,11 @@ class notifier:
 				if mask & k:
 					evt = min(evt,v)
 			if evt == NONE: continue
-			base = self.paths.get(wd)
-			if not base: continue
 			fullpath = os.path.join(base,path) if path else base
 			prev = events_out.get(fullpath,NONE)
-			if evt < prev:
+			included = pathutil.path_in_scope(fullpath,self.paths)
+			excluded = pathutil.path_in_scope(fullpath,self.excludes)
+			if evt < prev and included and not excluded:
 				events_out[fullpath] = evt
 		return events_out
 	def destroy(self):
@@ -91,6 +105,7 @@ class fallback_notifier:
 		if not file_exists:
 			return None
 		#mtime_new = ??? #Q: how to get mtime?
+		#Answer: os.stat(path).st_mtime_ns PLUS os.stat(path).st_size
 		mtime_new = 0 #placeholder
 		if mtime_old is None:
 			mtime_old = mtime_new
@@ -98,7 +113,7 @@ class fallback_notifier:
 	def check_path(self,path,changes=None):
 		if changes is None:
 			changes = []
-		if os.isdir(path):
+		if os.path.isdir(path):
 			paths = os.listdir(path)
 			for path2 in paths:
 				changes.extend(self.check_path(path2,changes))

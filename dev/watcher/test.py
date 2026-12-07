@@ -1,19 +1,23 @@
-import xwatch
+#!/usr/bin/env python3
+"""Orchestrate the watcher test suite."""
+import argparse
+from xlib_dev import watcher,xtest
 
-def on_change(events):
-	for e in events:
-		print(e)
 def run():
-	try:
-		xwatch.watch(["xwatch.py","test.py","_"],on_change)
-	except KeyboardInterrupt:
-		pass
-	#create file a
-	#initialize an inotify instance
-	#change file a - does inotify react?
-	#create file b - does inotify react?
-	#change file b - does inotify react?
-	#remove files a and b - does inotify react?
-	#close inotify
+	return xtest.run(["test"])
 
-run()
+def main():
+	p = argparse.ArgumentParser(prog="test.py")
+	p.add_argument("--watch", action="store_true", help="rerun on source or test changes")
+	args = p.parse_args()
+	if not args.watch:
+		raise SystemExit(run())
+	print("\n=== run ===")
+	run()
+	try:
+		watcher.watch(lambda _: (print("\n=== run ==="), run()), ["."], [])
+	except KeyboardInterrupt:
+		print("\nInterrupted.")
+
+if __name__ == "__main__":
+	main()

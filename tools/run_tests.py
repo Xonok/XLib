@@ -28,6 +28,7 @@ SUITES = [
 	"tools/skynet/test",
 	"dev/xtest/test",
 	"dev/xconf/test",
+	"dev/watcher/test",
 	"dev/xcsv/test",
 	"dev/xschema/test",
 	"tools/bbprs/test",
