@@ -36,11 +36,17 @@ Flags (may repeat; order affects the assembled prompt):
   --option KEY=VALUE   pass an Ollama option (temperature, seed, num_ctx,
                        num_gpu, num_thread, num_predict, ...); repeatable
   --host URL           Ollama host (default $OLLAMA_HOST or localhost:11434)
+  --fast [PATH]        enable fast generation (~2x on large models). Routes to
+                       llama-server with native MTP speculative decoding. PATH is
+                       an optional MTP-capable GGUF (saved for future use).
+  --draft [PATH]       alias for --fast
+  --speculative [PATH] alias for --fast
   --think/--no-think   force thinking on or off for thinking-capable models
   --json               print one JSON object (content, turns, tool_calls,
                        timings, error) instead of plain text
   --verbose            print turn/tool traces to stderr
   --models             list available models and exit
+                       (with --fast: list models on the llama-server endpoint)
 
 'models --detail' adds effective num_ctx, num_gpu and num_thread from
 /api/show. The default listing shows name, size, parameters, quantization,
@@ -191,6 +197,27 @@ def normalize_host(value=None):
 	return host, int(port)
 
 
+# --- fast (MTP) backend config ---
+
+def _backends_config_path():
+	return os.path.join(os.path.expanduser("~/.config/xprompt"), "backends.json")
+
+
+def load_backends():
+	try:
+		with open(_backends_config_path()) as f:
+			return json.load(f)
+	except (FileNotFoundError, json.JSONDecodeError, OSError):
+		return {}
+
+
+def save_backends(backends):
+	path = _backends_config_path()
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	with open(path, "w") as f:
+		json.dump(backends, f, indent=2)
+
+
 def coerce_option_value(value):
 	s = value
 	low = str(s).lower()
@@ -322,6 +349,29 @@ def list_models(detail=False, host=None):
 		if caps:
 			row += f"  {caps}"
 		print(row)
+
+
+def list_models_fast(detail=False, host=None):
+	"""List models available on a llama-server (OpenAI-compatible) endpoint."""
+	h, p = normalize_host(host if host else "http://localhost:8080")
+	try:
+		conn = http.client.HTTPConnection(h, p, timeout=10)
+		conn.request("GET", "/v1/models")
+		resp = conn.getresponse()
+		raw = resp.read()
+		conn.close()
+		if resp.status != 200:
+			fail(f"llama-server HTTP {resp.status}: {raw.decode(errors='replace')}", 1)
+		data = json.loads(raw)
+	except Exception as e:
+		fail(f"cannot reach llama-server: {e}", 1)
+	models = data.get("data", [])
+	if not models:
+		print("no models available")
+		return
+	for m in models:
+		mid = m.get("id", "?")
+		print(f"{mid}")
 
 
 def read_file_text(path):
@@ -809,6 +859,148 @@ def normalize_call(obj):
 	return {"id": obj.get("id") or f"call_{uuid.uuid4().hex[:8]}", "function": {"name": name, "arguments": args}}
 
 
+def _openai_model_name(host):
+	"""Query /v1/models and return the first model id, or None."""
+	h, p = normalize_host(host)
+	try:
+		conn = http.client.HTTPConnection(h, p, timeout=10)
+		conn.request("GET", "/v1/models")
+		resp = conn.getresponse()
+		raw = resp.read()
+		conn.close()
+		if resp.status != 200:
+			return None
+		data = json.loads(raw)
+		models = data.get("data", [])
+		if models:
+			return models[0].get("id")
+	except Exception:
+		pass
+	return None
+
+
+def openai_chat(model, messages, tools=None, load_timeout=DEFAULT_MODEL_TIMEOUT_LOAD, idle_timeout=DEFAULT_MODEL_TIMEOUT_IDLE, host=None, options=None, think=None):
+	"""Chat via an OpenAI-compatible endpoint (llama-server). Simple path only:
+	no tools, no images, no thinking. Returns the same structure as ollama_chat."""
+	# Resolve model name from server if not provided or if it's an Ollama name
+	if not model or ":" in model:
+		resolved = _openai_model_name(host if host else "http://localhost:8080")
+		if resolved:
+			model = resolved
+
+	# Convert messages to OpenAI format (content is already a string for simple path)
+	openai_messages = []
+	for m in messages:
+		openai_messages.append({"role": m["role"], "content": m.get("content", "")})
+
+	body = {"model": model, "messages": openai_messages, "stream": True}
+	if options:
+		if "temperature" in options:
+			body["temperature"] = options["temperature"]
+		if "seed" in options:
+			body["seed"] = options["seed"]
+		if "top_p" in options:
+			body["top_p"] = options["top_p"]
+		if "top_k" in options:
+			body["top_k"] = options["top_k"]
+		if "num_predict" in options:
+			body["max_tokens"] = options["num_predict"]
+	# Default max_tokens to avoid runaway generation (thinking models can be verbose)
+	if "max_tokens" not in body:
+		body["max_tokens"] = 1024
+
+	# Resolve host: default to localhost:8080 for fast mode
+	if host is None:
+		host = "http://localhost:8080"
+	h, p = normalize_host(host)
+
+	data = json.dumps(body).encode()
+	try:
+		conn = http.client.HTTPConnection(h, p, timeout=load_timeout)
+		conn.request("POST", "/v1/chat/completions", body=data, headers={"Content-Type": "application/json"})
+		resp = conn.getresponse()
+	except Exception as e:
+		raise RuntimeError(f"cannot reach llama-server: {e}")
+	if resp.status != 200:
+		try:
+			err = resp.read().decode(errors="replace")
+		except Exception:
+			err = ""
+		conn.close()
+		raise RuntimeError(f"llama-server HTTP {resp.status}: {err}")
+	try:
+		conn.sock.settimeout(idle_timeout)
+	except Exception:
+		pass
+
+	content_parts = []
+	reasoning_parts = []
+	wall_start = time.time()
+	usage = None
+	stream_timings = None
+	try:
+		for raw in resp:
+			line = raw.strip()
+			if not line:
+				continue
+			if line.startswith(b"data: "):
+				line = line[6:]
+			if line == b"[DONE]":
+				break
+			try:
+				chunk = json.loads(line)
+			except json.JSONDecodeError:
+				continue
+			if isinstance(chunk, dict) and "error" in chunk:
+				conn.close()
+				raise RuntimeError(f"llama-server: {chunk['error']}")
+			choices = chunk.get("choices", [])
+			if choices:
+				delta = choices[0].get("delta", {})
+				if delta.get("content"):
+					content_parts.append(delta["content"])
+				if delta.get("reasoning_content"):
+					reasoning_parts.append(delta["reasoning_content"])
+			if isinstance(chunk, dict) and chunk.get("usage"):
+				usage = chunk["usage"]
+			if isinstance(chunk, dict) and chunk.get("timings"):
+				stream_timings = chunk["timings"]
+	except socket.timeout:
+		conn.close()
+		raise RuntimeError(f"llama-server idle timeout ({idle_timeout}s with no data)")
+	except Exception as e:
+		conn.close()
+		raise RuntimeError(f"llama-server stream error: {e}")
+	conn.close()
+
+	wall_time = time.time() - wall_start
+	if stream_timings:
+		timings = {
+			"load_duration_ns": None,
+			"prompt_eval_count": stream_timings.get("prompt_n", usage.get("prompt_tokens") if usage else None),
+			"prompt_eval_duration_ns": int(stream_timings["prompt_ms"] * 1e6) if stream_timings.get("prompt_ms") else None,
+			"eval_count": stream_timings.get("predicted_n", usage.get("completion_tokens") if usage else None),
+			"eval_duration_ns": int(stream_timings["predicted_ms"] * 1e6) if stream_timings.get("predicted_ms") else None,
+			"total_duration_ns": int(wall_time * 1e9),
+		}
+	else:
+		timings = {
+			"load_duration_ns": None,
+			"prompt_eval_count": usage.get("prompt_tokens") if usage else None,
+			"prompt_eval_duration_ns": None,
+			"eval_count": usage.get("completion_tokens") if usage else None,
+			"eval_duration_ns": None,
+			"total_duration_ns": int(wall_time * 1e9),
+		}
+
+	# Prefer content (final answer); fall back to reasoning if no content produced
+	content = "".join(content_parts)
+	if not content.strip() and reasoning_parts:
+		content = "".join(reasoning_parts)
+	msg_out = {"role": "assistant", "content": content, "tool_calls": None, "timings": timings}
+	return msg_out
+
+
 def ollama_chat(model, messages, tools=None, load_timeout=DEFAULT_MODEL_TIMEOUT_LOAD, idle_timeout=DEFAULT_MODEL_TIMEOUT_IDLE, host=None, options=None, think=None):
 	payload = {"model": model, "messages": messages, "stream": True}
 	if think is not None:
@@ -1104,6 +1296,8 @@ def parse_args(argv):
 		"options": {},
 		"host": None,
 		"think": None,
+		"fast": False,
+		"fast_path": None,
 	}
 	positionals = []
 	i = 0
@@ -1217,6 +1411,18 @@ def parse_args(argv):
 				config["think"] = name == "think"
 				i += 1
 				continue
+			if name in ("fast", "draft", "speculative"):
+				# Optional path: consume next token if it looks like a file path
+				if i + 1 < n and not argv[i + 1].startswith("--"):
+					nxt = argv[i + 1]
+					if "/" in nxt or nxt.endswith(".gguf"):
+						config["fast"] = True
+						config["fast_path"] = nxt
+						i += 2
+						continue
+				config["fast"] = True
+				i += 1
+				continue
 			if name in ("verbose", "v"):
 				config["verbose"] = True
 				i += 1
@@ -1224,6 +1430,7 @@ def parse_args(argv):
 			if name in ("models", "list-models"):
 				detail = False
 				h = config.get("host")
+				fast_mode = config.get("fast", False)
 				j = i + 1
 				while j < n and argv[j].startswith("--"):
 					if argv[j] == "--detail":
@@ -1234,7 +1441,10 @@ def parse_args(argv):
 						j += 2
 					else:
 						break
-				list_models(detail=detail, host=h)
+				if fast_mode:
+					list_models_fast(detail=detail, host=h)
+				else:
+					list_models(detail=detail, host=h)
 				sys.exit(0)
 			if name in TOOLS:
 				segments.append(("tool", name))
@@ -1267,6 +1477,48 @@ def vlog(config, msg):
 
 def main(argv):
 	model, segments, config = parse_args(argv)
+
+	# --- fast (MTP) mode validation and setup ---
+	fast_mode = config.get("fast", False)
+	fast_path = config.get("fast_path")
+	if fast_mode:
+		# Collect which incompatible features are requested
+		incompatible = []
+		# check segments for tools, images
+		for kind, data in segments:
+			if kind == "tool":
+				incompatible.append(f"--{data}")
+			if kind == "image":
+				incompatible.append("--image")
+		if config.get("suffix") is not None:
+			incompatible.append("--suffix/--suffix-file")
+		if config.get("think") is not None:
+			incompatible.append("--think/--no-think")
+		if incompatible:
+			fail("fast mode is not compatible with: " + ", ".join(incompatible) +
+			     ". Run without --fast for these features.", 1)
+		# Resolve GGUF path
+		backends = load_backends()
+		if fast_path:
+			backends[model] = fast_path
+			save_backends(backends)
+		elif model in backends:
+			fast_path = backends[model]
+		else:
+			fail(f"no MTP-capable GGUF configured for {model}. "
+			     f"Use --fast PATH to specify one (e.g. --fast /path/to/model-MTP.gguf).", 1)
+		config["fast_path"] = fast_path
+		# Default host for fast mode
+		if config.get("host") is None:
+			config["host"] = "http://localhost:8080"
+		# max_turns is 1 for simple path
+		config["max_turns"] = 1
+
+	# fast mode: resolve model name from server
+	if fast_mode:
+		model_name = _openai_model_name(config["host"])
+		if model_name:
+			model = model_name
 
 	# assemble
 	enabled_tools = set()
@@ -1315,6 +1567,43 @@ def main(argv):
 	messages.append(user_msg)
 
 	tools_list = build_tool_schemas(enabled_tools)
+
+	# fast mode: simple path only, use OpenAI-compatible backend
+	if fast_mode:
+		# FIM not supported in fast mode (already validated above)
+		wall_start = time.time()
+		try:
+			assistant = openai_chat(model, messages, None, config["load_timeout"], config["idle_timeout"], host=config.get("host"), options=config.get("options"))
+			error = None
+		except RuntimeError as e:
+			assistant = {"role": "assistant", "content": "", "tool_calls": None, "timings": None}
+			error = str(e)
+		final_content = assistant.get("content", "") or ""
+		timings_list = [assistant.get("timings")]
+		turns_taken = 1
+		wall_time = time.time() - wall_start
+
+		if config.get("json"):
+			obj = {
+				"model": model,
+				"think": None,
+				"content": final_content if final_content is not None else "",
+				"turns": turns_taken,
+				"wall_time_s": wall_time,
+				"tool_calls": [],
+				"timings": timings_list,
+				"error": error,
+			}
+			sys.stdout.write(json.dumps(obj))
+			sys.stdout.write("\n")
+			sys.exit(0 if error is None else 1)
+		if error:
+			sys.stderr.write(f"error: {error}\n")
+			sys.exit(1)
+		sys.stdout.write(final_content)
+		if final_content and not final_content.endswith("\n"):
+			sys.stdout.write("\n")
+		sys.exit(0)
 
 	# FIM mode: single generate call with optional suffix; no tools, no turns.
 	if config.get("suffix") is not None:
@@ -1511,6 +1800,11 @@ def main(argv):
 	if final_content is None and error is None:
 		error = "no final answer produced"
 
+	# runtime hint: suggest --fast for capable models used without it
+	if not config.get("fast") and not json_mode and error is None and sys.stdout.isatty():
+		backends = load_backends()
+		if model in backends:
+			sys.stderr.write(f"[hint: {model} supports --fast mode (~2x faster). Use --fast for long-form generation.]\n")
 	wall_time = time.time() - wall_start
 
 	if json_mode:
