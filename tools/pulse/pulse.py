@@ -560,7 +560,7 @@ class HerdrDiffer:
 			events.append(('snapshot', None, {
 				'workspaces': [{k: w.get(k) for k in ('workspace_id', 'label', 'focused', 'tab_count')} for w in workspaces.values()],
 				'tabs': [{k: t.get(k) for k in ('tab_id', 'workspace_id', 'label', 'number', 'focused', 'agent_status', 'pane_count')} for t in tabs.values()],
-				'panes': [{k: p.get(k) for k in ('pane_id', 'tab_id', 'workspace_id', 'cwd', 'focused', 'agent', 'agent_status', 'agent_session')} for p in panes.values()],
+				'panes': [{k: p.get(k) for k in ('pane_id', 'tab_id', 'workspace_id', 'cwd', 'focused', 'agent', 'agent_status', 'agent_session', 'terminal_title')} for p in panes.values()],
 				'focus': {'workspace_id': focus[0], 'tab_id': focus[1], 'pane_id': focus[2]},
 			}))
 		else:
@@ -586,10 +586,12 @@ class HerdrDiffer:
 				old = old_panes.get(pane_id)
 				if old is None:
 					events.append(('pane', pane_id, {'op': 'create', 'tab_id': pane.get('tab_id'),
-						'cwd': pane.get('cwd'), 'agent': pane.get('agent')}))
+						'cwd': pane.get('cwd'), 'agent': pane.get('agent'), 'terminal_title': pane.get('terminal_title')}))
 				else:
 					if old.get('cwd') != pane.get('cwd'):
 						events.append(('pane', pane_id, {'op': 'cwd', 'from': old.get('cwd'), 'to': pane.get('cwd')}))
+					if old.get('terminal_title') != pane.get('terminal_title'):
+						events.append(('pane', pane_id, {'op': 'title', 'from': old.get('terminal_title'), 'to': pane.get('terminal_title')}))
 					if old.get('agent_status') != pane.get('agent_status') or old.get('agent_session') != pane.get('agent_session'):
 						events.append(('agent', pane_id, {'op': 'status',
 							'from': old.get('agent_status'), 'to': pane.get('agent_status'),
