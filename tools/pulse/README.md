@@ -67,15 +67,18 @@ GROUP BY session, tab;
 
 ```sh
 tools/pulse/pulse.py install \
-  --git-root /storage/GitHub \
-  --fs-root /storage/GitHub --fs-root /storage/Agents --fs-root /storage/Doc --fs-root ~/Desktop \
-  --handlog-glob '~/Desktop/work-*.txt' --handlog-glob '/storage/Doc/Work/*/work-*.txt'
+  --git-root "$HOME/GitHub" \
+  --fs-root "$HOME/GitHub" --fs-root "$HOME/Documents" --fs-root "$HOME/Desktop" \
+  --handlog-glob "$HOME/Desktop/work-*.txt"
 ```
 
+Pass the roots that exist on the machine; they are written to the local config
+and never hard-coded in the tool.
+
 `install` writes the config if absent, links `~/.local/bin/pulse`, writes an
-XFCE autostart entry (`~/.config/autostart/pulse.desktop`) and starts the daemon.
-This host has no systemd, so XFCE autostart is the service mechanism; `pulse`
-also holds a `flock` so a second copy exits.
+XFCE autostart entry (`~/.config/autostart/pulse.desktop`) and starts the
+daemon. This host has no systemd, so XFCE autostart is the service mechanism;
+`pulse` also holds a `flock` so a second copy exits.
 
 ```sh
 pulse status          # counts, last event per source
