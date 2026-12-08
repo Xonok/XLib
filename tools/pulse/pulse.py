@@ -959,7 +959,7 @@ def parse_handlog_text(text, year, month):
 		for line in block:
 			if line.strip().lower().startswith('plan:'):
 				plan = line.split(':', 1)[1].strip()[:200]
-			for word in ('sick', "didn't work", 'exemption', 'holiday'):
+			for word in ('sick', "didn't work", 'exemption', 'holiday', 'meeting', 'teaching', 'taught'):
 				if word in line.lower() and word not in flags:
 					flags.append(word)
 			m = re.search(r'(?:Started|Continued)(?:\s+at)?\s+(\d{1,2}(?::\d{2})?)', line, re.IGNORECASE)
