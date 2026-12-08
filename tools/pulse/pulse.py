@@ -435,6 +435,12 @@ class SampleCollector(Collector):
 
 	name = 'pulse'
 	poll_key = 'sample'
+	start_delay = 2.0
+
+	def run(self):
+		# let the X11 and herdr collectors seed their first state
+		STOP.wait(self.start_delay)
+		super().run()
 
 	def __init__(self, store, cfg):
 		super().__init__(store, cfg)
