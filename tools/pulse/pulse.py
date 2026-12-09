@@ -51,6 +51,7 @@ SETTLE = 0.2
 DEFAULT_POLL = {
 	'x11_title': 2.0,
 	'idle': 5.0,
+	'input': 1.0,
 	'sample': 15.0,
 	'herdr': 10.0,
 	'opencode': 10.0,
@@ -429,6 +430,108 @@ class X11Collector(Collector):
 				with RUNTIME['lock']:
 					if RUNTIME['window'].get('id') == window_id:
 						RUNTIME['window']['title'] = title
+
+class InputAccumulator:
+	"""Count raw input activity; never keep key identities, text or coordinates."""
+
+	def __init__(self):
+		self.lock = threading.Lock()
+		self.reset()
+
+	def reset(self):
+		self.keys = 0
+		self.buttons = {}
+		self.motion_events = 0
+		self.motion_px = 0.0
+		self.current = None
+
+	def feed(self, line):
+		with self.lock:
+			stripped = line.strip()
+			if stripped.startswith('EVENT type'):
+				self._finish()
+				m = re.match(r'EVENT type (\d+) \(([^)]+)\)', stripped)
+				if m:
+					self.current = {'type': int(m.group(1)), 'detail': None, 'vals': {}}
+				return
+			if self.current is None:
+				return
+			if stripped.startswith('detail:'):
+				try:
+					self.current['detail'] = int(stripped.split(':', 1)[1].strip())
+				except ValueError:
+					pass
+			elif stripped.startswith('valuators:'):
+				return
+			else:
+				m = re.match(r'^(\d+):\s+(-?[\d.]+)', stripped)
+				if m:
+					self.current['vals'][int(m.group(1))] = float(m.group(2))
+			if not stripped:
+				self._finish()
+
+	def _finish(self):
+		current, self.current = self.current, None
+		if not current:
+			return
+		if current['type'] == 13:
+			self.keys += 1
+		elif current['type'] == 15 and current['detail'] is not None:
+			button = str(current['detail'])
+			self.buttons[button] = self.buttons.get(button, 0) + 1
+		elif current['type'] == 17:
+			dx = current['vals'].get(0, 0.0)
+			dy = current['vals'].get(1, 0.0)
+			self.motion_events += 1
+			self.motion_px += (dx * dx + dy * dy) ** 0.5
+
+	def take(self):
+		with self.lock:
+			buttons = dict(self.buttons)
+			snap = {
+				'keys': self.keys,
+				'buttons': buttons,
+				'clicks': sum(buttons.get(str(b), 0) for b in (1, 2, 3)),
+				'scroll': {'up': buttons.get('4', 0), 'down': buttons.get('5', 0),
+					'left': buttons.get('6', 0), 'right': buttons.get('7', 0)},
+				'motion_events': self.motion_events,
+				'motion_px': round(self.motion_px, 1),
+			}
+			self.reset()
+			return snap
+
+class InputCollector(Collector):
+	"""`xinput test-xi2 --root`, aggregated into 15 s activity counts."""
+
+	name = 'input'
+
+	def __init__(self, store, cfg):
+		super().__init__(store, cfg)
+		self.acc = InputAccumulator()
+
+	def run(self):
+		self.log.info('started')
+		threading.Thread(target=self._sampler, daemon=True).start()
+		while not STOP.is_set():
+			try:
+				proc = subprocess.Popen(['xinput', 'test-xi2', '--root'],
+					stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+			except OSError as exc:
+				self.emit('error', data={'collector': self.name, 'error': str(exc)})
+				STOP.wait(30)
+				continue
+			for line in proc.stdout:
+				if STOP.is_set():
+					break
+				self.acc.feed(line)
+			proc.terminate()
+			STOP.wait(2)
+		self.log.info('stopped')
+
+	def _sampler(self):
+		while not STOP.is_set():
+			STOP.wait(self.interval)
+			self.emit('sample', data=self.acc.take())
 
 class SampleCollector(Collector):
 	"""15 s heartbeat: the backbone for attendance, away and concurrency."""
@@ -1213,7 +1316,7 @@ def cmd_run(args):
 		store.flush()
 		print(f'wrote one pass to {args.db}')
 		return 0
-	collectors = [X11Collector(store, cfg), SampleCollector(store, cfg), ScreensaverCollector(store, cfg),
+	collectors = [X11Collector(store, cfg), InputCollector(store, cfg), SampleCollector(store, cfg), ScreensaverCollector(store, cfg),
 		HerdrCollector(store, cfg), OpencodeCollector(store, cfg), GitCollector(store, cfg),
 		FsCollector(store, cfg), BrowserCollector(store, cfg), HandlogCollector(store, cfg),
 		TasksCollector(store, cfg)]
@@ -1283,6 +1386,29 @@ def selftest():
 
 	log = parse_handlog_text('1\nStarted at 9.\nStopped at 13.\n2\nStarted at 10.\nBreak at 12.\nContinued at 14.\nStopped at 16.\n', 2026, 12)
 	check('handlog segments', len(log) == 2 and log[0]['minutes'] == 240 and log[1]['minutes'] == 240, str(log))
+	acc = InputAccumulator()
+	for line in '''EVENT type 13 (RawKeyPress)
+	    detail: 38
+	    valuators:
+
+	EVENT type 2 (KeyPress)
+	    detail: 38
+	    valuators:
+
+	EVENT type 15 (RawButtonPress)
+	    detail: 1
+	    valuators:
+
+	EVENT type 17 (RawMotion)
+	    detail: 0
+	    valuators:
+	          0: 15.00 (15.00)
+	          1: 8.00 (8.00)
+
+'''.splitlines():
+		acc.feed(line)
+	snap = acc.take()
+	check('input counts', snap['keys'] == 1 and snap['buttons'].get('1') == 1 and snap['clicks'] == 1 and snap['motion_events'] == 1 and snap['motion_px'] == 17.0, str(snap))
 
 	tmp = Path(tempfile.mkdtemp(prefix='pulse-test-'))
 	(tmp / 'profiles.ini').write_text('[Profile1]\nName=brainiac\nPath=44mi8436.brainiac\n')

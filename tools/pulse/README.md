@@ -14,6 +14,7 @@ done at any time.
 | Source | Signals |
 |---|---|
 | `x11` | active window id, `WM_CLASS`, title, pid/comm, window type/state, desktop; title changes |
+| `input` | per-second keyboard/mouse **activity counts**: keypresses, clicks by button, scroll, motion events and distance. No key identities, characters or cursor coordinates. |
 | `pulse` | 15 s heartbeat: active window, idle ms, herdr focus, load, memory, battery; away/back at 2 min idle |
 | `screensaver` | blank, unblank, lock events |
 | `herdr` | per-session snapshots and deltas: focused workspace/tab/pane, tab create/rename/close, pane cwd, agent status and agent session id |
@@ -24,10 +25,10 @@ done at any time.
 | `handlog` | `work-<month>.txt` day entries: date, start/stop, computed segments, plan line, flags |
 | `tasks` | taskview rows: id, status, title, due, category, tags, importance |
 
-Not recorded: keystrokes, clipboard, message bodies, terminal output,
-screenshots, audio, or anything sent off the machine. Window titles and browser
-URLs are captured because they are the only way to tell where time went; they
-stay in the local database.
+Not recorded: key identities or typed text, clipboard, message bodies, terminal
+output, screenshots, audio, or anything sent off the machine. Input is counted,
+never content; window titles and browser URLs are captured because they are the
+only way to tell where time went, and they stay in the local database.
 
 ## Storage
 
@@ -80,6 +81,9 @@ XFCE autostart entry (`~/.config/autostart/pulse.desktop`) and starts the
 daemon. This host has no systemd, so XFCE autostart is the service mechanism;
 `pulse` also holds a `flock` so a second copy exits.
 
+Runtime dependencies: `xprop`, `xprintidle`, `xinput` and `xscreensaver-command`
+(packages `x11-utils`, `xprintidle`, `xinput`, `xscreensaver`).
+
 ```sh
 pulse status          # counts, last event per source
 pulse tail -n 30      # recent rows
@@ -89,9 +93,14 @@ pulse selftest        # parser/diff checks
 
 ## Notes and limits
 
-- **X11 only.** The active-window source uses `xprop` and `xprintidle`; it is
-	the XFCE session, not Wayland. A window covered by another window still reads
-	as "active" — this is focus, not visibility.
+- **X11 only.** The active-window source uses `xprop`, `xprintidle` and
+	`xinput`; it is the XFCE session, not Wayland. A window covered by another
+	window still reads as "active" — this is focus, not visibility.
+- **Input is counted, not captured.** `xinput test-xi2 --root` is aggregated
+	once per second: keypresses, buttons, scroll and motion distance. Key codes,
+	characters and cursor positions are discarded immediately.
+- **Input volume is the largest stream.** One row per second is ~86k rows/day;
+	expect roughly 10 MB/day and a few GB/year.
 - **Herdr polling is every 10 s**, so a tab focused and left within 10 s can be
 	missed. Focus changes are derived from snapshot diffs plus the heartbeat.
 - **opencode reads the live database read-only** (`mode=ro`), never writes it.
