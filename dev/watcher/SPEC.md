@@ -23,12 +23,16 @@ the start.
 	of each changed file, mapped to one of `REMOVE`/`CREATE`/`CHANGE`. One entry
 	per path per batch; duplicates within one read reduce to the lowest-valued
 	event.
-- `CREATE` is reported when a file or directory is created or moved into
-	scope. `CHANGE` when a file is modified or closed after writing. `REMOVE`
-	when a file or directory is deleted or moved out of scope (including
-	self-events).
-- Watching is recursive: newly created subdirectories are watched, and removed
-	directories drop their watches.
+- `CREATE` is reported when a file is created or moved into scope, including a
+	file that arrives inside a directory moved into scope. `CHANGE` when a file
+	is modified or closed after writing. `REMOVE` when a file is deleted or
+	moved out of scope.
+- Directories are an implementation detail: the callback receives file paths
+	only, never directories. Watching is recursive, so a caller watches a root
+	and need not watch each subfolder.
+- A batch is a notification, not a diff. A directory moved out of scope cannot
+	be enumerated by inotify, so its files may be reported by polling and not by
+	the inotify backend.
 - A file path is watched through its parent directory and filtered to the
 	requested file, so editor inode replacement does not lose the watch.
 - Excludes: a path equal to or under an excluded path is never reported.
@@ -58,3 +62,8 @@ the start.
 	`to_native`).
 - **Constants are bound to one internal definition** in the entry module, not
 	redefined in each backend.
+- **Directories are internal.** They are traversed so files are picked up, but
+	never reported. That keeps the callback uniform — a `REMOVE` path may no
+	longer exist, so it cannot be tested for being a directory — and a directory
+	moved into scope is reported as the files inside it, so the caller does not
+	rescan.

@@ -7,18 +7,15 @@ CHANGE = 2
 NONE = 99
 
 def get(paths,excludes):
+	paths = pathutil.fix_paths(paths)
+	excludes = pathutil.fix_paths(excludes)
 	try:
 		return notifier(paths,excludes)
 	except OSError:
 		print("Notifier: no inotify available. Falling back to polling.")
-		notify = fallback_notifier()
-		for path in paths:
-			notify.add_watch(path)
-		return notify
+		return fallback_notifier(paths,excludes)
 class notifier:
 	def __init__(self,paths,excludes):
-		paths = [pathutil.to_native(p) for p in paths]
-		excludes = [pathutil.to_native(p) for p in excludes]
 		self.fd = inotify.create()
 		self.basepaths = {}
 		self.wds = {}
@@ -73,8 +70,13 @@ class notifier:
 				fullpath = os.path.join(base,path) if path else base
 				if mask & (inotify.CREATE | inotify.MOVED_TO):
 					self.add_watch(fullpath)
+					fpaths = pathutil.get_fpaths(fullpath,self.excludes)
+					for fpath in fpaths:
+						if not pathutil.path_in_scope(fpath,self.paths): continue
+						events_out[fpath] = min(CREATE,events_out.get(fpath,NONE))
 				elif mask & inotify.MOVED_FROM:
 					self.remove_path(fullpath)
+				continue
 			evt = NONE
 			for k,v in evt_map.items():
 				if mask & k:
@@ -90,43 +92,44 @@ class notifier:
 	def destroy(self):
 		inotify.destroy(self.fd)
 class fallback_notifier:
-	#IGNORE this one for now. I'll get the inotify path correct first.
-	def __init__(self):
-		self.paths = []
+	def __init__(self,paths,excludes):
+		self.paths = paths
+		self.excludes = excludes
 		self.mtimes = {}
+		self.check_paths() #discards output, since this is the first run
 	def add_watch(self,path):
 		self.paths.append(path)
 	def read(self,timeout):
 		time.sleep(timeout)
 		return self.check_paths()
 	def check_file(self,path):
-		mtime_old = self.mtimes.get(path)
 		file_exists = os.path.exists(path)
 		if not file_exists:
 			return None
-		#mtime_new = ??? #Q: how to get mtime?
-		#Answer: os.stat(path).st_mtime_ns PLUS os.stat(path).st_size
-		mtime_new = 0 #placeholder
+		stat = os.stat(path)
+		mtime_new = (stat.st_mtime_ns,stat.st_size)
+		return mtime_new
+	def check_path(self,path,changes):
+		mtime_old = self.mtimes.get(path)
+		mtime_new = self.check_file(path)
 		if mtime_old is None:
-			mtime_old = mtime_new
-		return mtime_old != mtime_new
-	def check_path(self,path,changes=None):
-		if changes is None:
-			changes = []
-		if os.path.isdir(path):
-			paths = os.listdir(path)
-			for path2 in paths:
-				changes.extend(self.check_path(path2,changes))
+			changes[path] = CREATE
+		elif mtime_new is None:
+			changes[path] = REMOVE
+		elif mtime_old != mtime_new:
+			changes[path] = CHANGE
 		else:
-			mtime_new = self.check_file(path)
-			if mtime_new != False:
-				changes.append(mtime_new)
-		return changes
+			pass #Unchanged.
+		self.mtimes[path] = mtime_new
+		if mtime_new is None:
+			del self.mtimes[path]
 	def check_paths(self):
-		events = []
-		for path in self.paths:
-			changes = self.check_path(path)
-			events.extend(changes)
+		fpaths = pathutil.get_fpaths_all(self.paths,self.excludes)
+		events = {}
+		for fpath in fpaths:
+			self.check_path(fpath,events)
+		for fpath in list(self.mtimes.keys()):
+			self.check_path(fpath,events)
 		return events
 	def destroy(self):
 		pass

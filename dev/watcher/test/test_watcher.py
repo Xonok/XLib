@@ -75,9 +75,8 @@ def _case_file_removal(root):
 def _case_directory_creation(root):
 	sub = os.path.join(root, "sub")
 	return [root], [], [lambda: os.mkdir(sub)], \
-		lambda bs: xtest.true(
-			any(p == sub and e == watcher.CREATE for p, e in _all_events(bs)),
-			f"directory creation not reported: {_all_events(bs)}")
+		lambda bs: xtest.equal(
+			bs, [], f"directory creation should be silent: {_all_events(bs)}")
 
 def _case_recursion(root):
 	sub = os.path.join(root, "sub")
@@ -92,11 +91,25 @@ def _case_recursion(root):
 
 	return [root], [], [mk_sub, mk_child], \
 		lambda bs: (xtest.true(
-			any(p == sub and e == watcher.CREATE for p, e in _all_events(bs)),
-			f"subdirectory not reported: {_all_events(bs)}"),
+			any(p == child and e == watcher.CREATE for p, e in _all_events(bs)),
+			f"nested file not reported: {_all_events(bs)}"),
 			xtest.true(
-				any(p == child and e == watcher.CREATE for p, e in _all_events(bs)),
-				f"nested file not reported: {_all_events(bs)}"))
+				not any(p == sub for p, e in _all_events(bs)),
+				f"directory reported: {_all_events(bs)}"))
+
+def _case_file_in_new_directory(root):
+	sub = os.path.join(root, "sub")
+	child = os.path.join(sub, "f.txt")
+
+	def mk():
+		os.mkdir(sub)
+		with open(child, "w") as f:
+			f.write("x")
+
+	return [root], [], [mk], \
+		lambda bs: xtest.true(
+			any(p == child and e == watcher.CREATE for p, e in _all_events(bs)),
+			f"file in a new directory not reported: {_all_events(bs)}")
 
 def _case_file_path_filtering(root):
 	target = os.path.join(root, "target.txt")
@@ -139,6 +152,7 @@ def test_watch():
 		_case_file_removal,
 		_case_directory_creation,
 		_case_recursion,
+		_case_file_in_new_directory,
 		_case_file_path_filtering,
 		_case_excludes,
 	]
