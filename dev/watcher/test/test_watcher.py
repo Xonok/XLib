@@ -33,7 +33,8 @@ def _observe(paths, excludes, actions, wait=0.8, timeout=4.0):
 
 	try:
 		notify = watcher.get_notifier(paths, excludes)
-	except Exception as e: # noqa: BLE001 — a failed construction is part of the observation
+	# ruff: ignore[BLE001] — a failed construction is part of the observation
+	except Exception as e:
 		errors.append(e)
 		return batches, errors
 	try:
@@ -44,20 +45,23 @@ def _observe(paths, excludes, actions, wait=0.8, timeout=4.0):
 			while time.time() < until:
 				try:
 					watcher.check_once(notify, cb, 0.1)
-				except Exception as e: # noqa: BLE001 — a failed read is part of the observation
+				# ruff: ignore[BLE001] — a failed read is part of the observation
+				except Exception as e:
 					errors.append(e)
 					break
 		until = time.time() + 0.5
 		while time.time() < until:
 			try:
 				watcher.check_once(notify, cb, 0.1)
-			except Exception as e: # noqa: BLE001 — a failed read is part of the observation
+			# ruff: ignore[BLE001] — a failed read is part of the observation
+			except Exception as e:
 				errors.append(e)
 				break
 	finally:
 		try:
 			notify.destroy()
-		except Exception as e: # noqa: BLE001 — a failed cleanup is part of the observation
+		# ruff: ignore[BLE001] — a failed cleanup is part of the observation
+		except Exception as e:
 			errors.append(e)
 	return batches, errors
 
