@@ -4,12 +4,23 @@ def path_in_scope(path,paths):
 		if path_in_path(path,path_outer): return True
 	return False
 def path_in_path(path,path_outer):
-	if path.startswith("."): return False
-	return path.startswith(path_outer)
-def to_native(path):
-	return os.path.normpath(os.path.abspath(path))
+	if not path or not path_outer: return False
+	path = _normalize(path)
+	path_outer = _normalize(path_outer)
+	try:
+		return os.path.commonpath([path,path_outer]) == path_outer
+	except ValueError: #Mixed absolute/relative, or a different drive on Windows.
+		return False
+def _normalize(path):
+	#Does not follow symlinks, on purpose.
+	#On windows, makes paths lowercase, since case doesn't matter there anyway.
+	return os.path.normpath(os.path.normcase(os.path.abspath(path)))
 def fix_paths(paths):
-	return [to_native(p) for p in paths]
+	out = []
+	for path in paths:
+		if not path: continue
+		out.append(_normalize(path))
+	return out
 def get_fpaths(path,excludes=None,results=None):
 	if excludes is None:
 		excludes = []

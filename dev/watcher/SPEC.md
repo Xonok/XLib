@@ -58,8 +58,18 @@ the start.
 - **Interval is the backend timeout, not a batching window.** Inotify delivers
 	as soon as events arrive; polling sleeps the interval between scans. It is
 	internal (0.5 s) in this API.
-- **Excludes are matched relative to the watched roots** (native paths after
-	`to_native`).
+- **Excludes are matched by whole path components, not string prefixes.** A
+	path equal to or under an excluded path is never reported; `cache2` is not
+	under `cache`. The same rule decides whether an event path is inside a
+	watched root.
+- **Paths and excludes are canonicalized with `abspath`, `normpath` and
+	`normcase`, and that form is stored and reported, not only compared.**
+	Relative inputs resolve against the current directory. On Windows the
+	reported paths are lowercase, which reflects the filesystem's own
+	case-insensitivity; on POSIX `normcase` is a no-op.
+- **Symlinks are not resolved.** `realpath` is deliberately absent, so a
+	symlinked root and its target are different paths to the matcher; excludes
+	must be supplied in the same form as the watched roots.
 - **Constants are bound to one internal definition** in the entry module, not
 	redefined in each backend.
 - **Directories are internal.** They are traversed so files are picked up, but
