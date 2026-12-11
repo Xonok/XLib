@@ -15,7 +15,7 @@ def test_watch():
 	for make in scenarios:
 		with tempfile.TemporaryDirectory() as root:
 			paths, excludes, actions, check = make(root)
-			batches, errors, alive = _observe(paths, excludes, actions)
+			batches, errors = _observe(paths, excludes, actions)
 			xtest.equal(errors, [], f"{make.__name__}: unexpected errors")
 			check(batches)
 
@@ -33,9 +33,9 @@ def _observe(paths, excludes, actions, wait=0.8, timeout=4.0):
 
 	try:
 		notify = watcher.get_notifier(paths, excludes)
-	except Exception as e:
+	except Exception as e: # noqa: BLE001
 		errors.append(e)
-		return batches, errors, True
+		return batches, errors
 	try:
 		time.sleep(0.7)
 		for action in actions:
@@ -44,22 +44,22 @@ def _observe(paths, excludes, actions, wait=0.8, timeout=4.0):
 			while time.time() < until:
 				try:
 					watcher.check_once(notify, cb, 0.1)
-				except Exception as e:
+				except Exception as e: # noqa: BLE001
 					errors.append(e)
 					break
 		until = time.time() + 0.5
 		while time.time() < until:
 			try:
 				watcher.check_once(notify, cb, 0.1)
-			except Exception as e:
+			except Exception as e: # noqa: BLE001
 				errors.append(e)
 				break
 	finally:
 		try:
 			notify.destroy()
-		except Exception as e:
+		except Exception as e: # noqa: BLE001
 			errors.append(e)
-	return batches, errors, False
+	return batches, errors
 
 def _all_events(batches):
 	out = []
