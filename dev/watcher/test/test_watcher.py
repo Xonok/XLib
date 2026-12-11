@@ -1,6 +1,29 @@
 import os,time,tempfile
 from xlib_dev import watcher,xtest
 
+def test_watch():
+	scenarios = [
+		_case_file_creation,
+		_case_file_modification,
+		_case_file_removal,
+		_case_directory_creation,
+		_case_recursion,
+		_case_file_in_new_directory,
+		_case_file_path_filtering,
+		_case_excludes,
+	]
+	for make in scenarios:
+		with tempfile.TemporaryDirectory() as root:
+			paths, excludes, actions, check = make(root)
+			batches, errors, alive = _observe(paths, excludes, actions)
+			xtest.equal(errors, [], f"{make.__name__}: unexpected errors")
+			check(batches)
+
+def test_constants():
+	xtest.equal(watcher.REMOVE, 0, "REMOVE is 0")
+	xtest.equal(watcher.CREATE, 1, "CREATE is 1")
+	xtest.equal(watcher.CHANGE, 2, "CHANGE is 2")
+
 def _observe(paths, excludes, actions, wait=0.8, timeout=4.0):
 	batches = []
 	errors = []
@@ -139,26 +162,3 @@ def _case_excludes(root):
 			xtest.true(
 				any(p == kept_file and e == watcher.CREATE for p, e in _all_events(bs)),
 				f"non-excluded file not reported: {_all_events(bs)}"))
-
-def test_constants():
-	xtest.equal(watcher.REMOVE, 0, "REMOVE is 0")
-	xtest.equal(watcher.CREATE, 1, "CREATE is 1")
-	xtest.equal(watcher.CHANGE, 2, "CHANGE is 2")
-
-def test_watch():
-	scenarios = [
-		_case_file_creation,
-		_case_file_modification,
-		_case_file_removal,
-		_case_directory_creation,
-		_case_recursion,
-		_case_file_in_new_directory,
-		_case_file_path_filtering,
-		_case_excludes,
-	]
-	for make in scenarios:
-		with tempfile.TemporaryDirectory() as root:
-			paths, excludes, actions, check = make(root)
-			batches, errors, alive = _observe(paths, excludes, actions)
-			xtest.equal(errors, [], f"{make.__name__}: unexpected errors")
-			check(batches)
