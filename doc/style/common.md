@@ -68,3 +68,23 @@ language-specific rules live in `style/<language>.md` (currently
 - Unreadable code is a defect in the code: rewrite it, don't add a summary on
 	top. AI-written code needs human review; finding a file hard to follow is a
 	symptom to fix in the code, not a reason to shrink the review.
+
+## Lint rules are absolute or usual
+
+This applies to every language and every linter; the comment syntax differs, the
+policy does not.
+
+- An **absolute** rule has no legitimate per-line exception. "Never indent with
+	spaces" is absolute: no line is the one where a space indent is right, so a
+	suppression would mean nothing. An absolute rule is never suppressed.
+- A **usual** rule is right most of the time but has real exceptions. Keep it
+	enabled and suppress it **per occurrence**, with a stated reason that can be
+	checked against the code. The reason is what stops suppressions becoming the
+	default and the rule becoming noise.
+- A linter that cannot express a per-occurrence suppression cannot carry usual
+	rules. Disable those rules for that language and keep the linter for the
+	absolute ones; do not disable a usual rule globally to avoid writing its
+	exceptions.
+- Fixing the code is the default; suppressing is the exception. A suppression
+	that no longer suppresses a finding is a defect — enable the linter's
+	unused-suppression check where it has one.
