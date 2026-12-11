@@ -2,6 +2,21 @@
 
 > **Convention:** each entry cites the epiq ref of the release's ticket (e.g. `[ABC1234]`). Entries without a ref were released before this convention.
 
+## 1_0_1 [PMR34J4]
+
+Exclusion and scope matching now compares whole path components instead of
+string prefixes, so `/a/foo` no longer contains `/a/foobar` and a watched
+`target.txt` no longer reports `target.txt.bak`.
+
+Paths and excludes are canonicalized with `abspath`, `normpath` and `normcase`
+before they are stored and compared. Trailing separators, `.` and `..`
+segments, and Windows case differences therefore match the way the filesystem
+does; on POSIX `normcase` is a no-op. Symlinks are still not resolved, now by
+decision. The `path.startswith(".")` guard is gone — normalisation happens at
+the entry point, not in the matcher.
+
+This removes the prefix-matching limitation recorded in 1_0_0.
+
 ## 1_0_0 [MD11WMF]
 
 Initial release of the file-watching library.
