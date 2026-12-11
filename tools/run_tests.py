@@ -29,7 +29,7 @@ SUITES = [
 	"dev/xtest/test",
 	"dev/xconf/test",
 	"dev/watcher/test",
-	"dev/xcsv/test",
+	# xcsv is being rewritten; its old suite is archived in dev/xcsv/old/test.
 	"dev/xschema/test",
 	"tools/bbprs/test",
 	"tools/taskview/test",

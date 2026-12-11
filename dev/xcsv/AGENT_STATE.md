@@ -16,10 +16,10 @@ the agent's state, not a spec and not a decision record.
 	1_1_0 entry file, `_/`, `test/`, `test2.py`, the `xcsv2.py` sketch and `_2/`,
 	`SPEC.md`, `VERSIONS.md`, `DRAFT.md` and `README.md`. The root now holds only
 	this file, `SAID.md` and `old/`.
-- Expected breakage until the new entry file exists: `tools/run_tests.py` still
-	lists `dev/xcsv/test`, which is now gone, and `xlib_dev/tests` expects
-	`dev/xcsv/xcsv.py`, which is now gone. Both fail; restore them when the new
-	entry file lands.
+- Expected breakage until the new entry file exists: `xlib_dev/tests` expects
+	`dev/xcsv/xcsv.py`, which is now gone, so that suite fails. The runner no
+	longer lists the archived `dev/xcsv/test` suite; add the new suite when it
+	exists.
 - The released `xlib/xcsv_1_1_0.py` is untouched.
 - Format decisions so far:
 	- **Newlines:** allowed but escaped; no raw newlines. One line per record.
