@@ -36,6 +36,12 @@ def next_version(version, bump):
 		return (major + 1, 0, 0)
 	return (major, minor, revision + 1)
 
+def _is_test_file(filename):
+	"""A test file by name: `test.py`, `tests.py`, `test_*.py` or `*_test.py`."""
+	return (filename in ("test.py", "tests.py")
+		or filename.startswith("test_")
+		or filename.endswith("_test.py"))
+
 def check_major_age(library, latest, force):
 	if force:
 		return
@@ -110,12 +116,14 @@ def release(library, bump, force):
 		msg = f"{target.name} already exists in xlib/"
 		raise ValueError(msg)
 	# Scan every shipped source file (entry + internals), not tests: a dev
-	# dependency can hide in an internal module, and tests are not shipped.
+	# dependency can hide in an internal module, and tests are not shipped. A
+	# test runner may sit beside the entry (`test.py`), so tests are matched by
+	# name as well as by directory.
 	import os as _os
 	for dirpath, dirnames, filenames in _os.walk(devdir):
 		dirnames[:] = [d for d in dirnames if d not in ("tests", "test", "__pycache__")]
 		for filename in filenames:
-			if not filename.endswith(".py"):
+			if not filename.endswith(".py") or _is_test_file(filename):
 				continue
 			_source = (Path(dirpath) / filename).read_text(encoding = "utf-8")
 			_marker = None

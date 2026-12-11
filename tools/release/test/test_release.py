@@ -68,6 +68,29 @@ class TestCleanBundleIsReleased(ReleaseGateTestCase):
 		self.release_it()
 		self.assertEqual(self.written.read_text(encoding = "utf-8"), release.bundled(entry))
 
+class TestTestFilesAreNotShipped(ReleaseGateTestCase):
+	"""A test runner may sit beside the entry; it is a test, not shipped code."""
+
+	def test_an_adjacent_test_runner_does_not_block_the_release(self):
+		self.write_library(CLEAN)
+		(self.devdir / "test.py").write_text("from xlib_dev import watcher\n", encoding = "utf-8")
+		self.release_it()
+		self.assertTrue(self.written.is_file())
+
+	def test_a_test_module_does_not_block_the_release(self):
+		self.write_library(CLEAN)
+		(self.devdir / "test_helpers.py").write_text("from xlib_dev import watcher\n", encoding = "utf-8")
+		self.release_it()
+		self.assertTrue(self.written.is_file())
+
+	def test_a_shipped_internal_module_is_still_scanned(self):
+		self.write_library(CLEAN)
+		(self.devdir / "_").mkdir()
+		(self.devdir / "_" / "helper.py").write_text("from xlib_dev import watcher\n", encoding = "utf-8")
+		with self.assertRaises(ValueError) as caught:
+			self.release_it()
+		self.assertIn("dev version", str(caught.exception))
+
 class TestDirtyBundleIsRefused(ReleaseGateTestCase):
 	def test_a_bundle_carrying_a_finding_is_refused(self):
 		# D36 in action: trailing whitespace is verbatim text, so the bundler

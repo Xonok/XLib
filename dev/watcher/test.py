@@ -4,14 +4,14 @@ import argparse,os
 from xlib_dev import watcher,xtest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.path.dirname(HERE)
-EXCLUDES = [os.path.join(LIB,"__pycache__"),os.path.join(HERE,"__pycache__")]
+TESTS = os.path.join(HERE,"test")
+EXCLUDES = [os.path.join(HERE,"__pycache__"),os.path.join(TESTS,"__pycache__")]
 
 def run():
-	return xtest.run([HERE])
+	return xtest.run([TESTS])
 
 def main():
-	p = argparse.ArgumentParser(prog="test/run.py")
+	p = argparse.ArgumentParser(prog="test.py")
 	p.add_argument("--watch", action="store_true", help="rerun on source or test changes")
 	args = p.parse_args()
 	if not args.watch:
@@ -19,7 +19,7 @@ def main():
 	print("\n=== run ===")
 	run()
 	try:
-		watcher.watch(lambda _: (print("\n=== run ==="), run()), [LIB], EXCLUDES)
+		watcher.watch(lambda _: (print("\n=== run ==="), run()), [HERE], EXCLUDES)
 	except KeyboardInterrupt:
 		print("\nInterrupted.")
 
