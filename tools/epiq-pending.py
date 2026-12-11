@@ -21,6 +21,35 @@ def _event_dirs():
 		dirs[os.path.basename(os.path.dirname(os.path.dirname(path)))] = path
 	return dirs
 
+def _project_roots() -> dict:
+	"""Map project id to the repository root the registry remembers.
+
+	The state-worktree path identifies a project only by id, and an id means
+	nothing to a reader. `recent-projects.json` is written by the client and
+	already carries the root; a missing, unreadable or malformed registry just
+	leaves the line as it was.
+	"""
+	path = os.path.join(EPIQ_HOME, "recent-projects.json")
+	try:
+		with open(path) as f:
+			data = json.load(f)
+	except (OSError, ValueError):
+		return {}
+	if not isinstance(data, dict):
+		return {}
+	roots = {}
+	for entry in data.get("projects") or []:
+		if isinstance(entry, dict) and entry.get("projectId") and entry.get("root"):
+			roots[entry["projectId"]] = entry["root"]
+	return roots
+
+def _project_label(pid: str, roots: dict) -> str:
+	"""The project header: the id, plus its root when the registry knows one."""
+	root = roots.get(pid)
+	if not root:
+		return "epiq project %s" % pid
+	return "epiq project %s  root %s" % (pid, root)
+
 def _read_events(path):
 	"""Yield parsed events from a jsonl file, skipping unparseable lines."""
 	try:
@@ -179,6 +208,7 @@ def cmd_epiq_pending(args: argparse.Namespace) -> None:
 	if args.repo:
 		dirs = {pid: d for pid, d in dirs.items()
 			if pid == args.repo or args.repo in d}
+	roots = _project_roots()
 	problems = 0
 	for pid, events_dir in dirs.items():
 		committed, created, referenced, pending = _scan_project(events_dir)
@@ -187,7 +217,7 @@ def cmd_epiq_pending(args: argparse.Namespace) -> None:
 		personal = _personal_hits(events_dir)
 		if personal:
 			problems += 1
-			print("epiq project %s  (%s)" % (pid, events_dir))
+			print("%s  (%s)" % (_project_label(pid, roots), events_dir))
 			for path, index, token in personal:
 				print("  PERSONAL IDENTIFIER: %s:%d — %s" % (path, index, token))
 			print("    these writes are not published yet: edit them before they are synced")
@@ -195,14 +225,14 @@ def cmd_epiq_pending(args: argparse.Namespace) -> None:
 			print("")
 		if not stranded and not orphans and not personal:
 			if inflight:
-				print("epiq project %s: no stranded events (%d events in flight, not yet synced)"
-					% (pid, sum(r["stranded"] for r in inflight)))
+				print("%s: no stranded events (%d events in flight, not yet synced)"
+					% (_project_label(pid, roots), sum(r["stranded"] for r in inflight)))
 				print("  these writes are not durable: run epiq_sync again until this line is gone")
 			elif args.verbose:
-				print("%s: clean" % pid)
+				print("%s: clean" % _project_label(pid, roots))
 			continue
 		problems += 1
-		print("epiq project %s  (%s)" % (pid, events_dir))
+		print("%s  (%s)" % (_project_label(pid, roots), events_dir))
 		titles = _issue_titles(events_dir)
 		_print_rows(stranded, "STRANDED — no running process will drain these:",
 			"draining needs a session running as the actor, which the board refuses",

@@ -31,6 +31,11 @@ def _write(path: str, lines: list) -> None:
 	with open(path, "w") as f:
 		f.write("\n".join(lines) + "\n")
 
+def _registry(root: str, project: str, repo_root: str) -> None:
+	"""Write the registry the tool reads to name a project by its root."""
+	with open(os.path.join(root, "recent-projects.json"), "w") as f:
+		json.dump({"projects": [{"projectId": project, "root": repo_root}]}, f)
+
 def _clean_project(root: str) -> str:
 	"""A project whose committed log is self-consistent and has no pending file."""
 	events = _events_dir(root, "01CLEAN")
@@ -236,6 +241,35 @@ def test_repo_filter_restricts_to_one_project():
 		code, out = _run(root, "--repo", "01DIRTY")
 		xtest.equal(code, 1)
 		xtest.contains("ISSUE9", out)
+	finally:
+		shutil.rmtree(root)
+
+def test_project_root_is_named_next_to_the_id():
+	"""An id alone does not tell a reader which project it is."""
+	root = tempfile.mkdtemp()
+	try:
+		events = _clean_project(root)
+		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}})])
+		_age_file(path)
+		_registry(root, "01CLEAN", "/storage/fixture/clean")
+		code, out = _run(root)
+		xtest.equal(code, 1)
+		xtest.contains("epiq project 01CLEAN", out)
+		xtest.contains("root /storage/fixture/clean", out)
+	finally:
+		shutil.rmtree(root)
+
+def test_malformed_registry_leaves_the_header_alone():
+	"""The registry is a convenience; a broken one must not hide the report."""
+	root = tempfile.mkdtemp()
+	try:
+		_clean_project(root)
+		with open(os.path.join(root, "recent-projects.json"), "w") as f:
+			f.write("{not json")
+		code, out = _run(root, "--verbose")
+		xtest.equal(code, 0)
+		xtest.contains("epiq project 01CLEAN: clean", out)
 	finally:
 		shutil.rmtree(root)
 
