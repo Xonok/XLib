@@ -1,5 +1,5 @@
 #!/bin/sh
-# xlint pre-commit hook — runs xlint on staged .py/.md/.sh/.c/.h files.
+# xlint pre-commit hook — runs xlint on every staged file xlint checks.
 # Install: tools/hooks/install.sh
 
 set -eu
@@ -11,17 +11,19 @@ if [ -z "$root" ]; then
 	exit 1
 fi
 
-# Collect staged .py, .md, .sh, .c and .h files. The shell scripts carry no style
-# rules, but they are files a personal identifier can be pasted into, and the
-# personal-identifier check is what catches that. C/C-header files get the shared
-# whitespace checks (leading blank, double blank, space indent, trailing
-# whitespace, final newline).
+# The list of files to check comes from xlint itself (`--suffixes`), never from
+# this file. A copy of the list here drifted once already: it was written when
+# xlint was Python/Markdown only, `.c`/`.h`/`.sh` were added by hand, and the
+# JS/TS/HTML languages xlint gained afterwards were never added — so staged
+# files of those languages reached a commit unchecked. Asking xlint means a
+# language it learns is covered here without this file changing.
 #
-# The list is NUL-separated and handed to xlint with `xargs -0`, because a
-# filename may contain a space: a newline-joined list expanded as `$staged`
-# word-splits into half a filename, and xlint then reports "not found" for a path
-# that was never a path — the commit is refused with a style message naming
-# nothing real. `-r` keeps a run with nothing staged from invoking xlint at all.
+# The staged list is NUL-separated and handed to xlint with `xargs -0`, because
+# a filename may contain a space: a newline-joined list expanded as `$staged`
+# word-splits into half a filename, and xlint then reports "not found" for a
+# path that was never a path — the commit is refused with a style message
+# naming nothing real. `-r` keeps a run with nothing staged from invoking xlint
+# at all.
 
 # Find xlint without assuming this checkout holds it. A workspace that borrows
 # the tools reaches them through a symlinked tools/; one that installs them gets
@@ -44,9 +46,27 @@ if [ -z "$xlint" ]; then
 	exit 1
 fi
 
+# One pathspec per suffix xlint checks. An xlint too old to answer has a list
+# that has fallen behind too, so it is refused rather than guessed at.
+if ! suffixes=$(python3 "$xlint" --suffixes); then
+	echo "xlint-hook: could not read xlint's suffix list from $xlint." >&2
+	echo "xlint-hook: update xlint (it may predate --suffixes), or point XLIB at an XLib checkout." >&2
+	echo "xlint-hook: refusing the commit rather than passing it unchecked." >&2
+	exit 1
+fi
+set --
+for suffix in $suffixes; do
+	set -- "$@" "*$suffix"
+done
+if [ $# -eq 0 ]; then
+	echo "xlint-hook: xlint reported no suffixes, so the style gate would check nothing." >&2
+	echo "xlint-hook: refusing the commit rather than passing it unchecked." >&2
+	exit 1
+fi
+
 # Run xlint from the repo root, so the staged paths resolve.
 cd "$root"
-if ! git diff --cached --name-only --diff-filter=ACM -z -- '*.py' '*.md' '*.sh' '*.c' '*.h' \
+if ! git diff --cached --name-only --diff-filter=ACM -z -- "$@" \
 	| xargs -0 -r python3 "$xlint" --; then
 	echo "xlint-hook: commit blocked by style violations above." >&2
 	echo "xlint-hook: run 'python3 $xlint <files>' to see details." >&2

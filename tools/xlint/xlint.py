@@ -131,6 +131,7 @@ def watch(rules, args):
 def main():
 	parser = argparse.ArgumentParser(description="Check Python, Markdown, JavaScript/TypeScript, HTML and C files against XLib style rules")
 	parser.add_argument("paths", nargs="*", type=Path, default=[Path(".")])
+	parser.add_argument("--suffixes", action="store_true", help="print the file suffixes xlint checks, one per line, and exit")
 	parser.add_argument("--watch", action="store_true", help="stay running, redraw the issue list when files change")
 	parser.add_argument("--output", "-o", type=Path, default=None, metavar="FILE", help="write the report to FILE (empty when clean)")
 	parser.add_argument("--no-repo-rules", action="store_true", help="do not load the checkout's repo rules")
@@ -159,6 +160,14 @@ def main():
 	parser.add_argument("--no-html-bad-closer", action="store_true", help="disable the html closing tag check")
 	parser.add_argument("--no-html-depth", action="store_true", help="disable the html indentation depth check")
 	args = parser.parse_args()
+
+	# The suffix list is a query, not a lint run: no path is needed and none is
+	# validated, so the commit hook can ask xlint what it checks before it has
+	# staged paths to hand over.
+	if args.suffixes:
+		for suffix in _io._ALL_SUFFIXES:
+			print(suffix)
+		return 0
 
 	for entry in args.paths:
 		if not entry.exists():
