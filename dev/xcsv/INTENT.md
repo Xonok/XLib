@@ -5,8 +5,9 @@ order he made them. Nothing here is an agent paraphrase. A new statement is
 appended with its date; an old one is never edited. The agent's own state is in
 `.agents/agent-notes-secretary-4.md`.
 
-**One substitution:** the work project's name is replaced with
-`[the work project]`; this repository is public and employer project names may
+**Two substitutions:** the work project's name is replaced with
+`[the work project]` and the developer's name with `[a developer]`; this
+repository is public, so employer project names and other people's names may
 not appear in it (`doc/personal-data.md`). The meaning is unchanged.
 
 ## S1 — 2026-12-11
@@ -78,3 +79,304 @@ not appear in it (`doc/personal-data.md`). The meaning is unchanged.
 > I changed my mind about agent state. Commit it whenever anything in xcsv is committed. That keeps the historic record more clear.
 > Comments are allowed and they are a single token that starts with // and ends with the end of the line. Therefore, there can be no other tokens after a comment on the same line.
 > For quoting, prefer the ordinary csv mechanisms when available. If anything extra needs quoting, prefer most common quoting mechanism. For newlines that's \n for example.
+
+## S8 — 2026-12-11
+
+> An idle thought:
+> Traveller is a handcrafted project that I value highly. Any code that goes into it needs to be something I can vouch for as if I had written it myself. Since xcsv is necessary for Traveller most of all, this is a critical constraint. Therefore, if the result of the rewrite makes me feel regret, it needs to be scrapped entirely and will probably be replaced with a handwritten version. This experiment is intended to avoid having to handwrite everything while still retaining control over the code.
+> Essentially, if I can't say "I wrote it" without feeling iffy, then I didn't write it, AI did to a degree where I can't call it mine.
+>
+> Imports are to be treated as expensive. There is rough logic for how expensive somewhere in the Agents repo.
+> Overall the key point is that adding an import to avoid 10 lines is generally not worth, no matter how efficient the imported solution is.
+> The key exception is cases where someone else's code has characteristics that I can't reasonably reproduce. Anything cryptography-related falls into this category, because I'm not smart enough to do cryptography right and too smart to attempt to.
+>
+> [a developer] believes AI makes mistakes mostly in the big picture thinking and especially architecture. His approach to dealing with that is to first focus on function signatures and call graphs before anything else.
+> We'll try that and see how much it helps.
+> I call him the reluctant AI guy. He seems more trustworthy than the average person talking about AI, because he fundamentally doesn't believe in AI. It seems like his whole process is a way of carving out a space where he can believe, but with evidence.
+>
+> Let's start with the raw part. I want heavy test coverage throughout this project. Every edge case that we end up discussing needs to be expressed as a test so that it's repeatable. This avoids cases where issues creep back in due to changes in focus.
+>
+> Initially let's write just a single file: xcsv.py in the library root.
+>
+> The most important concern for now is tokenization.
+>
+> Tokenization is easy to test, so let's start with 2 functions:
+> tokenize(line) -> list[token]
+> test_tokenize() -> None
+>
+> I have strong opinions about types. Languages like C split the variable into a type and name. I prefer having names that map to specific types instead. Machine-verification is not in scope for this right now, but is something I want eventually.
+> A token is string | null. It is a string if there were quotes, a null if there weren't any.
+> A line is a string that either does or doesn't end with a newline depending on how the "lines" function in python works.
+> A line is not nullable and passing a null or non-string line is simply wrong - error immediately. This will eventually be a typechecking concern, but for now we need to do it the stupid way, since I don't have a typechecking solution that I can vouch for in python. The one we have is AI-written and needs to be rewritten for the same reasons as xcsv.
+>
+> What tokenize does:
+> *Split by commas
+> *Handle quotes properly, like in ordinary CSV.
+> *Commas within quoted strings don't count.
+> *Returns a list of tokens.
+> *The returned list is never None, but it can be empty.
+>
+> What test_tokenize does:
+> *Runs tokenize on several inputs designed to validate or break it.
+> *For each input, asserts the right behaviour - either a specific error, or a specific returned value.
+>
+> XTest will not be used before I deem it necessary, because it's an extra dependency.
+>
+> You can write the initial file and I'll see what I think of it.
+
+## S9 — 2026-12-11
+
+> Part of why I write things in such detail and include random thoughts is that this is the first iteration of a process I intend to standardize. When proper reference exists of my thought process, fewer details will be needed to start a similar process next time.
+
+## S10 — 2026-12-13
+
+> About process:
+> *Remember my preferences in general. Will datamine this project later to find recurring issues with interpretation.
+> *Treating Xonok as my name is always okay. It identifies me enough without being my real name.
+>
+> About code.
+> *Reduce documentation. Good docs are minimal.
+> *Define types.
+> *Factor out stuff
+> *Drop unquoted whitespace. Then it won't block comments.
+> *Keep unquoted non-empty(after trim) fields as if they were quoted, with whitespace trimmed.
+> *Need to accept all 3 newline options as input. Only omit unix style as output.
+> *Move test cases into a separate file in fixtures. Case-result pairs. Raw input string and JSON as output maybe.
+> *Consider if JSON can express output properly and what extensions might be needed.
+
+## S11 — 2026-12-13
+
+> Something I noticed: moving test data into a separate file is not always a good idea. It's a good idea here because the amount of data required to test CSV is huge and the format is simple.
+>
+> About code:
+> *Keep folder tree depth minimal. Simpler that way.
+> *Don't duplicate folder name in file name.
+> *Trim every token in general. Anything outside quotes can be trimmed if it's whitespace. Newlines are special, so this doesn't apply to them.
+> *The first test file is always test.py, adjacent to the API one.
+>
+> Consider file splitting a way of expressing concerns in a tree-like structure.
+> Initially the whole tree of concerns should be one file.
+> If that file grows beyond some limit, look at its concerns and factor out the biggest one into a single extra file.
+> Reasoning:
+> *Code file complexity grows at a faster than linear rate with file size.
+> *Every extra file adds a flat amount of complexity.
+> The same repeats on the level of files and folders:
+> *Amount of files in a folder adds complexity at a faster than linear rate.
+> *A folder has a flat complexity cost.
+> *Every step deeper has a higher complexity cost.
+>
+> This suggests treating code structure as a way to minimize an abstract measure of cost in the form of perceived complexity. This is easy to get wrong if you follow it too simply.
+> These mechanical rules are just an approximation.
+> What's more important is the intent behind them, which is harder to pin down, but is roughly:
+> *All code takes some mental space to understand.
+> *Clearly visible patterns make it take less space, because the mental picture becomes a compressed representation that drops redundant information.
+> *Real complexity is not redundancy and can never be dropped without causing issues.
+> *Real complexity is expressed in the constraints that must be followed, so in other words the concerns.
+> *Therefore, code with more concerns is harder to understand.
+> *Working with code that exceeds mental capacity means concerns are dropped even if they shouldn't be.
+> *A hierarchical approach to dependencies forces all concerns to flow one way.
+> *Therefore it becomes possible to isolate concerns from each other and thus work at a higher level of abstraction.
+> The mechanical rules are a thinking aid to point at problems deeper down and should not be used for diagnosis, only for detecting issues.
+>
+> This is some of the deeper reasoning behind API files and other orchestrators.
+
+## S12 — 2026-12-13
+
+> Something to consider regarding agent state...
+> In voidwake, the agent state tends to grow without limit. This suggests deepseek 4.1 flash at the very least and maybe most models in general are unlikely to purposefully avoid the degradation that comes from feeding in too much state.
+> This suggests it's necessary to manage the complexity of that as well. I won't give precise guidelines about it for now, but you should make sure that doesn't become a problem. Main way I foresee it happening is that even if I give you a general guideline to avoid it, you might simply pass over it when focusing on something else. If that happens too many times, performance will degrade as bloat and conflicting thought processes build up.
+>
+> It seems we're mostly past the stage of obvious structural defects.
+> I'll take a look with neovim, since lazygit in a half-size window is too cramped.
+>
+> Current code is acceptable, but not yet great. I'd say what it needs is simplification and clarity.
+>
+> Code review:
+> *Function names say what, implementations how, comments why(only if surprising).
+> *Docstring explanation is fine in API, but put it right before function definition, not inside.
+> *For very short guards, make them single-line. Especially valuable when multiple in a row, since it turns separate if blocks into a simple block of "if this, do that".
+> *For non-trivial functions, avoid mixing abstraction layers.
+> *A longer function gets more complex the more distinct parts it consists of. A long list of var[x] = y is fine - condenses mentally into a block.
+> *Every change in pattern breaks momentum, staying on the same abstraction layer maintains it.
+> *Calling a function is indirection, which increases complexity in a flat way, but slows the above-linear increase that multiple distinct parts in a function cause. Best when many lines of code can be grouped into a clear operation. This is an example of narrow interface, deep implementation.
+> *If tracing functionality requires going multiple functions deep, each step is more expensive than the last.
+> *Empty lines serve are a hard break. Use them minimally, but do so when it's necessary. Usually avoid in favor of better naming.
+> *A hard break prevents reading the parts before and after as the same block. Best used when not doing so would be confusing. Usually not necessary that often.
+> *A shorter piece of code with the same functionality is generally superior, unless it's harder to read.
+>
+> Theoretical examples...
+>
+> Bad(too many lines):
+> a = {
+> 	b: c
+> }
+> Good(nice and compact):
+> a = {b:c}
+>
+> Bad(line too complicated:
+> a = {b:c,d:OtherLib.mod.foo(1,"x",9),f:g,h:i}
+> Good(cleaner pattern, but feels like 2 patterns jammed together):
+> a = {
+> 	b: c,
+> 	d: OtherLib.mod.foo(1,"x",9),
+> 	f: g,
+> 	h: i
+> }
+> Better:
+> foo_var = OtherLib.mod.foo(1,"x",9) #long pattern-breaking statement separated
+> a = {b:c, d:foo_var, f:g, h:i} #dict became simple, meaningful pairs grouped.
+>
+> Bad:
+> Pythagorean_Triangle_Formula(first_side,second_side) -> c
+> 	first_side_squared = first_side*first_side
+> 	second_side_squared = second_side*second_side
+> 	third_side = sqrt(first_side_squared+second_side_squared)
+> 	return third_side
+> Faults with it:
+> *Function name reads as a sentence, trying to carry the whole weight of its context on its own.
+> *Function name contains capital letters and _, requiring me to press shift every time I have to use it.
+> *Function name is long - adds significant size to all places calling it, forcing second-order decisions like extra lines. In short, the caller loses some control over code shape by having to deal with it.
+> *Long names that don't add much meaning, including the function name.
+> *Overly long names make structure hard to parse. Wall of text in code form, most of the screen space is names.
+> *Since everything is long, it forces extra lines in the implementation, making surrounding context harder to keep in mind.
+> Good:
+> hypotenuse(a,b):
+> 	return sqrt(a*a + b*b)
+> Why it's good:
+> *Boring, won't surprise anyone.
+> *Formula is clearly visible.
+>
+> Code is often produced to be maximally simple for a beginner. However, beginners quickly stop being beginners, so accommodations made for them can easily backfire for everyone else.
+> Expecting more than the absolute basics from a reader is good. The initial learning bump can pay for itself if it leads to a clear understanding of standard rules that apply everywhere.
+> This means that good code structure enforces a learning requirement, but whatever learning it requires is minimal and broadly applicable.
+> The bad version of this rule would be when there are multiple competing systems, or when refactoring is neglected, such that any reasonable amount of learning won't get a reader up to speed. Learning might be offered as a benefit then too, but that learning would be fake and meaningless, because the point of learning is the ratio between effort and payoff. If effort is high and payoff overly specific, then the learning is low-value and more likely to deal mental harm than to improve productivity.
+
+## S13 — 2026-12-13
+
+> Regarding abstraction, consider implicit abstraction as real too.
+> The function name is a clear signal of the expected level of abstraction. If it doesn't match the implementation, then either the name or the implementation is faulty.
+> I'll annotate the tokenize function line by line with my thoughts. ("#x:")
+> Done.
+> Overall impression: a few questionable decisions, but mostly sane structure and abstractions.
+> Most of my comments are simply notes about what the code does.
+> Some represent my overall views, not just feedback on this specific piece of code. Those should end up in intent.
+>
+> After you've understood my feedback you can address and remove the comments I added.
+>
+> Regarding very short guards, the "very short" part is important. When I look at the following line my eyes grasp it as multiple chunks, so it doesn't feel short enough to apply the rule. This is mostly because of the length.
+> if not isinstance(line, str): raise TypeError(f"line must be a string, not {type(line).__name__}")
+> Error messages in general tend to cause a guard to surpass the length limit, thus forcing a separate line. That's not an issue, it just means the very short guard clause doesn't apply.
+> The best example of the rule in action is something like:
+> def foo(a):
+> 	if a is None: return
+> 	...
+> In this example, a newline would make it more complex, not less.
+> In my head the rule is a combination of a few factors:
+> *Complexity - If I don't understand the line at a glance, then even a short line will fail the criterion.
+> *Length - the rule can never apply if my eyes need to move in order to read the full line. "At a glance" requires that it fits within the focused part of my field of vision.
+>
+> Unpacking complexity a bit further, if the pattern in the if isn't one of the common patterns that my mind treats as a symbol, then I can't read it as a set of 2-3 "tokens". Having to parse it for meaning makes it more effort than a glance, therefore fails the check.
+> There are cases where this leads me to turn the condition into a variable that I compute beforehand on a separate line. Then a condition that requires parsing can be turned into a simple statement. For example:
+> is_owned = Access.ship.get(cname)
+> is_here = Position.ship.is_at(shipname,x,y)
+> is_valid = is_owned and is_here
+> if not is_valid: return
+
+## S14 — 2026-12-13 (code review annotations)
+
+The human's `#x:` annotations from `dev/xcsv/xcsv.py`, kept verbatim where
+they state general views rather than notes on what this code does. The code
+comments themselves were removed after the feedback was applied.
+
+**On the type block:**
+
+> I'd prefer "line = str" here too. This is fighting python a bit, but I'll explain it a bit.
+> x: longer explanation
+> I prefer to avoid redundancy. Often languages with required types create boilerplate in the form of "typename typename_a = val".
+> However, the name of a variable might already suggest its type, so when possible I'd like to treat the name and type of a variable as the same thing.
+> With a few standard contextual aliases this would make a separate type annotation unneeded in common cases.
+> Therefore most of a codebase could be made to work without explicit type annotations, while still stating what the expectation is.
+> Just like normal type annotations, this can become a lie unless enforced.
+> I intend to mechanize this eventually when I make a typechecker library.
+
+**On the loop:**
+
+> most generic loop type, least informative. Might be the right choice anyway. EDIT: it's the wrong choice in this case. See #LOOP_TYPE below.
+> strange to put it here. Since the loop end condition is entirely clear, it should be in the loop definition, not handled here. #LOOP_TYPE
+> this should be "return tokens" #LOOP_TYPE
+
+**On multiple returns:**
+
+> multiple return is properly used - would be an issue if one of the params was discarded in some cases.
+
+**On `line.find('"', i)`:**
+
+> x: needed to read the docs
+> Apparently the second parameter is the place in the string to start from.
+> Due to the function name, I'd say this is a surprising way to use the function.
+> Deserves a why comment or should be replaced with a similarly short alternative that doesn't confuse.
+
+**On the doubled quote:**
+
+> Looks like it keeps the quote. I'd not do that, since it's different from ordinary python strings then.
+
+## S15 — 2026-12-13
+
+> 1. By the context I thought that the quotation mark being kept wasn't an escape quote, but instead just the end quote of a string. Quote escaping is fine.
+> 2. You have a good point regarding the repo style. I guess until I have the typechecker I'd use a silly but clear pattern like line: line, where the redundancy is at least explicit.
+> Once the typechecker is available I'd remove the annotation, but keep the behaviour of erroring on a missing annotation, with the addition that an alias for the typename counts as a type annotation too.
+> One detail: I wouldn't apply the same logic to inbuilt types, since that would break things like isinstanceof.
+> A line is just a string, but it's a string with semantic meaning beyond the ordinary. That's what makes the alias useful.
+> In stronger languages, this would automatically check my assumptions. I.e. 2 different types that are essentially ints in the end could error when used instead of each other, since despite being programmatically coherent it's still logically incoherent.
+> Part of the point of writing the type checker is to add this kind of functionality to python.
+>
+> In any case, the current state of tokenize is useful.
+> I went and annotated test.py too.
+
+## S16 — 2026-12-13 (test.py annotations)
+
+The human's `#x:` annotations from `dev/xcsv/test.py`, kept verbatim where they
+state general views. The code comments themselves were removed after the
+feedback was applied.
+
+**On the error map:**
+
+> I'd group the dict keys with values, as explained previously.
+
+**On the case path:**
+
+> defensive programming against cwd being different. Don't. Expect test.py being run from the folder it's in instead.
+
+**On comma spacing:**
+
+> I'd group variables here: "for line,expected in cases:"
+> I'd not use a space inside the function call. As long as variables don't contain dots this isn't necessary.
+> When a dot is present in this situation, the space would be necessary, or the variable would need to be rebinded first to avoid the dot.
+
+**On `isinstance`:**
+
+> isinstance suggests expected can be something else than a dict.
+> if all it can be is dict or None, check for None directly instead.
+
+## S17 — 2026-12-13
+
+> I'd say i should be fine as a loop index, but not a function parameter.
+> Function parameters should prefer semantic names, unless they are on the math side where not doing so is the norm.
+> The semantic name for "position in..." is idx. It's still short, but more informative.
+>
+> If expected can be many things, then a union of types would make sense, as would explicitly handling the cases and adding an else for "the world fell out from under us" style cases.
+
+## S18 — 2026-12-13
+
+> The current state is good. You can commit.
+> Next session there will be some code movement and writing the next API function.
+> There are multiple reasons for a new session:
+> *Context usage is at a point where it makes sense to clear it.
+> *A fresh session tests how much is lost when I use /new. If the process is set up right, I expect that even without explicit prodding you'll know to persist whatever state is needed.
+>
+> The next session's success case is:
+> *Most(>50%) of this session's issues not reoccurring on the next piece of code, which would suggest that persistence is handled right. Progressively increasing trust outcome.
+> The next session's failure case is:
+> *Most issues reoccurring(80%+) and needing me to prod again. Low trust outcome, suggesting need for process improvements, or constant supervision.
+>
+> Anything in between is at least iterative improvement.
