@@ -7,44 +7,42 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Layout
 
-`dev/xcsv/`: `xcsv.py` (API), `_/` (`__init__.py`, `_tokenize.py` = tokenizer),
-`test.py` and `tokenize.json` (adjacent), `INTENT.md`, `AGENT_STATE.md`, `old/`.
-No `test/`/`fixtures/` folder; one data file does not earn one (S11).
+`dev/xcsv/`: `xcsv.py` (API), `_/` (`__init__.py`, `_tokenize.py`, `_serialize.py`),
+`test.py` and `tokenize.json`/`serialize.json` (adjacent), `INTENT.md`,
+`AGENT_STATE.md`, `old/`. No `test/`/`fixtures/` folder (S11).
 
 ## State
 
 - `_/_tokenize.py`: `line = str`, `token = str | None`, `tokenize` and helpers
 	`_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
-- `xcsv.py`: docstring, `from ._ import _tokenize`, own type aliases (not
-	mirrored), wrapper `tokenize` with identical header. Files in `_/` start with
-	`_` so module names never collide with API names (S24).
-- `test.py` imports `_tokenize` from `_` and runs `tokenize.json` (79 cases):
-	`cd dev/xcsv && python3 test.py`. Green, xlint clean; not in the runner (S8).
-	No path hacks (S22).
-- Pending his review in the working tree (no commit, S21); released `xlib/xcsv_1_1_0.py` untouched.
+- `_/_serialize.py`: `line`, `value = str | int | float | bool | None`; `serialize`
+	quotes when needed and escapes `\n`/`\r`/`\\` in quotes; `comment(txt)` adds
+	`//` itself and writes raw, last; a bad value raises `TypeError` naming idx.
+- `xcsv.py`: docstring, `from ._ import _serialize,_tokenize`, own aliases,
+	wrappers `tokenize`, `serialize`, `comment` with identical headers (S19).
+- `test.py` imports `_serialize`/`_tokenize` directly and runs the two JSON case
+	files: `cd dev/xcsv && python3 test.py`. Tokenize + serialize cases green;
+	round-trip is RED on escapes (tokenize does not decode them). Not in runner.
+- Committed on `master`; released `xlib/xcsv_1_1_0.py` untouched.
 
 ## Behavior
 
 - Non-`str` line raises `TypeError`; tokens are trimmed outside quotes.
 - Blank/whitespace line gives `[]`; empty unquoted field is `None`.
-- `//` at a field's first non-space is one comment token to line end, right-
-	trimmed; quoted `"//x"` and mid-field `//` are data.
+- `//` at a field's first non-space is one comment token to line end, right-trimmed; quoted `"//x"` and mid-field `//` are data.
 - LF, CRLF and CR accepted; LF only on output.
 - Ordinary CSV quoting; doubled quotes; mid-field quote literal; junk after a
 	closing quote or an unterminated quote raises `ValueError`.
-- Escapes are not decoded.
+- A single `None` serializes to an empty line, which tokenizes as `[]`.
 
 ## Open
 
-- Escaping (`\n`, `\\`): tokenizer or a later layer?
-- Embedded raw newline is not rejected.
-- Comments and data are one token out of `tokenize`; the file layer needs them apart.
+- Tokenize must decode `\n`/`\r`/`\\` in quotes, tag comments, reject raw newlines (S26).
 - Table mode: short rows, header row, schema-change row; network framing.
 
 ## Next
 
-Next: the next API function; then escaping, the writer, the table layer (a fresh
-session picks this up from `INTENT.md` and this file without prodding, S18).
+Next: tests and tokenize (fresh session, S29); then the table layer (S18).
 
 ## Standing rules
 
@@ -77,3 +75,5 @@ passes on tests alone. Never ask him to repeat a rule.
 - S21: no commit right after finishing; leave changes for his review, then commit when asked.
 - S23: import files whole, never names from them; a name stays qualified by its source.
 - S24: files in `_/` carry a leading `_` in their name, so imports need no alias.
+- S27: blank lines break blocks — API functions grouped by mode, internals by layer (export, sub, helper).
+- S28: `txt` not `text`; `token` names only strings/null; `comment(txt)` adds `//` itself.

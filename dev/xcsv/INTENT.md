@@ -422,3 +422,52 @@ feedback was applied.
 > Hm, I'd like to avoid the alias if possible, since it prevents or complicates merging multiple imports into a single line.
 > It seems the simplest solution would be to prepend _ to files in the _ folder, which feels weird, but would avoid the alias.
 > An alternative would be to rename the file in some other fashion, but I like how self-contained it currently is.
+
+## S25 — 2026-12-15
+
+> You can commit now.
+>
+> About serialize...
+> The name "serialize" works for me.
+> I'm not entirely sure if taking in a list is the best option. I see an opportunity to use destructured parameters instead for convenience. That would simplify the function's usage.
+> A separate version that takes in a list can be provided if that format is useful enough.
+> Let's talk about what serialize would need to do.
+
+## S26 — 2026-12-15
+
+> Overall I favor keeping code simple. If deciding whether to quote the value is a significant complication, one option of dealing with it would be to always quote. However, it seems the various reasons that enforce quotes could perhaps be expressed in a way that makes the whole check a couple lines. In that case, judging case by case would be superior.
+> Since the input expectations are really simple, it might be possible to have a short check that errors when any parameter is bad and says which one it was, possibly by index, since a bad parameter isn't necessarily printable.
+>
+> 1. Agreed on \n and \\. I'd say \r gets escaped too. Only in quoted fields.
+> Don't initially touch tokenize. Make serialize correct, then make sure tests catch the issue. Fixing tokenize is a separate piece of work, even if short.
+> 2. That's a good point. I'd say the average use-case should not try to be too smart, so comments need to be identified in some form. Perhaps the simplest way is a wrapper for input that needs to be treated as a comment.
+> That is, input that needs to end up as a comment can be passed through a function that packs it into something the system understands as a comment, then passed in normally.
+> 3. I'd say yes.
+> 4. What's passed is just a parameter, so the None case isn't logically very distinct from a single-field case, except for the specific way it happens to get encoded. Is there any reason to not do it like that?
+> 5. If something can easily be coerced into a string, it should be. The ones to reject are those that can't be, or where it seems entirely wrong to do so.
+
+## S27 — 2026-12-15
+
+> Treat spaces as a block break. Putting them between all functions suggests every function is a world unto itself.
+> For xcsv, it would make sense to keep functions of the same mode(raw,dict,parser) together in the API.
+> Within internal files it would make sense to group by layer. Often there are 2 layers, sometimes 3. The maximal version for very complex cases should be blocks something like:
+> 1. Functions to export into API. Complex ones would be high-level orchestrators.
+> 2. Suborchestrators. Just one layer of those at most. If more are needed, it suggests the file is too big. Usually even one layer is too much, so this is the optional block.
+> 3. Helpers that aren't directly used from the outside.
+
+## S28 — 2026-12-15
+
+> The serialize file doesn't seem to have the grouping done yet.
+> I avoid text as a variable name and instead use txt because of how it's slightly special in JS. It's also shorter that way, though that doesn't matter much.
+> Regarding comments, I don't want the comment wrapper to require an explicit "//" from the user, because that creates a way for the user to do it wrong and doesn't seem to provide any benefit.
+> Within reason, make invalid states unrepresentable.
+> _encode disagrees with the value type from above.
+> Also, token is for me a string-only variable name, so when value can be anything other than a string or null it feels wrong to see "token: value"
+>
+> Regressions according to my constraints from the previous session:
+> *The guard in the serialize function is one-line, but the error message makes it too long for that.
+> *"for idx, token" has an extra space.
+
+## S29 — 2026-12-15
+
+> Seems good. You can commit. Then I'll use /new and we'll talk about tests and tokenize.
