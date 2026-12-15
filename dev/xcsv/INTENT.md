@@ -3,7 +3,7 @@
 **Verbatim, append-only.** The human's statements about this rewrite, in the
 order he made them. Nothing here is an agent paraphrase. A new statement is
 appended with its date; an old one is never edited. The agent's own state is in
-`.agents/agent-notes-secretary-4.md`.
+`AGENT_STATE.md`.
 
 **Two substitutions:** the work project's name is replaced with
 `[the work project]` and the developer's name with `[a developer]`; this
@@ -380,3 +380,45 @@ feedback was applied.
 > *Most issues reoccurring(80%+) and needing me to prod again. Low trust outcome, suggesting need for process improvements, or constant supervision.
 >
 > Anything in between is at least iterative improvement.
+
+## S19 — 2026-12-15
+
+> The code move to start with is to factor the current code out of the API file. It was a good place to write it, but now we need space for the next one.
+> tokenize is nicely self-contained logic, so put it as a single file in the _ folder and add an API wrapper in the API file.
+> By API wrapper I mean:
+> *For each function that should be available from outside, add a function that simply calls the internal file's version and has an identical header. This way the parameters are clearly visible.
+> *If something extra needs to be said, say it right before the header. Generally avoid it, since having to do that means the signature didn't carry all relevant information. Sometimes the signature can't, which is why this rule exists.
+> *Define the types in both files, don't mirror them.
+> *Mirror errors if there are any. Currently there aren't.
+> *Add a docstring at the very start of the API file, before any imports. This docstring should start with a section that explains very shortly what's going on and then lists the main things in the API, with short human explanations in the same line using a dash.
+>
+> The reason to do the code move this late is that it delays decisions for as long as reasonably possible, thus enabling us to make maximally good decisions about a key longterm concern - code structure.
+
+## S20 — 2026-12-15
+
+> My explanation is meant as a loving and more accurate representation of the architecture of libraries in XLib. Treat it as a more accurate expression of intent than the previously written down rules, which were written as an AI paraphrase of my intent when I experimented with autonomy and wanted to see how far AI can go on its own.
+> The current project is meant as a more realistic workflow - one where my intent can be more detailed while still getting a speedup and (as I've discovered) a quality increase from letting AI write code.
+> The quality increase is the surprising part. It seems to derive from AI being worse at writing things how I want them initially, which then prompts me to think through and document things more explicitly, thus bringing things to a place where AI actually is good - following clear rules.
+
+## S21 — 2026-12-15
+
+> As usual, I want to review changes, which is the reason to not make a commit immediately after finishing a piece of work.
+
+## S22 — 2026-12-15
+
+> tokenize is a short enough word that it doesn't need to be shortened when moving code to _ folder.
+> For test.py, import internals directly if needed. Avoid path hacks, since the locations of files relative to test.py are known.
+> Essentially, test.py can be an alternative main that runs tests instead of exposing API.
+>
+> Is using ._ instead of _ necessary due to some consideration?
+
+## S23 — 2026-12-15
+
+> On the other hand, when importing a file you should import the file as a whole, not its names. The point is that it maintains a connection to where things come from, so a name defined outside is distinct from a local name,
+> Therefore, when I say test.py should import internals directly if needed, I mean internal files, not specific names from internal files.
+
+## S24 — 2026-12-15
+
+> Hm, I'd like to avoid the alias if possible, since it prevents or complicates merging multiple imports into a single line.
+> It seems the simplest solution would be to prepend _ to files in the _ folder, which feels weird, but would avoid the alias.
+> An alternative would be to rename the file in some other fashion, but I like how self-contained it currently is.

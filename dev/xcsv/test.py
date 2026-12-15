@@ -1,6 +1,7 @@
 """Run the tokenizer's checked-in cases."""
 
-import json,xcsv
+import json
+from _ import _tokenize
 
 _ERRORS = {"TypeError":TypeError, "ValueError":ValueError}
 
@@ -12,15 +13,15 @@ def test_tokenize() -> None:
 		_check_case(raw,expected)
 
 # Check one case: expected tokens, or an object naming the error.
-def _check_case(raw: object, expected: list[xcsv.token] | dict[str, str]) -> None:
+def _check_case(raw: object, expected: list[_tokenize.token] | dict[str, str]) -> None:
 	if isinstance(expected, dict):
 		try:
-			xcsv.tokenize(raw)
+			_tokenize.tokenize(raw)
 		except _ERRORS[expected["error"]]:
 			return
 		raise AssertionError(f"{raw!r} did not raise {expected['error']}")
 	elif isinstance(expected, list):
-		tokens = xcsv.tokenize(raw)
+		tokens = _tokenize.tokenize(raw)
 		assert tokens == expected, f"{raw!r} gave {tokens!r}, expected {expected!r}"
 	else:
 		raise AssertionError(f"malformed case result {expected!r}")
