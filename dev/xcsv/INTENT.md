@@ -471,3 +471,10 @@ feedback was applied.
 ## S29 — 2026-12-15
 
 > Seems good. You can commit. Then I'll use /new and we'll talk about tests and tokenize.
+
+## S30 — 2026-12-15
+
+> Let's continue xcsv.
+> The first thing to do is to have a code move for tests just like we had with tokenize. The test.py function needs to remain the orchestrator. It's the implementation that should leave.
+> The folder for tests should be called "test" and test.py should import it without any path tricks.
+> Since there is a roundtrip test, it would make sense to use a single file for the implementations of both the tokenize and serialize tests.

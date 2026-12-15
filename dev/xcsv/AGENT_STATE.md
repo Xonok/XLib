@@ -7,9 +7,8 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Layout
 
-`dev/xcsv/`: `xcsv.py` (API), `_/` (`__init__.py`, `_tokenize.py`, `_serialize.py`),
-`test.py` and `tokenize.json`/`serialize.json` (adjacent), `INTENT.md`,
-`AGENT_STATE.md`, `old/`. No `test/`/`fixtures/` folder (S11).
+`dev/xcsv/`: `xcsv.py` (API), `_/` internals, `test/` (`__init__.py`, `raw.py`),
+`test.py` (orchestrator), JSON cases adjacent, `INTENT.md`, `AGENT_STATE.md`, `old/`.
 
 ## State
 
@@ -20,9 +19,9 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 	`//` itself and writes raw, last; a bad value raises `TypeError` naming idx.
 - `xcsv.py`: docstring, `from ._ import _serialize,_tokenize`, own aliases,
 	wrappers `tokenize`, `serialize`, `comment` with identical headers (S19).
-- `test.py` imports `_serialize`/`_tokenize` directly and runs the two JSON case
-	files: `cd dev/xcsv && python3 test.py`. Tokenize + serialize cases green;
-	round-trip is RED on escapes (tokenize does not decode them). Not in runner.
+- `test.py` imports `test.raw` and calls its three test functions; `test/raw.py`
+	imports `_serialize`/`_tokenize` and runs the JSON cases. Run from its folder:
+	`cd dev/xcsv && python3 test.py`. Cases green; roundtrip RED on escapes.
 - Committed on `master`; released `xlib/xcsv_1_1_0.py` untouched.
 
 ## Behavior
@@ -42,7 +41,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Next
 
-Next: tests and tokenize (fresh session, S29); then the table layer (S18).
+Next: tokenize escapes (S26); then the table layer (S18).
 
 ## Standing rules
 
@@ -77,3 +76,4 @@ passes on tests alone. Never ask him to repeat a rule.
 - S24: files in `_/` carry a leading `_` in their name, so imports need no alias.
 - S27: blank lines break blocks — API functions grouped by mode, internals by layer (export, sub, helper).
 - S28: `txt` not `text`; `token` names only strings/null; `comment(txt)` adds `//` itself.
+- S30: tests live in `test/`; `test.py` stays the orchestrator; import the package directly, no path tricks; coupled tests share one file.
