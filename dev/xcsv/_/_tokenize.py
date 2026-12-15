@@ -1,6 +1,7 @@
 # A value's name states its type.
 line = str
 token = str | None
+_ESCAPES = {"\\n":"\n", "\\r":"\r", "\\\\":"\\"}
 
 # Split one CSV line into its tokens; an empty unquoted field is None.
 def tokenize(line: line) -> list[token]:
@@ -41,6 +42,10 @@ def _quoted(line: line, idx: int) -> tuple[token, int]:
 		if line.startswith('""', idx):
 			# Ordinary CSV: a doubled quote is one literal quote.
 			chars.append('"')
+			idx += 2
+		elif line[idx:idx + 2] in _ESCAPES:
+			# Only the escapes serialize writes are decoded; anything else stays raw.
+			chars.append(_ESCAPES[line[idx:idx + 2]])
 			idx += 2
 		elif line[idx] == '"':
 			idx = _skip_space(line, idx + 1)

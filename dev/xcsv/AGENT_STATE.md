@@ -12,8 +12,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## State
 
-- `_/_tokenize.py`: `line = str`, `token = str | None`, `tokenize` and helpers
-	`_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
+- `_/_tokenize.py`: `line`, `token`, `_ESCAPES`, `tokenize`; helpers `_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
 - `_/_serialize.py`: `line`, `value = str | int | float | bool | None`; `serialize`
 	quotes when needed and escapes `\n`/`\r`/`\\` in quotes; `comment(txt)` adds
 	`//` itself and writes raw, last; a bad value raises `TypeError` naming idx.
@@ -21,7 +20,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 	wrappers `tokenize`, `serialize`, `comment` with identical headers (S19).
 - `test.py` imports `test.raw` and calls its three test functions; `test/raw.py`
 	imports `_serialize`/`_tokenize` and runs the JSON cases. Run from its folder:
-	`cd dev/xcsv && python3 test.py`. Cases green; roundtrip RED on escapes.
+	`cd dev/xcsv && python3 test.py`. Cases and roundtrip green.
 - Committed on `master`; released `xlib/xcsv_1_1_0.py` untouched.
 
 ## Behavior
@@ -32,16 +31,17 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 - LF, CRLF and CR accepted; LF only on output.
 - Ordinary CSV quoting; doubled quotes; mid-field quote literal; junk after a
 	closing quote or an unterminated quote raises `ValueError`.
+- Quoted fields decode `\n`/`\r`/`\\`; other backslashes and raw newlines stay literal.
 - A single `None` serializes to an empty line, which tokenizes as `[]`.
 
 ## Open
 
-- Tokenize must decode `\n`/`\r`/`\\` in quotes, tag comments, reject raw newlines (S26).
+- Comment tokens from `tokenize` are still plain strings; comment tagging open.
 - Table mode: short rows, header row, schema-change row; network framing.
 
 ## Next
 
-Next: tokenize escapes (S26); then the table layer (S18).
+Next: the table layer (S18). Escapes implemented leniently (S26); awaiting review (S21).
 
 ## Standing rules
 

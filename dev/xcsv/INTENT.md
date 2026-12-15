@@ -478,3 +478,10 @@ feedback was applied.
 > The first thing to do is to have a code move for tests just like we had with tokenize. The test.py function needs to remain the orchestrator. It's the implementation that should leave.
 > The folder for tests should be called "test" and test.py should import it without any path tricks.
 > Since there is a roundtrip test, it would make sense to use a single file for the implementations of both the tokenize and serialize tests.
+
+## S31 — 2026-12-15
+
+> 1. The right solution would be one that doesn't force things one way or the other unless it needs to. I'd say the simplest solution might be treating all input data as entirely raw. That is, inputs could contain things that need escaping, which get escaped, and the rest remaining as it was. That would imply a best-effort approach to parsing existing CSV, but need not mean that writing it is an issue.
+> 2. Yes.
+> 3. Choose based on point 1.
+> 4. Choose based on point 1.
