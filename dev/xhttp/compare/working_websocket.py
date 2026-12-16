@@ -49,7 +49,7 @@ def handshake(client, key: str) -> bool:
 	}
 	
 	try:
-		return response.send_response(client, 101, **headers_response) or False
+		return response.send_response(client,101, **headers_response) or False
 	except Exception:
 		# Log but don't crash - return False to indicate failure
 		traceback.print_exc()
@@ -88,20 +88,20 @@ def _build_frame(opcode: int, payload: bytes, fin: bool = True, masked: bool = F
 	
 	if length < 126:
 		b2 = mask_bit | length
-		header = struct.pack('BB', b1, b2)
+		header = struct.pack('BB',b1,b2)
 	elif length < 65536:
 		b2 = mask_bit | 126
-		header = struct.pack('BBH', b1, b2, length)
+		header = struct.pack('BBH',b1,b2,length)
 	else:
 		b2 = mask_bit | 127
-		header = struct.pack('BBQ', b1, b2, length)
+		header = struct.pack('BBQ',b1,b2,length)
 	
 	if masked:
 		# Generate random mask
 		import os
 		mask = os.urandom(4)
 		header += mask
-		masked_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		return header + masked_payload
 	else:
 		return header + payload
@@ -114,12 +114,12 @@ def _parse_frame(client, leftover: bytearray) -> tuple:
 		(opcode, payload, fin) or (None, None, None) on connection close
 	"""
 	# Read first 2 bytes
-	b1 = _read_exact(client, 1, leftover)
+	b1 = _read_exact(client,1,leftover)
 	if not b1:
 		return None, None, None
 	b1 = b1[0]
 	
-	b2 = _read_exact(client, 1, leftover)
+	b2 = _read_exact(client,1,leftover)
 	if not b2:
 		return None, None, None
 	b2 = b2[0]
@@ -131,33 +131,33 @@ def _parse_frame(client, leftover: bytearray) -> tuple:
 	
 	# Extended length
 	if length == 126:
-		ext = _read_exact(client, 2, leftover)
+		ext = _read_exact(client,2,leftover)
 		if not ext:
 			return None, None, None
-		length = struct.unpack('>H', ext)[0]
+		length = struct.unpack('>H',ext)[0]
 	elif length == 127:
-		ext = _read_exact(client, 8, leftover)
+		ext = _read_exact(client,8,leftover)
 		if not ext:
 			return None, None, None
-		length = struct.unpack('>Q', ext)[0]
+		length = struct.unpack('>Q',ext)[0]
 	
 	# Read mask if present
 	mask = None
 	if masked:
-		mask = _read_exact(client, 4, leftover)
+		mask = _read_exact(client,4,leftover)
 		if not mask or len(mask) != 4:
 			return None, None, None
 		mask = bytes(mask)
 	
 	# Read payload
-	payload = _read_exact(client, length, leftover)
+	payload = _read_exact(client,length,leftover)
 	if payload is None:
 		return None, None, None
 	payload = bytes(payload)
 	
 	# Unmask if needed
 	if masked and mask:
-		payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 	
 	return opcode, payload, fin
 
@@ -199,7 +199,7 @@ def send(ctx, msg: str) -> bool:
 	"""
 	if msg is None:
 		raise err.WSMessageNone("WebSocket message must not be None")
-	if not isinstance(msg, str):
+	if not isinstance(msg,str):
 		raise err.WSMessageMustBeString("WebSocket messages must be strings")
 	
 	# Check if shutdown
@@ -207,7 +207,7 @@ def send(ctx, msg: str) -> bool:
 		return False
 	
 	payload = msg.encode('utf-8')
-	frame = _build_frame(OP_TEXT, payload, fin=True, masked=False)
+	frame = _build_frame(OP_TEXT,payload, fin=True, masked=False)
 	
 	try:
 		ctx["_send"].put(frame, timeout=1.0)
@@ -220,7 +220,7 @@ def send_binary(ctx, data: bytes) -> bool:
 	if ctx.get("_shutdown", threading.Event()).is_set():
 		return False
 	
-	frame = _build_frame(OP_BINARY, data, fin=True, masked=False)
+	frame = _build_frame(OP_BINARY,data, fin=True, masked=False)
 	
 	try:
 		ctx["_send"].put(frame, timeout=1.0)
@@ -232,11 +232,11 @@ def close(ctx, code: int = 1000, reason: str = "") -> bool:
 	"""Send a close frame and initiate shutdown."""
 	ctx["_shutdown"].set()
 	
-	payload = struct.pack('>H', code)
+	payload = struct.pack('>H',code)
 	if reason:
 		payload += reason.encode('utf-8')
 	
-	frame = _build_frame(OP_CLOSE, payload, fin=True, masked=False)
+	frame = _build_frame(OP_CLOSE,payload, fin=True, masked=False)
 	
 	try:
 		ctx["_send"].put(frame, timeout=1.0)
@@ -248,7 +248,7 @@ def _send_pong(client, payload: bytes) -> bool:
 	"""Send a pong frame directly to client (not through queue)."""
 	if len(payload) > 125:
 		return False
-	frame = _build_frame(OP_PONG, payload, fin=True, masked=False)
+	frame = _build_frame(OP_PONG,payload, fin=True, masked=False)
 	try:
 		client.sendall(frame)
 		return True
@@ -301,7 +301,7 @@ def receiver(client, ctx, on_message, on_close):
 	"""
 	try:
 		while not ctx["_shutdown"].is_set():
-			opcode, payload, fin = _parse_frame(client, ctx["req"]["leftover"])
+			opcode,payload,fin = _parse_frame(client, ctx["req"]["leftover"])
 			
 			if opcode is None:
 				# Connection closed
@@ -310,17 +310,17 @@ def receiver(client, ctx, on_message, on_close):
 			if opcode == OP_CLOSE:
 				# Received close frame from client - must respond with close frame per RFC 6455
 				# Echo the close code/reason back
-				close_frame = _build_frame(OP_CLOSE, payload, fin=True, masked=False)
+				close_frame = _build_frame(OP_CLOSE,payload, fin=True, masked=False)
 				try:
 					client.sendall(close_frame)
 				except Exception:
 					pass
-				on_close(client, ctx)
+				on_close(client,ctx)
 				break
 			
 			elif opcode == OP_PING:
 				# Auto-respond with pong
-				_send_pong(client, payload)
+				_send_pong(client,payload)
 				continue
 			
 			elif opcode == OP_PONG:
@@ -331,16 +331,16 @@ def receiver(client, ctx, on_message, on_close):
 				# Text message
 				try:
 					text = payload.decode('utf-8')
-					on_message(client, ctx, text)
+					on_message(client,ctx,text)
 				except UnicodeDecodeError:
 					# Invalid UTF-8 in text frame
-					on_close(client, ctx)
+					on_close(client,ctx)
 					break
 				continue
 			
 			elif opcode == OP_BINARY:
 				# Binary message
-				on_message(client, ctx, payload)
+				on_message(client,ctx,payload)
 				continue
 			
 			else:
@@ -349,7 +349,7 @@ def receiver(client, ctx, on_message, on_close):
 	
 	except Exception:
 		traceback.print_exc()
-		on_close(client, ctx)
+		on_close(client,ctx)
 	
 	finally:
 		ctx["_receiver_done"].set()
@@ -376,8 +376,8 @@ def serve_websocket(req, on_message=None, on_open=None, on_close=None):
 	method = req["method"]
 	headers = req["headers"]
 	
-	upgrade = headers.get("upgrade", "").lower()
-	connection = headers.get("connection", "").lower()
+	upgrade = headers.get("upgrade","").lower()
+	connection = headers.get("connection","").lower()
 	key = headers.get("sec-websocket-key")
 	version = headers.get("sec-websocket-version")
 	
@@ -395,24 +395,24 @@ def serve_websocket(req, on_message=None, on_open=None, on_close=None):
 	
 	# Create send_ws closure that captures context
 	def send_ws(msg):
-		send(ctx, msg)
+		send(ctx,msg)
 	
-	ctx = create_context(req, send_ws)
+	ctx = create_context(req,send_ws)
 	
 	# Perform handshake
-	if not handshake(client, key):
+	if not handshake(client,key):
 		if on_close:
-			on_close(client, ctx)
+			on_close(client,ctx)
 		return None
 	
 	# Call on_open
 	if on_open:
 		try:
-			on_open(client, ctx)
+			on_open(client,ctx)
 		except Exception:
 			traceback.print_exc()
 			if on_close:
-				on_close(client, ctx)
+				on_close(client,ctx)
 			return None
 	
 	# Start receiver thread
@@ -424,7 +424,7 @@ def serve_websocket(req, on_message=None, on_open=None, on_close=None):
 	recv_thread.start()
 	
 	# Run sender in current thread (blocks until done)
-	sender(client, ctx)
+	sender(client,ctx)
 	
 	# Wait for receiver to finish
 	recv_thread.join(timeout=2.0)

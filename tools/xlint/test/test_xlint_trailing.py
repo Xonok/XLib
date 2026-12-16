@@ -98,10 +98,10 @@ def test_a_missing_final_newline_is_reported():
 	xtest.equal(_messages("content"), ["missing final newline"])
 
 def test_two_trailing_blank_lines_are_reported_in_markdown():
-	xtest.equal(_messages("content\n\n\n", ".md"), ["double blank line"])
+	xtest.equal(_messages("content\n\n\n",".md"), ["double blank line"])
 
 def test_two_trailing_blank_lines_are_reported_in_python():
-	xtest.equal(_messages("content\n\n\n", ".py"), ["double blank line"])
+	xtest.equal(_messages("content\n\n\n",".py"), ["double blank line"])
 
 def test_two_trailing_blank_lines_are_reported_in_javascript():
-	xtest.equal(_messages("content\n\n\n", ".js"), ["double blank line"])
+	xtest.equal(_messages("content\n\n\n",".js"), ["double blank line"])

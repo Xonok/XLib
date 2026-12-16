@@ -21,7 +21,7 @@ import xtest
 TOOL = REPO / "tools" / "agent-coord.py"
 
 def load_tool():
-	spec = importlib.util.spec_from_file_location("agent_coord", TOOL)
+	spec = importlib.util.spec_from_file_location("agent_coord",TOOL)
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module
@@ -93,7 +93,7 @@ def _worker_carrying(agent_id):
 @_fixture
 def test_the_number_is_one_sequence_per_role_across_folders(f):
 	f.launch_from("XLib")
-	xtest.equal(f.allocate(os.getpid()), "XLib/secretary-1", "the first window in the first folder takes 1")
+	xtest.equal(f.allocate(os.getpid()), "XLib/secretary-1","the first window in the first folder takes 1")
 	f.launch_from("Agents")
 	xtest.equal(f.allocate(os.getppid()), "Agents/secretary-2",
 		"a window in another folder takes the next number, not 1 again")
@@ -101,11 +101,11 @@ def test_the_number_is_one_sequence_per_role_across_folders(f):
 @_fixture
 def test_a_role_with_hyphens_is_a_sequence_of_its_own(f):
 	xtest.equal(f.allocate(os.getpid(), role="worker-north-mini-code"),
-		"XLib/worker-north-mini-code-1", "the long role counts from 1")
+		"XLib/worker-north-mini-code-1","the long role counts from 1")
 	xtest.equal(f.allocate(os.getppid(), role="worker-north"),
-		"XLib/worker-north-1", "a shorter role does not see the long role's number")
+		"XLib/worker-north-1","a shorter role does not see the long role's number")
 	xtest.equal(f.allocate(1, role="worker-north-mini-code"),
-		"XLib/worker-north-mini-code-2", "and the long role continues")
+		"XLib/worker-north-mini-code-2","and the long role continues")
 
 @_fixture
 def test_a_closed_window_s_number_comes_back_while_a_worker_carries_it(f):
@@ -144,8 +144,8 @@ def test_free_does_not_hold_a_number_for_a_live_worker(f):
 
 @_fixture
 def test_a_live_launcher_keeps_its_number(f):
-	xtest.equal(f.allocate(os.getpid()), "XLib/secretary-1", "the live launcher takes 1")
-	xtest.equal(f.allocate(os.getppid()), "XLib/secretary-2", "and the next window takes 2")
+	xtest.equal(f.allocate(os.getpid()), "XLib/secretary-1","the live launcher takes 1")
+	xtest.equal(f.allocate(os.getppid()), "XLib/secretary-2","and the next window takes 2")
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

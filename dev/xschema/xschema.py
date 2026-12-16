@@ -41,7 +41,7 @@ def parse(spec: str | type | Type | dict) -> Type:
 
 def validate(value: object, spec: str | type | Type | dict) -> None:
 	"""Validate `value` against a type spec; raises `ValidationError` on mismatch."""
-	return types.validate(value, spec)
+	return types.validate(value,spec)
 
 def format_path(path: list) -> str:
 	"""Format a path list as a dotted locator (`user.addresses[0].zip`)."""

@@ -9,7 +9,7 @@ import sys,os,socket,time,threading,struct,hashlib,base64
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEV_DIR = os.path.dirname(os.path.dirname(HERE))
 if DEV_DIR not in sys.path:
-	sys.path.insert(0, DEV_DIR)
+	sys.path.insert(0,DEV_DIR)
 
 from xhttp import xhttp
 # Use ORIGINAL xhttp websocket (which user says they fixed send/_send_pong)
@@ -21,7 +21,7 @@ def handle_request(req):
 	# Use ORIGINAL xhttp.serve_websocket
 	ctx = xhttp.serve_websocket(
 		req,
-		on_message=lambda c, ctx, m: send_echo(c, ctx, m),
+		on_message=lambda c, ctx, m: send_echo(c,ctx,m),
 		on_open=lambda c, ctx: print("WS opened"),
 		on_close=lambda c, ctx: print("WS closed")
 	)
@@ -36,7 +36,7 @@ def handle_request(req):
 		".html": {"folder": web_dir, "mime": "text/html", "compress": True},
 	}
 	
-	xhttp.serve_files(req, config)
+	xhttp.serve_files(req,config)
 
 def send_echo(client, ctx, message):
 	"""Echo the message back to the client."""
@@ -46,7 +46,7 @@ def send_echo(client, ctx, message):
 # Start server in background thread
 def run_server():
 	addr = ("127.0.0.1", 8086)
-	xhttp.serve_forever(addr, handle_request, ())
+	xhttp.serve_forever(addr,handle_request, ())
 
 server_thread = threading.Thread(target=run_server, daemon=True)
 server_thread.start()
@@ -103,7 +103,7 @@ print("✓ WebSocket handshake successful!")
 # Now send a text frame
 payload = b"Hello WebSocket!"
 mask = b"\x12\x34\x56\x78"
-masked_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+masked_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 
 frame = bytearray()
 frame.append(0x81) # FIN=1, opcode=1
@@ -139,12 +139,12 @@ if len(response_frame) >= 2:
 
 # Now test close handshake
 print("\n--- Testing close handshake ---")
-close_payload = struct.pack('>H', 1000)
+close_payload = struct.pack('>H',1000)
 close_frame = bytearray()
 close_frame.append(0x88) # FIN=1, opcode=8
 close_frame.append(0x80 | len(close_payload)) # MASK=1, length
 close_frame.extend(mask)
-masked_close = bytes(b ^ mask[i % 4] for i, b in enumerate(close_payload))
+masked_close = bytes(b ^ mask[i % 4] for i,b in enumerate(close_payload))
 close_frame.extend(masked_close)
 
 print(f"Sending close frame: {close_frame.hex()}")

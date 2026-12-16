@@ -88,10 +88,10 @@ def _parse_netrc(path: str) -> tuple[str, str]:
 			line = raw.strip()
 			if not line or line.startswith("#"):
 				continue
-			parts = line.split(None, 1)
+			parts = line.split(None,1)
 			if len(parts) != 2:
 				continue
-			key, value = parts[0], parts[1].strip()
+			key,value = parts[0], parts[1].strip()
 			if key == "machine":
 				current = value
 			elif key == "default":
@@ -175,13 +175,13 @@ def _read_config_file(path: str) -> dict:
 			data = json.load(fh)
 	except (OSError, ValueError) as exc:
 		raise SystemExit(f"{path}: cannot be read as JSON ({exc})")
-	if not isinstance(data, dict):
+	if not isinstance(data,dict):
 		raise SystemExit(f"{path}: expected a JSON object with workspace, repos and account")
 	return data
 
 def _repo_list(value) -> list[str]:
 	"""A repo list, whether it arrives as a list or as a comma-separated string."""
-	if isinstance(value, str):
+	if isinstance(value,str):
 		value = value.split(",")
 	return [str(part).strip() for part in value if str(part).strip()]
 
@@ -222,13 +222,13 @@ def resolve_config(workspace: str | None, repos: list[str], account: str | None,
 	file_config = _read_config_file(config_path)
 	workspace = workspace or os.environ.get(ENV_WORKSPACE) or file_config.get("workspace")
 	if not workspace:
-		raise SystemExit(_missing("workspace", "--workspace", ENV_WORKSPACE, "workspace", config_path))
-	repos = _repo_list(repos) if repos else _repo_list(os.environ.get(ENV_REPOS, "") or file_config.get("repos") or [])
+		raise SystemExit(_missing("workspace","--workspace",ENV_WORKSPACE,"workspace",config_path))
+	repos = _repo_list(repos) if repos else _repo_list(os.environ.get(ENV_REPOS,"") or file_config.get("repos") or [])
 	if not repos:
 		raise SystemExit(_missing_repos(config_path))
 	account = account or os.environ.get(ENV_ACCOUNT) or file_config.get("account")
 	if not account:
-		raise SystemExit(_missing("account", "--account", ENV_ACCOUNT, "account", config_path))
+		raise SystemExit(_missing("account","--account",ENV_ACCOUNT,"account",config_path))
 	return Config(workspace=str(workspace), repos=repos, account=str(account))
 
 @dataclass
@@ -294,7 +294,7 @@ class PullRequest:
 		record = self._my_record()
 		if record is None:
 			return None
-		role = record.get("role", "?")
+		role = record.get("role","?")
 		if record.get("approved"):
 			return f"{role}/approved"
 		return f"{role}/{_review_state(record) or 'NOT approved'}"
@@ -341,7 +341,7 @@ class PullRequest:
 		which is the shape the JSON has always carried.
 		"""
 		return {
-			**{k: v for k, v in self.__dict__.items() if k != "author"},
+			**{k: v for k,v in self.__dict__.items() if k != "author"},
 			"author": self.author.nickname,
 			"age_days": self.age_days,
 			"idle_days": self.idle_days,
@@ -356,7 +356,7 @@ class PullRequest:
 
 class Bitbucket:
 	def __init__(self, netrc: str, timeout: int = 30) -> None:
-		login, password = _parse_netrc(netrc)
+		login,password = _parse_netrc(netrc)
 		# Built in memory only. Never appears in argv, so it cannot leak via
 		# `ps` the way a `--user name:token` argument would.
 		creds = f"{login}:{password}".encode()
@@ -378,7 +378,7 @@ class Bitbucket:
 		except urllib.error.HTTPError as exc:
 			# Never echo the request headers back — they carry the token.
 			try:
-				detail = json.loads(exc.read().decode()).get("error", {}).get("message", "")
+				detail = json.loads(exc.read().decode()).get("error", {}).get("message","")
 			except Exception: # noqa: BLE001 - body may be absent or non-JSON
 				detail = ""
 			hint = HINTS.get(exc.code, "")
@@ -406,7 +406,7 @@ class Bitbucket:
 			page = self._get(url)
 			for stub in page.get("values", []):
 				full = self._get(f"{API}/repositories/{workspace}/{repo}/pullrequests/{stub['id']}")
-				out.append(parse_pr(repo, full, account))
+				out.append(parse_pr(repo,full,account))
 			url = page.get("next")
 		return out
 
@@ -430,7 +430,7 @@ def parse_pr(repo: str, full: dict, account: str = "") -> PullRequest:
 		updated=datetime.fromisoformat(full["updated_on"]),
 		state=full["state"],
 		participants=full.get("participants") or [],
-		comment_count=full.get("comment_count", 0),
+		comment_count=full.get("comment_count",0),
 		account=account,
 	)
 
@@ -512,7 +512,7 @@ def render_report(prs: list[PullRequest], drafts_hidden: int, config: Config) ->
 	flagged = [(p, f) for p in prs for f in p.flags()]
 	if flagged:
 		lines.append("FLAGS")
-		for pr, flag in flagged:
+		for pr,flag in flagged:
 			lines.append(f"  #{pr.id:<4} {pr.source[:32]:<32} {flag}")
 		lines.append("")
 
@@ -569,17 +569,17 @@ def main() -> int:
 		else:
 			if args.watch:
 				sys.stdout.write("\033[2J\033[H")
-			print(render_report(prs, hidden, config))
+			print(render_report(prs,hidden,config))
 
 	if args.watch:
 		while True:
-			prs, hidden = once()
-			emit(prs, hidden)
+			prs,hidden = once()
+			emit(prs,hidden)
 			sys.stdout.flush()
 			time.sleep(max(30, args.watch))
 	else:
-		prs, hidden = once()
-		emit(prs, hidden)
+		prs,hidden = once()
+		emit(prs,hidden)
 		if args.check:
 			return 1 if any(p.blocks_the_human() for p in prs) else 0
 	return 0

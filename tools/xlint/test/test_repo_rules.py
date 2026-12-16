@@ -128,20 +128,20 @@ def test_a_config_selects_another_module():
 def test_a_config_can_point_at_a_package():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "def check(files):\n\treturn [(path, 1, \"packaged\") for path, lines in files]\n", "lint/helper.py")
-		_module(root, (
+		_module(root,"def check(files):\n\treturn [(path, 1, \"packaged\") for path, lines in files]\n","lint/helper.py")
+		_module(root,(
 			"from . import helper\n"
 			"\n"
 			"def rules():\n"
 			"\treturn [{\"name\": \"packaged\", \"paths\": [\"code.py\"], \"check\": helper.check}]\n"
-		), "lint/__init__.py")
+		),"lint/__init__.py")
 		(root / ".xlint.toml").write_text('[rules]\npath = "lint/__init__.py"\n', encoding = "utf-8")
 		xtest.equal(_messages(_problems(root)), ["packaged"])
 
 def test_an_unknown_rule_key_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"one\", \"path\": [\"code.py\"], \"check\": check}]\n"
 			"\n"
@@ -167,7 +167,7 @@ def test_paths_omitted_selects_every_linted_file():
 		root = _checkout(folder)
 		_module(root, _names_rule())
 		found = _problems(root)
-		xtest.equal(sorted(path.name for path, _, _, _ in found), ["code.py", "xlint_rules.py"])
+		xtest.equal(sorted(path.name for path,_,_,_ in found), ["code.py", "xlint_rules.py"])
 
 def test_paths_select_by_glob():
 	with tempfile.TemporaryDirectory() as folder:
@@ -192,7 +192,7 @@ def test_a_rule_sees_every_file_at_once():
 		root = _checkout(folder)
 		(root / "a.py").write_text("secret = 1\n", encoding = "utf-8")
 		(root / "b.py").write_text("x = 2\n", encoding = "utf-8")
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"cross\", \"check\": check}]\n"
 			"\n"
@@ -205,35 +205,35 @@ def test_a_rule_sees_every_file_at_once():
 
 def test_each_checkout_uses_its_own_module():
 	with tempfile.TemporaryDirectory() as folder:
-		first = _checkout(folder, "first")
-		second = _checkout(folder, "second")
+		first = _checkout(folder,"first")
+		second = _checkout(folder,"second")
 		_module(first, _flag_rule("first"))
 		_module(second, _flag_rule("second"))
 		rules = xlint._repo_rules._Rules([first, second])
 		found = rules.repo_problems(rules.files())
-		xtest.equal(sorted((path.parent.name, message) for path, _, _, message in found),
+		xtest.equal(sorted((path.parent.name, message) for path,_,_,message in found),
 			[("first", "first"), ("second", "second")])
 
 def test_a_checkout_without_a_module_adds_no_findings():
 	with tempfile.TemporaryDirectory() as folder:
-		first = _checkout(folder, "first")
-		second = _checkout(folder, "second")
+		first = _checkout(folder,"first")
+		second = _checkout(folder,"second")
 		_module(first, _flag_rule("first"))
 		rules = xlint._repo_rules._Rules([first, second])
 		found = rules.repo_problems(rules.files())
-		xtest.true(all(path.parent == first for path, _, _, _ in found),
+		xtest.true(all(path.parent == first for path,_,_,_ in found),
 			"a finding in the checkout that has no module")
 		xtest.equal(_messages(found), ["first"])
 
 def test_a_nested_checkout_keeps_its_own_module():
 	with tempfile.TemporaryDirectory() as folder:
-		parent = _checkout(folder, "parent")
+		parent = _checkout(folder,"parent")
 		nested = _checkout(Path(folder) / "parent", "nested")
 		_module(parent, _flag_rule("parent"))
 		_module(nested, _flag_rule("nested"))
 		rules = xlint._repo_rules._Rules([parent])
 		found = rules.repo_problems(rules.files())
-		xtest.equal(sorted((str(path.relative_to(parent)), message) for path, _, _, message in found),
+		xtest.equal(sorted((str(path.relative_to(parent)), message) for path,_,_,message in found),
 			[("code.py", "parent"), ("nested/code.py", "nested")])
 
 def test_a_worktree_is_a_checkout():
@@ -255,21 +255,21 @@ def test_a_path_outside_a_checkout_has_no_repo_rules():
 def test_an_import_error_names_the_module():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "raise RuntimeError(\"broken at import\")\n")
+		_module(root,"raise RuntimeError(\"broken at import\")\n")
 		message = _error(lambda: _problems(root))
-		xtest.contains("xlint_rules.py", message)
-		xtest.contains("broken at import", message)
+		xtest.contains("xlint_rules.py",message)
+		xtest.contains("broken at import",message)
 
 def test_a_missing_rules_function_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "def check(files):\n\treturn []\n")
+		_module(root,"def check(files):\n\treturn []\n")
 		xtest.contains("rules()", _error(lambda: _problems(root)))
 
 def test_rules_must_return_a_list():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn {\"name\": \"one\", \"check\": check}\n"
 			"\n"
@@ -281,13 +281,13 @@ def test_rules_must_return_a_list():
 def test_a_rule_mapping_without_a_check_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "def rules():\n\treturn [{\"name\": \"one\"}]\n")
+		_module(root,"def rules():\n\treturn [{\"name\": \"one\"}]\n")
 		xtest.contains("check", _error(lambda: _problems(root)))
 
 def test_a_rule_mapping_without_a_name_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"check\": check}]\n"
 			"\n"
@@ -299,15 +299,15 @@ def test_a_rule_mapping_without_a_name_is_an_error():
 def test_a_rules_exception_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "def rules():\n\traise ValueError(\"no list\")\n")
+		_module(root,"def rules():\n\traise ValueError(\"no list\")\n")
 		message = _error(lambda: _problems(root))
-		xtest.contains("`rules()` raised", message)
-		xtest.contains("ValueError: no list", message)
+		xtest.contains("`rules()` raised",message)
+		xtest.contains("ValueError: no list",message)
 
 def test_paths_must_be_a_list_of_strings():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"one\", \"paths\": \"code.py\", \"check\": check}]\n"
 			"\n"
@@ -319,7 +319,7 @@ def test_paths_must_be_a_list_of_strings():
 def test_duplicate_rule_names_are_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"same\", \"check\": check}, {\"name\": \"same\", \"check\": check}]\n"
 			"\n"
@@ -331,7 +331,7 @@ def test_duplicate_rule_names_are_an_error():
 def test_a_rule_exception_names_the_rule():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"boom\", \"check\": check}]\n"
 			"\n"
@@ -339,13 +339,13 @@ def test_a_rule_exception_names_the_rule():
 			"\traise ValueError(\"exploding\")\n"
 		))
 		message = _error(lambda: _problems(root))
-		xtest.contains("rule 'boom'", message)
-		xtest.contains("ValueError: exploding", message)
+		xtest.contains("rule 'boom'",message)
+		xtest.contains("ValueError: exploding",message)
 
 def test_a_rule_that_exits_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"import sys\n"
 			"\n"
 			"def rules():\n"
@@ -355,13 +355,13 @@ def test_a_rule_that_exits_is_an_error():
 			"\tsys.exit(0)\n"
 		))
 		message = _error(lambda: _problems(root))
-		xtest.contains("rule 'exit'", message)
-		xtest.contains("SystemExit", message)
+		xtest.contains("rule 'exit'",message)
+		xtest.contains("SystemExit",message)
 
 def test_a_malformed_finding_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"bad\", \"check\": check}]\n"
 			"\n"
@@ -369,8 +369,8 @@ def test_a_malformed_finding_is_an_error():
 			"\treturn [(path, 0, \"line zero\") for path, lines in files]\n"
 		))
 		message = _error(lambda: _problems(root))
-		xtest.contains("rule 'bad'", message)
-		xtest.contains("line", message)
+		xtest.contains("rule 'bad'",message)
+		xtest.contains("line",message)
 
 def test_a_file_level_finding_has_no_line():
 	with tempfile.TemporaryDirectory() as folder:
@@ -393,7 +393,7 @@ def test_the_one_shot_report_prints_a_file_level_finding():
 def test_a_broken_module_exits_one_and_never_says_clean():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "raise RuntimeError(\"broken at import\")\n")
+		_module(root,"raise RuntimeError(\"broken at import\")\n")
 		result = subprocess.run([sys.executable, str(XLINT), str(root)],
 			capture_output = True, text = True)
 		xtest.equal(result.returncode, 1)
@@ -403,7 +403,7 @@ def test_a_broken_module_exits_one_and_never_says_clean():
 def test_no_repo_rules_skips_a_broken_module():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "raise RuntimeError(\"broken at import\")\n")
+		_module(root,"raise RuntimeError(\"broken at import\")\n")
 		result = subprocess.run([sys.executable, str(XLINT), "--no-repo-rules", str(root)],
 			capture_output = True, text = True)
 		xtest.equal(result.returncode, 0)
@@ -458,23 +458,23 @@ def test_watch_reloads_an_edited_module():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
 		_module(root, _flag_rule("first"))
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "code.py:1: first"), "the first report names the first rule")
+			xtest.true(_wait_for(lines,"code.py:1: first"), "the first report names the first rule")
 			_module(root, _flag_rule("second"))
-			xtest.true(_wait_for(lines, "code.py:1: second"), "the edited module is reloaded")
+			xtest.true(_wait_for(lines,"code.py:1: second"), "the edited module is reloaded")
 		finally:
 			_stop_watch(proc)
 
 def test_watch_retries_a_broken_module():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, "raise RuntimeError(\"broken at import\")\n")
-		proc, lines = _start_watch(root)
+		_module(root,"raise RuntimeError(\"broken at import\")\n")
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "broken at import"), "the error is in the report")
+			xtest.true(_wait_for(lines,"broken at import"), "the error is in the report")
 			_module(root, _flag_rule("fixed"))
-			xtest.true(_wait_for(lines, "code.py:1: fixed"), "the module is retried after it changes")
+			xtest.true(_wait_for(lines,"code.py:1: fixed"), "the module is retried after it changes")
 		finally:
 			_stop_watch(proc)
 
@@ -484,11 +484,11 @@ def test_watch_reloads_a_changed_config():
 		_module(root, _flag_rule("one"), "lint/one.py")
 		_module(root, _flag_rule("two"), "lint/two.py")
 		(root / ".xlint.toml").write_text('[rules]\npath = "lint/one.py"\n', encoding = "utf-8")
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "code.py:1: one"), "the configured module is loaded")
+			xtest.true(_wait_for(lines,"code.py:1: one"), "the configured module is loaded")
 			(root / ".xlint.toml").write_text('[rules]\npath = "lint/two.py"\n', encoding = "utf-8")
-			xtest.true(_wait_for(lines, "code.py:1: two"), "the changed config selects the new module")
+			xtest.true(_wait_for(lines,"code.py:1: two"), "the changed config selects the new module")
 		finally:
 			_stop_watch(proc)
 
@@ -497,11 +497,11 @@ def test_watch_reloads_a_changed_config_target():
 		root = _checkout(folder)
 		_module(root, _flag_rule("one"), "lint/policy.py")
 		(root / ".xlint.toml").write_text('[rules]\npath = "lint/policy.py"\n', encoding = "utf-8")
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "code.py:1: one"), "the configured module is loaded")
+			xtest.true(_wait_for(lines,"code.py:1: one"), "the configured module is loaded")
 			_module(root, _flag_rule("two"), "lint/policy.py")
-			xtest.true(_wait_for(lines, "code.py:1: two"), "the configured module is reloaded")
+			xtest.true(_wait_for(lines,"code.py:1: two"), "the configured module is reloaded")
 		finally:
 			_stop_watch(proc)
 
@@ -520,14 +520,14 @@ def test_findings_for_a_deleted_file_are_dropped_without_a_rerun():
 		remaining = rules.files()
 		second = rules.repo_problems(remaining, changed=set())
 		xtest.equal(len(second), 2)
-		xtest.true(all(path.name != "other.py" for path, _, _, _ in second))
+		xtest.true(all(path.name != "other.py" for path,_,_,_ in second))
 
 def test_a_changed_file_triggers_a_rerun_over_the_full_set():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
 		(root / "a.py").write_text("marker = 1\n", encoding="utf-8")
 		(root / "b.py").write_text("x = 2\n", encoding="utf-8")
-		_module(root, (
+		_module(root,(
 			"def rules():\n"
 			"\treturn [{\"name\": \"cross\", \"check\": check}]\n"
 			"\n"
@@ -539,16 +539,16 @@ def test_a_changed_file_triggers_a_rerun_over_the_full_set():
 		rules = xlint._repo_rules._Rules([root])
 		files = rules.files()
 		first = rules.repo_problems(files)
-		xtest.true(any("a.py" in message for _, _, _, message in first))
+		xtest.true(any("a.py" in message for _,_,_,message in first))
 		(root / "a.py").write_text("x = 1\n", encoding="utf-8")
 		changed = {root / "a.py"}
 		second = rules.repo_problems(rules.files(), changed=changed)
-		xtest.true(not any("a.py" in message for _, _, _, message in second))
+		xtest.true(not any("a.py" in message for _,_,_,message in second))
 
 def test_an_unchanged_rule_reuses_its_cached_findings():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _checkout(folder)
-		_module(root, (
+		_module(root,(
 			"_counter = {\"n\": 0}\n"
 			"def rules():\n"
 			"\treturn [{\"name\": \"counter\", \"check\": check}]\n"
@@ -560,11 +560,11 @@ def test_an_unchanged_rule_reuses_its_cached_findings():
 		rules = xlint._repo_rules._Rules([root])
 		files = rules.files()
 		first = rules.repo_problems(files)
-		xtest.true(any("run 1" in message for _, _, _, message in first))
+		xtest.true(any("run 1" in message for _,_,_,message in first))
 		second = rules.repo_problems(files, changed=set())
-		xtest.true(any("run 1" in message for _, _, _, message in second))
+		xtest.true(any("run 1" in message for _,_,_,message in second))
 		third = rules.repo_problems(files, changed=set(files))
-		xtest.true(any("run 2" in message for _, _, _, message in third))
+		xtest.true(any("run 2" in message for _,_,_,message in third))
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 XHTTP_DIR = os.path.dirname(HERE)
 DEV_DIR = os.path.dirname(XHTTP_DIR)
 if DEV_DIR not in sys.path:
-	sys.path.insert(0, DEV_DIR)
+	sys.path.insert(0,DEV_DIR)
 
 # Now import xhttp (DEV_DIR on sys.path makes xhttp a namespace package)
 from xhttp import xhttp
@@ -37,13 +37,13 @@ def build_frame(opcode, payload, mask=None, fin=True):
 	frame = bytearray([b1, b2])
 	
 	if length >= 65536:
-		frame.extend(struct.pack('>Q', length))
+		frame.extend(struct.pack('>Q',length))
 	elif length >= 126:
-		frame.extend(struct.pack('>H', length))
+		frame.extend(struct.pack('>H',length))
 	
 	if mask is not None:
 		frame.extend(mask)
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		frame.extend(masked)
 	else:
 		frame.extend(payload)
@@ -69,15 +69,15 @@ def parse_frame(sock):
 	
 	if length == 126:
 		ext = sock.recv(2)
-		length = struct.unpack('>H', ext)[0]
+		length = struct.unpack('>H',ext)[0]
 	elif length == 127:
 		ext = sock.recv(8)
-		length = struct.unpack('>Q', ext)[0]
+		length = struct.unpack('>Q',ext)[0]
 	
 	if masked:
 		mask = sock.recv(4)
 		payload = sock.recv(length)
-		payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 	else:
 		payload = sock.recv(length)
 	
@@ -158,7 +158,7 @@ def test_server(port, handler, name):
 	print("\n--- Test 2: Text frame echo ---")
 	payload = b"Hello WebSocket!"
 	mask = b"\x12\x34\x56\x78"
-	frame = build_frame(0x1, payload, mask=mask)
+	frame = build_frame(0x1,payload, mask=mask)
 	
 	print(f"Sending frame: {frame.hex()}")
 	sock.sendall(frame)
@@ -187,12 +187,12 @@ def test_server(port, handler, name):
 		if length == 126:
 			ext = sock.recv(2)
 			raw_response += ext
-			length = struct.unpack('>H', ext)[0]
+			length = struct.unpack('>H',ext)[0]
 			header_len = 4
 		elif length == 127:
 			ext = sock.recv(8)
 			raw_response += ext
-			length = struct.unpack('>Q', ext)[0]
+			length = struct.unpack('>Q',ext)[0]
 			header_len = 10
 		
 		if masked:
@@ -208,7 +208,7 @@ def test_server(port, handler, name):
 		if masked:
 			mask = raw_response[header_len-4:header_len]
 			payload_data = raw_response[header_len:header_len+length]
-			response_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload_data))
+			response_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload_data))
 		else:
 			response_payload = raw_response[header_len:header_len+length]
 		
@@ -242,7 +242,7 @@ def test_server(port, handler, name):
 	# Test 3: Ping/Pong - check frame format
 	print("\n--- Test 3: Ping/Pong ---")
 	ping_payload = b"ping123"
-	ping_frame = build_frame(0x9, ping_payload, mask=mask)
+	ping_frame = build_frame(0x9,ping_payload, mask=mask)
 	
 	print(f"Sending ping: {ping_frame.hex()}")
 	sock.sendall(ping_frame)
@@ -269,12 +269,12 @@ def test_server(port, handler, name):
 		if length == 126:
 			ext = sock.recv(2)
 			raw_response += ext
-			length = struct.unpack('>H', ext)[0]
+			length = struct.unpack('>H',ext)[0]
 			header_len = 4
 		elif length == 127:
 			ext = sock.recv(8)
 			raw_response += ext
-			length = struct.unpack('>Q', ext)[0]
+			length = struct.unpack('>Q',ext)[0]
 			header_len = 10
 		
 		if masked:
@@ -288,7 +288,7 @@ def test_server(port, handler, name):
 		if masked:
 			mask = raw_response[header_len-4:header_len]
 			payload_data = raw_response[header_len:header_len+length]
-			pong_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload_data))
+			pong_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload_data))
 		else:
 			pong_payload = raw_response[header_len:header_len+length]
 		
@@ -317,8 +317,8 @@ def test_server(port, handler, name):
 	
 	# Test 4: Close handshake - check frame format
 	print("\n--- Test 4: Close handshake ---")
-	close_payload = struct.pack('>H', 1000) # Normal closure
-	close_frame = build_frame(0x8, close_payload, mask=mask)
+	close_payload = struct.pack('>H',1000) # Normal closure
+	close_frame = build_frame(0x8,close_payload, mask=mask)
 	
 	print(f"Sending close: {close_frame.hex()}")
 	sock.sendall(close_frame)
@@ -345,12 +345,12 @@ def test_server(port, handler, name):
 		if length == 126:
 			ext = sock.recv(2)
 			raw_response += ext
-			length = struct.unpack('>H', ext)[0]
+			length = struct.unpack('>H',ext)[0]
 			header_len = 4
 		elif length == 127:
 			ext = sock.recv(8)
 			raw_response += ext
-			length = struct.unpack('>Q', ext)[0]
+			length = struct.unpack('>Q',ext)[0]
 			header_len = 10
 		
 		if masked:
@@ -364,7 +364,7 @@ def test_server(port, handler, name):
 		if masked:
 			mask = raw_response[header_len-4:header_len]
 			payload_data = raw_response[header_len:header_len+length]
-			close_response_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload_data))
+			close_response_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload_data))
 		else:
 			close_response_payload = raw_response[header_len:header_len+length]
 		
@@ -415,11 +415,11 @@ def run_original_server(port):
 		# Fall through to file server
 		web_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 		config = {".html": {"folder": web_dir, "mime": "text/html", "compress": True}}
-		xhttp.serve_files(req, config)
+		xhttp.serve_files(req,config)
 	
 	def run_server():
 		addr = ("127.0.0.1", port)
-		xhttp.serve_forever(addr, handle_request, ())
+		xhttp.serve_forever(addr,handle_request, ())
 	
 	server_thread = threading.Thread(target=run_server, daemon=True)
 	server_thread.start()
@@ -439,11 +439,11 @@ def run_working_server(port):
 		# Fall through to file server
 		web_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 		config = {".html": {"folder": web_dir, "mime": "text/html", "compress": True}}
-		xhttp.serve_files(req, config)
+		xhttp.serve_files(req,config)
 	
 	def run_server():
 		addr = ("127.0.0.1", port)
-		xhttp.serve_forever(addr, handle_request, ())
+		xhttp.serve_forever(addr,handle_request, ())
 	
 	server_thread = threading.Thread(target=run_server, daemon=True)
 	server_thread.start()
@@ -457,7 +457,7 @@ def main():
 	# Test original (buggy) implementation
 	print("\nStarting ORIGINAL xhttp websocket server on port 8086...")
 	run_original_server(8086)
-	original_results = test_server(8086, None, "ORIGINAL xhttp websocket")
+	original_results = test_server(8086,None,"ORIGINAL xhttp websocket")
 	
 	# Give some time for threads to clean up
 	time.sleep(1)
@@ -465,7 +465,7 @@ def main():
 	# Test working implementation
 	print("\nStarting WORKING websocket server on port 8087...")
 	run_working_server(8087)
-	working_results = test_server(8087, None, "WORKING websocket")
+	working_results = test_server(8087,None,"WORKING websocket")
 	
 	# Compare results
 	print("\n" + "="*60)
@@ -488,9 +488,9 @@ def main():
 		('close_server_masked', 'Close Server Masked (should be False)'),
 	]
 	
-	for key, desc in tests:
-		orig = original_results.get(key, 'N/A')
-		work = working_results.get(key, 'N/A')
+	for key,desc in tests:
+		orig = original_results.get(key,'N/A')
+		work = working_results.get(key,'N/A')
 		match = "✓ MATCH" if orig == work else "✗ DIFFER"
 		print(f" {desc}:")
 		print(f" Original: {orig}")

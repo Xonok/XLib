@@ -7,7 +7,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
@@ -15,7 +15,7 @@ def load_stdout():
 
 def main():
 	content = load_stdout().strip()
-	ok = re.search(r"\b43\b", content) is not None
+	ok = re.search(r"\b43\b",content) is not None
 	contract_clean = content == "43"
 	print(json.dumps({"ok": ok, "contract_clean": contract_clean, "reason": "ok" if ok else "mismatch", "detail": {"stdout": content}}))
 	sys.exit(0 if ok else 1)

@@ -11,7 +11,7 @@ _here = Path(__file__).resolve().parent
 _root = _here.parent.parent
 for _p in (str(_root), str(_root / "tools")):
 	if _p not in sys.path:
-		sys.path.insert(0, _p)
+		sys.path.insert(0,_p)
 
 try:
 	from tools.taskview.taskview import resolve_data_dir,resolve_csv
@@ -32,7 +32,7 @@ def _is_header_line(line):
 	s = line.strip()
 	if not s or s.startswith("//"):
 		return False
-	return s.split(",", 1)[0].strip().strip('"') == "id"
+	return s.split(",",1)[0].strip().strip('"') == "id"
 
 def ensure_csv(path):
 	path.parent.mkdir(parents=True, exist_ok=True)
@@ -90,11 +90,11 @@ def read_last_id(path):
 
 def escape_description(text: str) -> str:
 	"""Escape newlines in description for CSV storage."""
-	return text.replace("\n", "\\n")
+	return text.replace("\n","\\n")
 
 def unescape_description(text: str) -> str:
 	"""Unescape newlines in description from CSV storage."""
-	return text.replace("\\n", "\n")
+	return text.replace("\\n","\n")
 
 def append_row(path, task_id, status, title, due_ts, chg_ts, category="", tags="", importance="", description="", queued_on=""):
 	ensure_csv(path)
@@ -189,7 +189,7 @@ def parse_due(arg):
 	# exactly on the day boundary ("due at the start of that day"), which is
 	# an off-by-one trap for the calendar-day math in taskview's fmt_due.
 	try:
-		dt = time.strptime(arg, "%Y-%m-%d")
+		dt = time.strptime(arg,"%Y-%m-%d")
 		return str(int(time.mktime(dt)) + 12 * 3600)
 	except ValueError:
 		pass
@@ -202,7 +202,7 @@ def parse_due(arg):
 		pass
 	# Date + explicit time — keep the given time as-is.
 	try:
-		dt = time.strptime(arg, "%Y-%m-%d %H:%M")
+		dt = time.strptime(arg,"%Y-%m-%d %H:%M")
 		return str(int(time.mktime(dt)))
 	except ValueError:
 		pass
@@ -217,7 +217,7 @@ def parse_due(arg):
 def clean_category(category: str, vocab: dict | None) -> str:
 	"""The category in house spelling; exits 1 when the vocabulary refuses it."""
 	category = normalise_value(category)
-	refusal = check_category(category, vocab)
+	refusal = check_category(category,vocab)
 	if refusal:
 		print(refusal, file=sys.stderr)
 		sys.exit(1)
@@ -226,7 +226,7 @@ def clean_category(category: str, vocab: dict | None) -> str:
 def clean_tags(tags: str, vocab: dict | None) -> str:
 	"""The tag list in house spelling, de-duplicated; exits 1 when refused."""
 	tags = normalise_tags(tags)
-	refusal = check_tags(tags, vocab)
+	refusal = check_tags(tags,vocab)
 	if refusal:
 		print(refusal, file=sys.stderr)
 		sys.exit(1)
@@ -257,7 +257,7 @@ def resolve_csv_path(args) -> Path:
 		return Path(os.environ["TASKVIEW_CSV"])
 	# R30: fallback to <data-dir>/tasks.csv per R17/R18
 	data_dir = resolve_data_dir(args.data_dir, os.environ)
-	return resolve_csv(data_dir, None)
+	return resolve_csv(data_dir,None)
 
 def normalize_row(row):
 	"""Pad/truncate a data row to the canonical field count."""
@@ -307,7 +307,7 @@ def migrate_csv(path, apply=False):
 
 	print(f"taskupdate migrate: {path}")
 	print(f"  data rows: {len(data)}")
-	print(f"  field widths: " + ", ".join(f"{w}={n}" for w, n in sorted(widths.items())))
+	print(f"  field widths: " + ", ".join(f"{w}={n}" for w,n in sorted(widths.items())))
 	print(f"  header stale: {header_stale}")
 
 	if not apply:
@@ -319,7 +319,7 @@ def migrate_csv(path, apply=False):
 	try:
 		if not backup.exists():
 			import shutil
-			shutil.copy2(path, backup)
+			shutil.copy2(path,backup)
 	except OSError:
 		pass
 
@@ -396,7 +396,7 @@ def main():
 		category = clean_category(args.category, vocab) if args.category else ""
 		tags = clean_tags(args.tags, vocab) if args.tags else ""
 		queued_on = clean_queued_on(args.queued_on) if args.queued_on is not None else ""
-		append_row(csv_path, task_id, args.status, args.title, due_ts, now, category, tags, args.importance, args.description, queued_on)
+		append_row(csv_path,task_id, args.status, args.title, due_ts,now,category,tags, args.importance, args.description, queued_on)
 
 	elif args.cmd == "update":
 		if (args.status is None and args.title is None and args.due is None
@@ -422,21 +422,21 @@ def main():
 		if args.tags is not None:
 			tags = clean_tags(args.tags, vocab)
 		chg_ts = current["chg_ts"] if args.keep_chg_ts else now
-		append_row(csv_path, args.id, status, title, due_ts, chg_ts, category, tags, importance, description, queued_on)
+		append_row(csv_path, args.id, status,title,due_ts,chg_ts,category,tags,importance,description,queued_on)
 
 	elif args.cmd == "done":
 		current = read_task(csv_path, args.id)
 		if not current:
 			print(f"Task {args.id} not found", file=sys.stderr)
 			sys.exit(1)
-		append_row(csv_path, args.id, "done", current["title"], current["due_ts"], now, current["category"], current["tags"], current["importance"], current["description"], current.get("queued_on", ""))
+		append_row(csv_path, args.id, "done", current["title"], current["due_ts"], now, current["category"], current["tags"], current["importance"], current["description"], current.get("queued_on",""))
 
 	elif args.cmd == "cancel":
 		current = read_task(csv_path, args.id)
 		if not current:
 			print(f"Task {args.id} not found", file=sys.stderr)
 			sys.exit(1)
-		append_row(csv_path, args.id, "cancelled", current["title"], current["due_ts"], now, current["category"], current["tags"], current["importance"], current["description"], current.get("queued_on", ""))
+		append_row(csv_path, args.id, "cancelled", current["title"], current["due_ts"], now, current["category"], current["tags"], current["importance"], current["description"], current.get("queued_on",""))
 
 	elif args.cmd == "show":
 		current = read_task(csv_path, args.id)

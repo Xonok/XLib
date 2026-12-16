@@ -42,7 +42,7 @@ class _Exclusions:
 		except OSError:
 			return
 		for line in text.splitlines():
-			rule = _compile_pattern(line, base)
+			rule = _compile_pattern(line,base)
 			if rule is not None:
 				self.rules.append(rule)
 
@@ -62,7 +62,7 @@ class _Exclusions:
 	def excluded_here(self, path, is_dir):
 		"""True when a pattern matches `path` itself. Last match wins, as in gitignore."""
 		verdict = False
-		for negated, base, regex in self.rules:
+		for negated,base,regex in self.rules:
 			base = base.resolve()
 			try:
 				relative = path.relative_to(base)
@@ -97,7 +97,7 @@ def _compile_pattern(line, base):
 	parts = line.split("/")
 	globstar = "(?:[^/]+/)*"
 	body = ""
-	for index, part in enumerate(parts):
+	for index,part in enumerate(parts):
 		if part == "**":
 			# The separator belongs to the globstar: it absorbs the zero or more
 			# segments that follow it, including their separators, so joining the
@@ -189,7 +189,7 @@ def exclusion_reason(path, exclusions=None):
 		return _IGNORE_FILE
 	return None
 def is_ignored(path, exclusions=None):
-	return exclusion_reason(path, exclusions) is not None
+	return exclusion_reason(path,exclusions) is not None
 def excluded_paths(paths, exclusions=None):
 	"""The requested paths that are excluded, each with the rule that excluded it.
 
@@ -199,7 +199,7 @@ def excluded_paths(paths, exclusions=None):
 	"""
 	skipped = []
 	for path in paths:
-		reason = exclusion_reason(path, exclusions)
+		reason = exclusion_reason(path,exclusions)
 		if reason is not None:
 			skipped.append((path, reason))
 	return skipped
@@ -214,11 +214,11 @@ def lint_files(paths, exclusions=None):
 	for entry in paths:
 		rules = exclusions if exclusions is not None else _Exclusions(find_exclusion_roots(entry))
 		if entry.is_file() and entry.suffix in _ALL_SUFFIXES:
-			if not is_ignored(entry, rules):
+			if not is_ignored(entry,rules):
 				found.append(entry)
 		elif entry.is_dir():
 			for path in sorted(entry.rglob("*")):
-				if not is_ignored(path, rules) and path.suffix in _ALL_SUFFIXES:
+				if not is_ignored(path,rules) and path.suffix in _ALL_SUFFIXES:
 					found.append(path)
 	return found
 def stamp(path):
@@ -317,7 +317,7 @@ class _IgnoreRules:
 		"""
 		target = Path(path).resolve()
 		best = None
-		for index, root in enumerate(self.resolved):
+		for index,root in enumerate(self.resolved):
 			if root.is_file():
 				if root != target:
 					continue
@@ -357,7 +357,7 @@ class _IgnoreRules:
 	def skipped(self):
 		"""The watched paths the rules exclude, each with the rule that excluded it."""
 		skipped = []
-		for path, exclusions in zip(self.paths, self.exclusions):
+		for path,exclusions in zip(self.paths, self.exclusions):
 			skipped.extend(excluded_paths([path], exclusions))
 		return skipped
 

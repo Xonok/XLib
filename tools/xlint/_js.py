@@ -6,21 +6,21 @@ from ._io import _SPACE_INDENT_RE
 def check_js_trailing_whitespace(lines):
 	"""Trailing whitespace check for JS/TS — same as Python, no Markdown exception."""
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if line != line.rstrip() and line.strip():
 			report.append((index, "trailing whitespace"))
 	return report
 def check_js_double_blank(lines):
 	"""Double blank line check for JS/TS — same as Python/Markdown."""
 	report = []
-	for index, (prev, current) in enumerate(zip(lines, lines[1:]), start=2):
+	for index,(prev,current) in enumerate(zip(lines, lines[1:]), start=2):
 		if prev == "" and current == "":
 			report.append((index, "double blank line"))
 	return report
 def check_js_space_indent(lines, exempt):
 	"""Space indentation check for JS/TS — tabs only, with exempt spans."""
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if index in exempt:
 			continue
 		if _SPACE_INDENT_RE.match(line):

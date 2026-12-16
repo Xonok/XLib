@@ -49,7 +49,7 @@ def _libc(fake):
 	try:
 		yield fake
 	finally:
-		xlint._io._libc, xlint._watch._libc, xlint._io._libc = saved
+		xlint._io._libc,xlint._watch._libc,xlint._io._libc = saved
 
 def _repo(folder):
 	"""A checkout holding one directory to watch."""
@@ -75,7 +75,7 @@ def test_a_failed_inotify_add_watch_names_the_directory():
 				notices = _notices(_watcher(root))
 		finally:
 			os.close(fd)
-		xtest.contains(str(root), notices, "the directory that is not watched is named")
+		xtest.contains(str(root), notices,"the directory that is not watched is named")
 
 def test_a_failed_inotify_add_watch_names_the_errno():
 	with tempfile.TemporaryDirectory() as folder:
@@ -86,7 +86,7 @@ def test_a_failed_inotify_add_watch_names_the_errno():
 				notices = _notices(_watcher(root))
 		finally:
 			os.close(fd)
-		xtest.contains("ENOSPC", notices, "the errno name is in the notice")
+		xtest.contains("ENOSPC",notices,"the errno name is in the notice")
 
 def test_the_notice_says_what_failed_and_what_the_kernel_said():
 	with tempfile.TemporaryDirectory() as folder:
@@ -97,8 +97,8 @@ def test_the_notice_says_what_failed_and_what_the_kernel_said():
 				notices = _notices(_watcher(root))
 		finally:
 			os.close(fd)
-		xtest.contains("inotify_add_watch failed", notices, "the failing syscall is named")
-		xtest.contains("No space left on device", notices, "the kernel's message is carried")
+		xtest.contains("inotify_add_watch failed",notices,"the failing syscall is named")
+		xtest.contains("No space left on device",notices,"the kernel's message is carried")
 
 def test_the_advice_names_the_check_and_set_commands():
 	with tempfile.TemporaryDirectory() as folder:
@@ -109,11 +109,11 @@ def test_the_advice_names_the_check_and_set_commands():
 				notices = _notices(_watcher(root))
 		finally:
 			os.close(fd)
-		xtest.contains("cat /proc/sys/fs/inotify/max_user_instances", notices,
+		xtest.contains("cat /proc/sys/fs/inotify/max_user_instances",notices,
 			"the check command is there")
-		xtest.contains("sudo sysctl -w fs.inotify.max_user_instances=1024", notices,
+		xtest.contains("sudo sysctl -w fs.inotify.max_user_instances=1024",notices,
 			"the instance limit is raised in the advice")
-		xtest.contains("sudo sysctl -w fs.inotify.max_user_watches=524288", notices,
+		xtest.contains("sudo sysctl -w fs.inotify.max_user_watches=524288",notices,
 			"the watch limit is raised in the advice")
 
 def test_a_healthy_inotify_watch_has_no_notice():
@@ -121,7 +121,7 @@ def test_a_healthy_inotify_watch_has_no_notice():
 		root = _repo(folder)
 		fd = os.open(os.devnull, os.O_RDONLY)
 		try:
-			with _libc(_FakeLibc(fd, 1, 0)):
+			with _libc(_FakeLibc(fd,1,0)):
 				watcher = _watcher(root)
 		finally:
 			os.close(fd)
@@ -140,9 +140,9 @@ def test_a_failed_inotify_init_is_named_in_the_notice():
 		with _libc(_FakeLibc(-1, -1, errno.EMFILE)):
 			watcher = xlint.make_watcher(xlint._io._IgnoreRules([root]))
 		notices = _notices(watcher)
-		xtest.contains("inotify_init failed", notices, "the failing syscall is named")
-		xtest.contains("EMFILE", notices, "the errno name is in the notice")
-		xtest.contains("polling instead", notices, "the fallback is stated")
+		xtest.contains("inotify_init failed",notices,"the failing syscall is named")
+		xtest.contains("EMFILE",notices,"the errno name is in the notice")
+		xtest.contains("polling instead",notices,"the fallback is stated")
 
 def test_the_report_prints_the_notices_under_its_header():
 	out = io.StringIO()

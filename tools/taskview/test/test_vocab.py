@@ -26,7 +26,7 @@ def _run(argv, csv_path, data_dir):
 	old_data_dir = os.environ.get("TASKVIEW_DATA_DIR")
 	os.environ["TASKVIEW_DATA_DIR"] = str(data_dir)
 	sys.argv = argv
-	out, err = io.StringIO(), io.StringIO()
+	out,err = io.StringIO(), io.StringIO()
 	code = 0
 	try:
 		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -36,7 +36,7 @@ def _run(argv, csv_path, data_dir):
 	finally:
 		sys.argv = old_argv
 		if old_data_dir is None:
-			os.environ.pop("TASKVIEW_DATA_DIR", None)
+			os.environ.pop("TASKVIEW_DATA_DIR",None)
 		else:
 			os.environ["TASKVIEW_DATA_DIR"] = old_data_dir
 	return out.getvalue(), err.getvalue(), code
@@ -70,85 +70,85 @@ def _case(vocabulary = True):
 	return folder, data_dir, csv_path
 
 def test_an_unknown_category_is_refused_before_the_write():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_, err, code = _run(["add", "task", "--category", "nonsense"], csv_path, data_dir)
-		xtest.equal(code, 1, "an unknown category must not exit 0")
-		xtest.contains("nonsense", err)
-		xtest.contains("vocab.yaml", err, "the refusal must name the file to edit")
+		_,err,code = _run(["add", "task", "--category", "nonsense"], csv_path,data_dir)
+		xtest.equal(code,1,"an unknown category must not exit 0")
+		xtest.contains("nonsense",err)
+		xtest.contains("vocab.yaml",err,"the refusal must name the file to edit")
 		xtest.equal(_rows(csv_path), [], "a refused write must leave the store untouched")
 
 def test_a_category_in_another_case_is_stored_lowercase():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_, _, code = _run(["add", "task", "--category", "XLib"], csv_path, data_dir)
-		xtest.equal(code, 0)
-		xtest.equal(_rows(csv_path)[0][5], "xlib", "case is spelling, not vocabulary")
+		_,_,code = _run(["add", "task", "--category", "XLib"], csv_path,data_dir)
+		xtest.equal(code,0)
+		xtest.equal(_rows(csv_path)[0][5], "xlib","case is spelling, not vocabulary")
 
 def test_tags_are_normalised_and_deduplicated():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_, _, code = _run(["add", "task", "--tags", "Self-Hosted,self hosted,self_hosted"], csv_path, data_dir)
-		xtest.equal(code, 0)
+		_,_,code = _run(["add", "task", "--tags", "Self-Hosted,self hosted,self_hosted"], csv_path,data_dir)
+		xtest.equal(code,0)
 		xtest.equal(_rows(csv_path)[0][6], "self_hosted")
 
 def test_an_unknown_tag_is_refused():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_, err, code = _run(["add", "task", "--tags", "taskview,made_up"], csv_path, data_dir)
-		xtest.equal(code, 1)
-		xtest.contains("made_up", err)
+		_,err,code = _run(["add", "task", "--tags", "taskview,made_up"], csv_path,data_dir)
+		xtest.equal(code,1)
+		xtest.contains("made_up",err)
 		xtest.equal(_rows(csv_path), [])
 
 def test_an_empty_category_clears_without_a_refusal():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_run(["add", "task", "--category", "xlib"], csv_path, data_dir)
-		_, _, code = _run(["update", "1", "--category", ""], csv_path, data_dir)
-		xtest.equal(code, 0)
-		xtest.equal(_rows(csv_path)[-1][5], "", "clearing is legal (SPEC R2)")
+		_run(["add", "task", "--category", "xlib"], csv_path,data_dir)
+		_,_,code = _run(["update", "1", "--category", ""], csv_path,data_dir)
+		xtest.equal(code,0)
+		xtest.equal(_rows(csv_path)[-1][5], "","clearing is legal (SPEC R2)")
 
 def test_a_malformed_vocabulary_is_an_error_on_a_write():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
 		(data_dir / "vocab.yaml").write_text("- xlib\n", encoding = "utf-8")
-		_, err, code = _run(["add", "task", "--category", "xlib"], csv_path, data_dir)
-		xtest.equal(code, 1, "a vocabulary that is not a mapping must not silently disable the gate")
-		xtest.contains("malformed", err)
+		_,err,code = _run(["add", "task", "--category", "xlib"], csv_path,data_dir)
+		xtest.equal(code,1,"a vocabulary that is not a mapping must not silently disable the gate")
+		xtest.contains("malformed",err)
 
 def test_a_malformed_vocabulary_does_not_hide_a_read():
-	folder, data_dir, csv_path = _case(vocabulary = False)
+	folder,data_dir,csv_path = _case(vocabulary = False)
 	with folder:
 		csv_path.write_text(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,readable,,,,,\n", encoding = "utf-8")
 		(data_dir / "vocab.yaml").write_text("- xlib\n", encoding = "utf-8")
-		out, _, code = _run(["show", "1"], csv_path, data_dir)
-		xtest.equal(code, 0, "a broken vocabulary must not break reads")
-		xtest.contains("readable", out)
+		out,_,code = _run(["show", "1"], csv_path,data_dir)
+		xtest.equal(code,0,"a broken vocabulary must not break reads")
+		xtest.contains("readable",out)
 
 def test_without_a_vocabulary_file_any_value_is_accepted():
-	folder, data_dir, csv_path = _case(vocabulary = False)
+	folder,data_dir,csv_path = _case(vocabulary = False)
 	with folder:
-		_, _, code = _run(["add", "task", "--category", "anything", "--tags", "whatever"], csv_path, data_dir)
-		xtest.equal(code, 0, "the gate is opt-in per machine")
+		_,_,code = _run(["add", "task", "--category", "anything", "--tags", "whatever"], csv_path,data_dir)
+		xtest.equal(code,0,"the gate is opt-in per machine")
 
 def test_keep_chg_ts_makes_a_correction_not_a_completion():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_run(["add", "task", "--category", "traveller"], csv_path, data_dir)
+		_run(["add", "task", "--category", "traveller"], csv_path,data_dir)
 		before = _rows(csv_path)[-1][4]
-		_, _, code = _run(["update", "1", "--category", "xlib", "--keep-chg-ts"], csv_path, data_dir)
-		xtest.equal(code, 0)
-		xtest.equal(_rows(csv_path)[-1][4], before, "a correction must not move PACE's done counts")
+		_,_,code = _run(["update", "1", "--category", "xlib", "--keep-chg-ts"], csv_path,data_dir)
+		xtest.equal(code,0)
+		xtest.equal(_rows(csv_path)[-1][4], before,"a correction must not move PACE's done counts")
 
 def test_a_list_filter_is_normalised_like_the_stored_value():
-	folder, data_dir, csv_path = _case()
+	folder,data_dir,csv_path = _case()
 	with folder:
-		_run(["add", "task", "--category", "xlib"], csv_path, data_dir)
-		out, _, code = _run(["list", "--category", "XLib"], csv_path, data_dir)
-		xtest.equal(code, 0, "the filter must find the row stored in house spelling")
-		xtest.contains("task", out)
+		_run(["add", "task", "--category", "xlib"], csv_path,data_dir)
+		out,_,code = _run(["list", "--category", "XLib"], csv_path,data_dir)
+		xtest.equal(code,0,"the filter must find the row stored in house spelling")
+		xtest.contains("task",out)
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

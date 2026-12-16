@@ -83,7 +83,7 @@ lint run there checked nothing and said `clean`.
 def test_the_ignore_walk_stops_at_the_checkout_that_owns_the_path():
 	# The outer repository's ignore file does not govern the worktree's contents.
 	with tempfile.TemporaryDirectory() as folder:
-		outer, work = _worktree(folder)
+		outer,work = _worktree(folder)
 		xtest.equal(xlint.find_exclusion_roots(work), [])
 		xtest.equal(xlint.find_exclusion_roots(outer), [outer])
 
@@ -91,7 +91,7 @@ def test_a_worktree_keeps_its_own_ignore_file():
 	# The worktree holds its own copy of the ignore file, and that copy is the one
 	# that applies to it.
 	with tempfile.TemporaryDirectory() as folder:
-		outer, work = _worktree(folder)
+		outer,work = _worktree(folder)
 		(work / ".xlintignore").write_text("scratch/\n", encoding="utf-8")
 		excl = xlint._io._Exclusions(xlint.find_exclusion_roots(work))
 		xtest.true(xlint.is_ignored(work / "scratch" / "note.py", excl))
@@ -100,7 +100,7 @@ def test_a_worktree_keeps_its_own_ignore_file():
 def test_the_files_in_a_worktree_are_linted():
 	# The bug itself: the run over a worktree found nothing and reported clean.
 	with tempfile.TemporaryDirectory() as folder:
-		outer, work = _worktree(folder)
+		outer,work = _worktree(folder)
 		(work / "code.py").write_text("x = 1\n", encoding="utf-8")
 		excl = xlint._io._Exclusions(xlint.find_exclusion_roots(work))
 		found = xlint.lint_files([work], excl)
@@ -110,7 +110,7 @@ def test_the_outer_repository_still_excludes_the_worktrees_it_holds():
 	# The rule keeps its purpose from the other side: the worktrees the outer
 	# repository contains are not linted twice.
 	with tempfile.TemporaryDirectory() as folder:
-		outer, work = _worktree(folder)
+		outer,work = _worktree(folder)
 		excl = xlint._io._Exclusions(xlint.find_exclusion_roots(outer))
 		xtest.true(xlint.is_ignored(work / "code.py", excl))
 		xtest.true(not xlint.is_ignored(outer / "code.py", excl))
@@ -122,8 +122,8 @@ def test_the_outer_repository_still_excludes_the_worktrees_it_holds():
 def test_an_excluded_path_is_reported_with_the_rule_that_excluded_it():
 	excl = xlint._io._Exclusions(xlint.find_exclusion_roots(Path(".")))
 	skipped = xlint.excluded_paths([Path(".agents/agent-notes-x.md")], excl)
-	xtest.equal([str(path) for path, reason in skipped], [".agents/agent-notes-x.md"])
-	xtest.equal([reason for path, reason in skipped], [".xlintignore"])
+	xtest.equal([str(path) for path,reason in skipped], [".agents/agent-notes-x.md"])
+	xtest.equal([reason for path,reason in skipped], [".xlintignore"])
 
 def test_a_path_that_is_not_excluded_is_not_reported():
 	excl = xlint._io._Exclusions(xlint.find_exclusion_roots(Path(".")))

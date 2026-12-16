@@ -15,7 +15,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
@@ -27,7 +27,7 @@ def main():
 	stripped = content.strip()
 	lines = [ln.strip() for ln in stripped.splitlines() if ln.strip()]
 	correct = 0
-	for i, exp in enumerate(EXPECTED):
+	for i,exp in enumerate(EXPECTED):
 		if i < len(lines) and lines[i] == exp:
 			correct += 1
 	ok = correct >= 18

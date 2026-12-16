@@ -23,7 +23,7 @@ import xtest
 TOOL = REPO / "tools" / "agent-coord.py"
 
 def load_tool():
-	spec = importlib.util.spec_from_file_location("agent_coord", TOOL)
+	spec = importlib.util.spec_from_file_location("agent_coord",TOOL)
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module
@@ -102,7 +102,7 @@ def test_a_legacy_key_is_taken_over_rather_than_replaced(f):
 	pid = os.getpid()
 	f.tool.session_client_pid = lambda: pid
 	f.write("ids.json", {"pid-%d" % pid: "ws/secretary-3"})
-	xtest.equal(f.tool.my_id(), "ws/secretary-3", "the identity is the one it already had")
+	xtest.equal(f.tool.my_id(), "ws/secretary-3","the identity is the one it already had")
 	xtest.equal(f.read("ids.json").get(_key(pid, f.tool.proc_starttime(pid))), "ws/secretary-3",
 		"and it is written under the new key")
 

@@ -27,7 +27,7 @@ def _repo(folder, files):
 	root = Path(folder) / "repo"
 	root.mkdir()
 	subprocess.run(["git", "init", "-q", str(root)], check = True, capture_output = True)
-	for name, content in files.items():
+	for name,content in files.items():
 		path = root / name
 		path.parent.mkdir(parents = True, exist_ok = True)
 		path.write_text(content, encoding = "utf-8")
@@ -41,26 +41,26 @@ def _hook(root):
 	return proc.returncode, proc.stdout + proc.stderr
 
 def test_a_staged_file_of_every_language_xlint_checks_blocks_the_commit():
-	for name, content, rule in CASES:
+	for name,content,rule in CASES:
 		with tempfile.TemporaryDirectory() as folder:
 			root = _repo(folder, {name: content})
-			code, out = _hook(root)
-			xtest.equal(code, 1, "%s must block the commit: %s" % (name, out))
-			xtest.contains(rule, out)
+			code,out = _hook(root)
+			xtest.equal(code,1, "%s must block the commit: %s" % (name, out))
+			xtest.contains(rule,out)
 
 def test_a_clean_staged_set_passes():
 	files = {"good.js": "var x = 1;\n", "good.html": "<div>\n</div>\n", "good.md": "# title\n"}
 	with tempfile.TemporaryDirectory() as folder:
-		root = _repo(folder, files)
-		code, out = _hook(root)
-		xtest.equal(code, 0, "a clean commit passes: %s" % out)
+		root = _repo(folder,files)
+		code,out = _hook(root)
+		xtest.equal(code,0, "a clean commit passes: %s" % out)
 
 def test_an_unlinted_suffix_is_left_alone():
 	"""The hook's scope is xlint's scope: a suffix xlint does not check passes."""
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder, {"data.json": '{"a":  1}\n'})
-		code, out = _hook(root)
-		xtest.equal(code, 0, "a staged .json file is not xlint's business: %s" % out)
+		code,out = _hook(root)
+		xtest.equal(code,0, "a staged .json file is not xlint's business: %s" % out)
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

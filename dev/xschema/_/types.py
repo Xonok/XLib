@@ -17,7 +17,7 @@ class Type:
 	def __repr__(self):
 		params = self._params()
 		if params:
-			inner = ", ".join("%s=%r" % (k, v) for k, v in params)
+			inner = ", ".join("%s=%r" % (k, v) for k,v in params)
 			return "%s(%s)" % (self.name, inner)
 		return self.name
 
@@ -31,22 +31,22 @@ def parse(spec):
 	`"dict:str:int"`), a python builtin (`int`, `str`, ...), an existing Type,
 	or a composite dict (`{"name": "str", "?email": "str"}`).
 	"""
-	if isinstance(spec, Type):
+	if isinstance(spec,Type):
 		return spec
-	if isinstance(spec, dict):
+	if isinstance(spec,dict):
 		return CompositeType(_composite_fields(spec))
-	if isinstance(spec, type):
+	if isinstance(spec,type):
 		cls = _PY_BUILTINS.get(spec)
 		if cls is not None:
 			return cls()
 		raise ValueError("unsupported python type %r" % (spec,))
-	if isinstance(spec, str):
+	if isinstance(spec,str):
 		return _parse_string(spec)
 	raise ValueError("cannot interpret type spec %r" % (spec,))
 
 def _composite_fields(spec):
 	fields = {}
-	for key, val in spec.items():
+	for key,val in spec.items():
 		optional = False
 		if key.startswith("?"):
 			optional = True
@@ -57,21 +57,21 @@ def _composite_fields(spec):
 def _parse_string(spec):
 	spec = spec.strip()
 	if ":" in spec:
-		head, tail = spec.split(":", 1)
+		head,tail = spec.split(":",1)
 	else:
-		head, tail = spec, None
-	base, params = _split_seg(head)
-	kwargs = _bounds_kwargs(base, params)
+		head,tail = spec, None
+	base,params = _split_seg(head)
+	kwargs = _bounds_kwargs(base,params)
 	if tail is not None:
 		if base == "list":
 			return ListType(elem=parse(tail), **kwargs)
 		if base == "dict":
 			if ":" in tail:
-				key_part, value_part = tail.split(":", 1)
+				key_part,value_part = tail.split(":",1)
 				return DictType(key=parse(key_part), value=parse(value_part))
 			return DictType(key=parse(tail))
 		raise ValueError("type %r is not a container" % base)
-	return _construct(base, kwargs)
+	return _construct(base,kwargs)
 
 def _bounds_kwargs(base, params):
 	if base in ("dict", "bool"):
@@ -79,9 +79,9 @@ def _bounds_kwargs(base, params):
 			raise ValueError("%s takes no bounds" % base)
 		return {}
 	if base == "list":
-		lo, hi = _bounds(params, "list")
+		lo,hi = _bounds(params,"list")
 		return {"lo": lo, "hi": hi}
-	lo, hi = _bounds(params, base)
+	lo,hi = _bounds(params,base)
 	return {"lo": lo, "hi": hi}
 
 def _construct(base, kwargs):
@@ -148,14 +148,14 @@ class IntType(Type):
 
 	def __init__(self, lo=None, hi=None):
 		if lo is None:
-			lo = getattr(type(self), "_lo", None)
+			lo = getattr(type(self), "_lo",None)
 		if hi is None:
-			hi = getattr(type(self), "_hi", None)
-		self._lo, self._hi = lo, hi
+			hi = getattr(type(self), "_hi",None)
+		self._lo,self._hi = lo, hi
 		_bound_check("int", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, int):
+		if isinstance(value,bool) or not isinstance(value,int):
 			raise err.ValidationError(path, "expected integer, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise err.ValidationError(path, "expected integer >= %s, got %s" % (self._lo, value))
@@ -177,11 +177,11 @@ class FloatType(Type):
 	name = "float"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("float", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, (int, float)):
+		if isinstance(value,bool) or not isinstance(value, (int, float)):
 			raise err.ValidationError(path, "expected float, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise err.ValidationError(path, "expected float >= %s, got %s" % (self._lo, value))
@@ -195,11 +195,11 @@ class NumType(Type):
 	name = "num"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("num", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, (int, float)):
+		if isinstance(value,bool) or not isinstance(value, (int, float)):
 			raise err.ValidationError(path, "expected number, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise err.ValidationError(path, "expected number >= %s, got %s" % (self._lo, value))
@@ -213,18 +213,18 @@ class BoolType(Type):
 	name = "bool"
 
 	def check(self, value, path):
-		if not isinstance(value, bool):
+		if not isinstance(value,bool):
 			raise err.ValidationError(path, "expected boolean, got %s" % type(value).__name__)
 
 class StrType(Type):
 	name = "str"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("str", self._lo, self._hi)
 
 	def check(self, value, path):
-		if not isinstance(value, str):
+		if not isinstance(value,str):
 			raise err.ValidationError(path, "expected string, got %s" % type(value).__name__)
 		if self._lo is not None and len(value) < self._lo:
 			raise err.ValidationError(path, "expected string length >= %s, got %s" % (self._lo, len(value)))
@@ -239,11 +239,11 @@ class ListType(Type):
 
 	def __init__(self, elem=None, lo=None, hi=None):
 		self.elem = elem
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("list", self._lo, self._hi)
 
 	def check(self, value, path):
-		if not isinstance(value, list):
+		if not isinstance(value,list):
 			raise err.ValidationError(path, "expected list, got %s" % type(value).__name__)
 		n = len(value)
 		if self._lo is not None and n < self._lo:
@@ -251,7 +251,7 @@ class ListType(Type):
 		if self._hi is not None and n > self._hi:
 			raise err.ValidationError(path, "expected list length <= %s, got %s" % (self._hi, n))
 		if self.elem is not None:
-			for i, item in enumerate(value):
+			for i,item in enumerate(value):
 				self.elem.check(item, path + [i])
 
 	def _params(self):
@@ -265,10 +265,10 @@ class DictType(Type):
 		self.value = value
 
 	def check(self, value, path):
-		if not isinstance(value, dict):
+		if not isinstance(value,dict):
 			raise err.ValidationError(path, "expected dict, got %s" % type(value).__name__)
 		if self.key is not None or self.value is not None:
-			for k, v in value.items():
+			for k,v in value.items():
 				if self.key is not None:
 					self.key.check(k, path + [k])
 				if self.value is not None:
@@ -281,9 +281,9 @@ class CompositeType(Type):
 		self.fields = fields
 
 	def check(self, value, path):
-		if not isinstance(value, dict):
+		if not isinstance(value,dict):
 			raise err.ValidationError(path, "expected dict, got %s" % type(value).__name__)
-		for key, (ftype, optional) in self.fields.items():
+		for key,(ftype,optional) in self.fields.items():
 			if key not in value:
 				if optional:
 					continue

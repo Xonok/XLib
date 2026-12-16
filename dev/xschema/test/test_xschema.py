@@ -6,74 +6,74 @@ _DEV = os.path.dirname(os.path.dirname(_HERE))
 _ROOT = os.path.dirname(_DEV)
 for _entry in (_DEV, _ROOT):
 	if _entry not in sys.path:
-		sys.path.insert(0, _entry)
+		sys.path.insert(0,_entry)
 from xlib_dev import xtest
 from xschema.xschema import BoolType,CompositeType,DictType,FloatType,IntGt0,IntNat,IntType,ListType,NumType,Schema,StrType,Type,ValidationError,format_path,parse,validate
 
 def test_simple_int():
-	validate(3, "int")
-	validate(0, "int")
+	validate(3,"int")
+	validate(0,"int")
 	validate(-5, "int")
 
 def test_simple_int_rejects_bool():
-	xtest.raises(ValidationError, lambda: validate(True, "int"))
+	xtest.raises(ValidationError, lambda: validate(True,"int"))
 
 def test_simple_int_rejects_str():
-	xtest.raises(ValidationError, lambda: validate("3", "int"))
+	xtest.raises(ValidationError, lambda: validate("3","int"))
 
 def test_int_nat_non_negative():
-	validate(0, "int_nat")
-	validate(7, "int_nat")
+	validate(0,"int_nat")
+	validate(7,"int_nat")
 	xtest.raises(ValidationError, lambda: validate(-1, "int_nat"))
 
 def test_int_gt0_positive():
-	validate(1, "int_gt0")
-	validate(999, "int_gt0")
-	xtest.raises(ValidationError, lambda: validate(0, "int_gt0"))
+	validate(1,"int_gt0")
+	validate(999,"int_gt0")
+	xtest.raises(ValidationError, lambda: validate(0,"int_gt0"))
 	xtest.raises(ValidationError, lambda: validate(-3, "int_gt0"))
 
 def test_int_range():
-	validate(50, "int(0,100)")
-	validate(0, "int(0,100)")
-	validate(100, "int(0,100)")
+	validate(50,"int(0,100)")
+	validate(0,"int(0,100)")
+	validate(100,"int(0,100)")
 	xtest.raises(ValidationError, lambda: validate(-1, "int(0,100)"))
-	xtest.raises(ValidationError, lambda: validate(101, "int(0,100)"))
+	xtest.raises(ValidationError, lambda: validate(101,"int(0,100)"))
 
 def test_int_max_only():
-	validate(5, "int(10)")
-	xtest.raises(ValidationError, lambda: validate(11, "int(10)"))
+	validate(5,"int(10)")
+	xtest.raises(ValidationError, lambda: validate(11,"int(10)"))
 
 def test_int_nat_with_hi():
-	validate(5, "int_nat(10)")
+	validate(5,"int_nat(10)")
 	xtest.raises(ValidationError, lambda: validate(-1, "int_nat(10)"))
-	xtest.raises(ValidationError, lambda: validate(11, "int_nat(10)"))
+	xtest.raises(ValidationError, lambda: validate(11,"int_nat(10)"))
 
 def test_float():
-	validate(3.5, "float")
-	validate(3, "float")
-	xtest.raises(ValidationError, lambda: validate("3.5", "float"))
+	validate(3.5,"float")
+	validate(3,"float")
+	xtest.raises(ValidationError, lambda: validate("3.5","float"))
 
 def test_num_accepts_int_and_float():
-	validate(3, "num")
-	validate(3.5, "num")
-	xtest.raises(ValidationError, lambda: validate("3", "num"))
+	validate(3,"num")
+	validate(3.5,"num")
+	xtest.raises(ValidationError, lambda: validate("3","num"))
 
 def test_bool():
-	validate(True, "bool")
-	validate(False, "bool")
-	xtest.raises(ValidationError, lambda: validate(1, "bool"))
-	xtest.raises(ValidationError, lambda: validate("yes", "bool"))
+	validate(True,"bool")
+	validate(False,"bool")
+	xtest.raises(ValidationError, lambda: validate(1,"bool"))
+	xtest.raises(ValidationError, lambda: validate("yes","bool"))
 
 def test_str():
-	validate("hello", "str")
-	validate("", "str")
-	xtest.raises(ValidationError, lambda: validate(42, "str"))
+	validate("hello","str")
+	validate("","str")
+	xtest.raises(ValidationError, lambda: validate(42,"str"))
 
 def test_str_length():
-	validate("ab", "str(3)")
-	xtest.raises(ValidationError, lambda: validate("abcd", "str(3)"))
-	validate("abc", "str(1,3)")
-	xtest.raises(ValidationError, lambda: validate("", "str(1,3)"))
+	validate("ab","str(3)")
+	xtest.raises(ValidationError, lambda: validate("abcd","str(3)"))
+	validate("abc","str(1,3)")
+	xtest.raises(ValidationError, lambda: validate("","str(1,3)"))
 
 def test_list():
 	validate([], "list")
@@ -130,10 +130,10 @@ def test_parse_returns_same_instance():
 	xtest.same(parse(t), t)
 
 def test_parse_python_builtin():
-	validate(3, int)
-	validate("hi", str)
-	validate(1.5, float)
-	validate(True, bool)
+	validate(3,int)
+	validate("hi",str)
+	validate(1.5,float)
+	validate(True,bool)
 
 def test_unknown_type_raises():
 	xtest.raises(ValueError, lambda: parse("nope"))
@@ -167,17 +167,17 @@ def test_custom_type():
 		name = "even"
 
 		def check(self, value, path):
-			super().check(value, path)
+			super().check(value,path)
 			if value % 2 != 0:
 				raise ValidationError(path, "expected even integer, got %s" % value)
 
 	from xschema.xschema import REGISTRY
 	REGISTRY.register(Even)
-	validate(4, "even")
-	xtest.raises(ValidationError, lambda: validate(3, "even"))
+	validate(4,"even")
+	xtest.raises(ValidationError, lambda: validate(3,"even"))
 
 def test_subclass_default_change():
-	validate(0, "int_nat")
+	validate(0,"int_nat")
 	xtest.raises(ValidationError, lambda: validate(-1, "int_nat"))
 
 def test_schema_from_function_defaults():
@@ -198,8 +198,8 @@ def test_schema_decorator_validates():
 
 	validated = Schema.from_function(add).validate(add)
 	xtest.equal(validated(3), 8)
-	xtest.equal(validated(3, 4), 7)
-	xtest.raises(ValidationError, lambda: validated("x", 2))
+	xtest.equal(validated(3,4), 7)
+	xtest.raises(ValidationError, lambda: validated("x",2))
 
 if __name__ == "__main__":
 	import sys

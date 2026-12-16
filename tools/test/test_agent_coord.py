@@ -14,7 +14,7 @@ TOOL = ROOT / "tools" / "agent-coord.py"
 
 def load_tool():
 	"""The agent-coord module, loaded from its path."""
-	spec = importlib.util.spec_from_file_location("agent_coord", TOOL)
+	spec = importlib.util.spec_from_file_location("agent_coord",TOOL)
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module
@@ -101,24 +101,24 @@ class TestNewsFindsTheRules(CoordTestCase):
 		(self.ws / "doc" / "style" / "python.md").write_text("rules\n", encoding="utf-8")
 		(self.ws / "AGENTS.md").write_text("rules\n", encoding="utf-8")
 		out = self.run_news()
-		self.assertIn("AGENTS.md", out)
-		self.assertIn("python.md", out)
+		self.assertIn("AGENTS.md",out)
+		self.assertIn("python.md",out)
 
 	def test_a_change_is_reported_once_and_then_remembered(self):
 		(self.ws / "AGENTS.md").write_text("rules\n", encoding="utf-8")
 		first = self.run_news()
-		self.assertIn("new guideline changes", first)
+		self.assertIn("new guideline changes",first)
 		second = self.run_news()
-		self.assertIn("no new guideline changes", second)
+		self.assertIn("no new guideline changes",second)
 
 	def test_a_workspace_without_rule_files_says_it_checked_nothing(self):
 		out = self.run_news()
-		self.assertIn("nothing checked", out)
-		self.assertNotIn("no new guideline changes", out)
+		self.assertIn("nothing checked",out)
+		self.assertNotIn("no new guideline changes",out)
 
 	def test_peek_does_not_mark_the_rules_seen(self):
 		(self.ws / "AGENTS.md").write_text("rules\n", encoding="utf-8")
-		self.run_news(False, True)
+		self.run_news(False,True)
 		self.assertEqual(self.read_json("rule-cursor.json"), {})
 
 class TestRuleFiles(CoordTestCase):
@@ -171,14 +171,14 @@ class TestSessionClient(CoordTestCase):
 			(100, ["opencode", "--session", "ses_aaa"], "/repo"),
 			(200, ["opencode", "--session", "ses_bbb"], "/other"),
 		]
-		self.assertEqual(self.tool.pick_session_client(clients, "ses_bbb", "/repo", set()), 200)
+		self.assertEqual(self.tool.pick_session_client(clients,"ses_bbb","/repo", set()), 200)
 
 	def test_the_only_client_in_the_session_directory_is_the_answer(self):
 		clients = [
 			(100, ["opencode", "--session", "ses_aaa"], "/repo"),
 			(200, ["opencode", "--session", "ses_bbb"], "/other"),
 		]
-		self.assertEqual(self.tool.pick_session_client(clients, None, "/repo", set()), 100)
+		self.assertEqual(self.tool.pick_session_client(clients,None,"/repo", set()), 100)
 
 	def test_a_new_in_the_same_window_keeps_the_client_already_known(self):
 		# The client keeps its process across a `/new`, so it keeps the identity
@@ -190,14 +190,14 @@ class TestSessionClient(CoordTestCase):
 		# The other client is the newer one, so the fallback that takes the
 		# newest would pick it and lose the identity.
 		self.tool.proc_starttime = lambda pid: pid
-		self.assertEqual(self.tool.pick_session_client(clients, None, "/repo", {"pid-100"}), 100)
+		self.assertEqual(self.tool.pick_session_client(clients,None,"/repo", {"pid-100"}), 100)
 
 	def test_the_service_is_never_a_candidate(self):
 		clients = [(200, ["opencode", "serve", "--service"], "/home")]
-		self.assertIsNone(self.tool.pick_session_client(clients, "ses_aaa", "/home", set()))
+		self.assertIsNone(self.tool.pick_session_client(clients,"ses_aaa","/home", set()))
 
 	def test_no_client_at_all_is_no_answer(self):
-		self.assertIsNone(self.tool.pick_session_client([], "ses_aaa", "/repo", set()))
+		self.assertIsNone(self.tool.pick_session_client([], "ses_aaa","/repo", set()))
 
 class TestWorkspaceRoot(CoordTestCase):
 	"""The workspace is the session's directory. The service's directory is not:
@@ -218,7 +218,7 @@ class TestWorkspaceRoot(CoordTestCase):
 		self.tool.opencode_clients = lambda: [(100, ["opencode", "--session", "ses_aaa"], str(self.repo))]
 		self.tool.proc_cwd = lambda pid: str(self.repo)
 		with mock.patch.dict(os.environ, {"OPENCODE_SESSION_ID": "ses_aaa"}):
-			with mock.patch.object(os, "getcwd", return_value=str(self.home)):
+			with mock.patch.object(os,"getcwd", return_value=str(self.home)):
 				self.assertEqual(self.tool.workspace_root(), str(self.repo))
 
 	def test_a_session_opened_in_the_home_directory_still_resolves_to_it(self):
@@ -228,7 +228,7 @@ class TestWorkspaceRoot(CoordTestCase):
 		self.tool.opencode_clients = lambda: [(100, ["opencode", "--session", "ses_aaa"], str(self.home))]
 		self.tool.proc_cwd = lambda pid: str(self.home)
 		with mock.patch.dict(os.environ, {"OPENCODE_SESSION_ID": "ses_aaa"}):
-			with mock.patch.object(os, "getcwd", return_value=str(self.home)):
+			with mock.patch.object(os,"getcwd", return_value=str(self.home)):
 				self.assertEqual(self.tool.workspace_root(), str(self.home))
 
 	def test_a_directory_without_a_agents_folder_walks_up_to_the_workspace(self):
@@ -238,7 +238,7 @@ class TestWorkspaceRoot(CoordTestCase):
 		self.tool.opencode_clients = lambda: [(100, ["opencode", "--session", "ses_aaa"], str(nested))]
 		self.tool.proc_cwd = lambda pid: str(nested)
 		with mock.patch.dict(os.environ, {"OPENCODE_SESSION_ID": "ses_aaa"}):
-			with mock.patch.object(os, "getcwd", return_value=str(nested)):
+			with mock.patch.object(os,"getcwd", return_value=str(nested)):
 				self.assertEqual(self.tool.workspace_root(), str(self.repo))
 
 class TestSessionKey(CoordTestCase):
@@ -249,7 +249,7 @@ class TestSessionKey(CoordTestCase):
 		self.tool.session_key = self.session_key
 		self.tool.session_client_pid = lambda: 100
 		with mock.patch.dict(os.environ, {}, clear=False):
-			os.environ.pop("OPENCODE_AGENT_ID", None)
+			os.environ.pop("OPENCODE_AGENT_ID",None)
 			self.assertEqual(self.tool.session_key(), "pid-100")
 
 	def test_the_named_agent_id_wins_over_everything(self):
@@ -269,8 +269,8 @@ class TestSessionKey(CoordTestCase):
 		self.tool.session_client_pid = lambda: None
 		self.tool.opencode_service_pid = lambda: 200
 		with mock.patch.dict(os.environ, {}, clear=False):
-			os.environ.pop("OPENCODE_SESSION_ID", None)
-			os.environ.pop("OPENCODE_AGENT_ID", None)
+			os.environ.pop("OPENCODE_SESSION_ID",None)
+			os.environ.pop("OPENCODE_AGENT_ID",None)
 			self.assertEqual(self.tool.session_key(), "pid-200")
 
 class TestLeftoverIdentity(CoordTestCase):
@@ -291,7 +291,7 @@ class TestLeftoverIdentity(CoordTestCase):
 		self.write_json("claims.json", {"oldhome/secretary-1": ["/tmp/a.py"]})
 		self.write_json("rule-cursor.json", {"oldhome/secretary-1": {"/tmp/AGENTS.md": "abc"}})
 		agent = self.tool.my_id()
-		self.assertEqual(agent, "ws/secretary-1")
+		self.assertEqual(agent,"ws/secretary-1")
 		self.assertEqual(self.read_json("ids.json"), {"pid-100": "ws/secretary-1"})
 		self.assertEqual(self.read_json("claims.json"), {"ws/secretary-1": ["/tmp/a.py"]})
 		self.assertEqual(self.read_json("rule-cursor.json"), {"ws/secretary-1": {"/tmp/AGENTS.md": "abc"}})
@@ -301,7 +301,7 @@ class TestLeftoverIdentity(CoordTestCase):
 		self.write_json("ids.json", {"pid-200": "oldhome/programmer-1"})
 		self.write_json("claims.json", {"oldhome/programmer-1": ["/tmp/a.py"]})
 		agent = self.tool.my_id()
-		self.assertNotEqual(agent, "ws/programmer-1")
+		self.assertNotEqual(agent,"ws/programmer-1")
 		self.assertEqual(self.read_json("claims.json"), {"oldhome/programmer-1": ["/tmp/a.py"]})
 
 	def test_a_leftover_left_after_the_transition_is_absorbed_not_kept(self):
@@ -310,7 +310,7 @@ class TestLeftoverIdentity(CoordTestCase):
 		self.write_json("ids.json", {"pid-200": "oldhome/secretary-1", "pid-100": "ws/secretary-1"})
 		self.write_json("claims.json", {"oldhome/secretary-1": ["/tmp/a.py"], "ws/secretary-1": ["/tmp/b.py"]})
 		agent = self.tool.my_id()
-		self.assertEqual(agent, "ws/secretary-1")
+		self.assertEqual(agent,"ws/secretary-1")
 		self.assertEqual(self.read_json("ids.json"), {"pid-100": "ws/secretary-1"})
 		self.assertEqual(self.read_json("claims.json"), {"ws/secretary-1": ["/tmp/b.py", "/tmp/a.py"]})
 
@@ -333,7 +333,7 @@ class TestRecycledPid(CoordTestCase):
 	def test_an_identity_naming_another_workspace_is_re_tagged(self):
 		self.write_json("ids.json", {"pid-100": "Agents/secretary-3"})
 		agent = self.tool.my_id()
-		self.assertEqual(agent, "ws/secretary-3")
+		self.assertEqual(agent,"ws/secretary-3")
 		self.assertEqual(self.read_json("ids.json"), {"pid-100": "ws/secretary-3"})
 
 	def test_the_dead_session_s_claims_are_dropped_not_inherited(self):
@@ -346,7 +346,7 @@ class TestRecycledPid(CoordTestCase):
 		self.write_json("ids.json", {"pid-100": "ws/secretary-3"})
 		self.write_json("claims.json", {"ws/secretary-3": ["/tmp/mine.py"]})
 		agent = self.tool.my_id()
-		self.assertEqual(agent, "ws/secretary-3")
+		self.assertEqual(agent,"ws/secretary-3")
 		self.assertEqual(self.read_json("claims.json"), {"ws/secretary-3": ["/tmp/mine.py"]})
 
 class TestNearestGit(CoordTestCase):
@@ -378,13 +378,13 @@ class TestCheckClean(CoordTestCase):
 	def _repo(self):
 		repo = Path(self.folder.name) / "repo"
 		repo.mkdir()
-		self._git(repo, "init", "-q")
-		self._git(repo, "config", "user.email", "t@example.com")
-		self._git(repo, "config", "user.name", "T")
+		self._git(repo,"init","-q")
+		self._git(repo,"config","user.email","t@example.com")
+		self._git(repo,"config","user.name","T")
 		(repo / ".gitignore").write_text(".work/\n", encoding="utf-8")
 		(repo / "code.py").write_text("x = 1\n", encoding="utf-8")
-		self._git(repo, "add", ".gitignore", "code.py")
-		self._git(repo, "commit", "-qm", "first")
+		self._git(repo,"add",".gitignore","code.py")
+		self._git(repo,"commit","-qm","first")
 		return repo
 
 	def _git(self, repo, *args):
@@ -396,7 +396,7 @@ class TestCheckClean(CoordTestCase):
 	def test_a_dirty_file_in_a_worktree_is_reported_dirty(self):
 		repo = self._repo()
 		work = repo / ".work" / "wt"
-		self._git(repo, "worktree", "add", "-q", str(work), "-b", "side")
+		self._git(repo,"worktree","add","-q", str(work), "-b","side")
 		(work / "code.py").write_text("x = 2\n", encoding="utf-8")
 		out = io.StringIO()
 		with contextlib.redirect_stdout(out):
@@ -408,7 +408,7 @@ class TestCheckClean(CoordTestCase):
 	def test_a_clean_file_in_a_worktree_is_reported_clean(self):
 		repo = self._repo()
 		work = repo / ".work" / "wt"
-		self._git(repo, "worktree", "add", "-q", str(work), "-b", "side")
+		self._git(repo,"worktree","add","-q", str(work), "-b","side")
 		out = io.StringIO()
 		with contextlib.redirect_stdout(out):
 			self.tool.cmd_check_clean(argparse.Namespace(paths=[str(work / "code.py")], repo=None))
@@ -417,7 +417,7 @@ class TestCheckClean(CoordTestCase):
 	def test_a_file_in_each_of_two_checkouts_is_checked_against_its_own(self):
 		repo = self._repo()
 		work = repo / ".work" / "wt"
-		self._git(repo, "worktree", "add", "-q", str(work), "-b", "side")
+		self._git(repo,"worktree","add","-q", str(work), "-b","side")
 		(repo / "code.py").write_text("x = 9\n", encoding="utf-8")
 		(work / "code.py").write_text("x = 2\n", encoding="utf-8")
 		out = io.StringIO()
@@ -431,11 +431,11 @@ class TestCheckClean(CoordTestCase):
 	def test_a_file_behind_a_symlink_is_reported_dirty(self):
 		repo = self._repo()
 		(repo / "real.py").write_text("x = 1\n", encoding="utf-8")
-		self._git(repo, "add", "real.py")
-		self._git(repo, "commit", "-qm", "second")
+		self._git(repo,"add","real.py")
+		self._git(repo,"commit","-qm","second")
 		(repo / "link.py").symlink_to(repo / "real.py")
-		self._git(repo, "add", "link.py")
-		self._git(repo, "commit", "-qm", "third")
+		self._git(repo,"add","link.py")
+		self._git(repo,"commit","-qm","third")
 		(repo / "real.py").write_text("x = 3\n", encoding="utf-8")
 		out = io.StringIO()
 		with contextlib.redirect_stdout(out):
@@ -474,7 +474,7 @@ class TestPersonalInitDefaultFiles(unittest.TestCase):
 			# there. `CoordTestCase` pins it the same way.
 			tool.workspace_root = lambda: str(ws)
 			argv = ["agent-coord.py", "personal", "init", "--person", "tester"]
-			with mock.patch.object(sys, "argv", argv):
+			with mock.patch.object(sys,"argv",argv):
 				tool.main()
 			created = sorted(p.name for p in (ws / "personal" / "tester").iterdir())
 			self.assertEqual(created, ["PLAN.md", "STATUS.md"])
@@ -493,7 +493,7 @@ class TestPersonalInitDefaultFiles(unittest.TestCase):
 			tool = load_tool()
 			tool.workspace_root = lambda: str(other)
 			argv = ["agent-coord.py", "personal", "init", "--person", "tester", "--root", str(target)]
-			with mock.patch.object(sys, "argv", argv):
+			with mock.patch.object(sys,"argv",argv):
 				tool.main()
 			created = sorted(p.name for p in (target / "personal" / "tester").iterdir())
 			self.assertEqual(created, ["PLAN.md", "STATUS.md"])

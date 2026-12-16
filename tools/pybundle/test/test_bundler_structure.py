@@ -48,11 +48,11 @@ def _placement():
 		for name in dir(module):
 			if name.startswith("_"):
 				continue
-			value = getattr(module, name)
-			if callable(value) and getattr(value, "__module__", "").startswith("tools.pybundle"):
+			value = getattr(module,name)
+			if callable(value) and getattr(value,"__module__","").startswith("tools.pybundle"):
 				# `__module__` is a dotted module name, never a filename, so the
 				# table's `bundler_source.py` is reached rather than compared with.
-				found[name] = Path(value.__module__.replace(".", "/")).with_suffix(".py").name
+				found[name] = Path(value.__module__.replace(".","/")).with_suffix(".py").name
 	return found
 
 class TestNoParseTreeR6(unittest.TestCase):

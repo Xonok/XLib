@@ -58,7 +58,7 @@ def _deliver(fn, raise_errors: bool, *args):
 def tokenize(line: str, raise_errors: bool = False):
 	"""Split a CSV line (with // comments and quoting) into cells.
 	Returns (tokens, error) where tokens is list[str] | None."""
-	return _deliver(csv_tok.tokenize, raise_errors, line)
+	return _deliver(csv_tok.tokenize, raise_errors,line)
 
 def serialize(*args: str | None, raise_errors: bool = False):
 	"""Join values into one CSV line with standard quoting.
@@ -72,7 +72,7 @@ def read_line(path: str, offset: int = 0, discard_comments: bool = True, raise_e
 	"""Read one line from byte offset. Returns (tokens, next_offset). Comments return (None, next_offset) if not discarded.
 	Returns (tokens, next_offset) where tokens is list[str] | None, next_offset is int."""
 	try:
-		return csv_io.read_line(path, offset, discard_comments)
+		return csv_io.read_line(path,offset,discard_comments)
 	except csv_err.CSVError as error:
 		if raise_errors:
 			raise
@@ -81,23 +81,23 @@ def read_line(path: str, offset: int = 0, discard_comments: bool = True, raise_e
 def read_all(path: str, discard_comments: bool = True, raise_errors: bool = False):
 	"""Read entire file. Returns [(tokens, line_start, line_end), ...]. Header is just first entry.
 	Returns (results, error) where results is list[tuple[list[str], int, int]]."""
-	return _deliver(csv_io.read_all, raise_errors, path, discard_comments)
+	return _deliver(csv_io.read_all, raise_errors,path,discard_comments)
 
 def write_line(path: str, *data: str | None, raise_errors: bool = False):
 	"""Append serialized line to file.
 	Returns (line, error) where line is str."""
-	return _deliver(csv_io.append_line, raise_errors, path, *data)
+	return _deliver(csv_io.append_line, raise_errors,path, *data)
 
 def write_line_tokens(path: str, tokens: list[str | None], raise_errors: bool = False):
 	"""Append one line (list of values/None) to file.
 	Returns (None, error) where error is str | None."""
-	_, error = _deliver(csv_io.append_line, raise_errors, path, *tokens)
+	_,error = _deliver(csv_io.append_line, raise_errors,path, *tokens)
 	return None, error
 
 def write_all(path: str, lines: list[list[str | None]], raise_errors: bool = False):
 	"""Append multiple lines to file. Returns count of lines written on success.
 	Returns (count, error) where count is int."""
-	return _deliver(csv_io.append_lines, raise_errors, path, lines)
+	return _deliver(csv_io.append_lines, raise_errors,path,lines)
 
 #Stage 2 — schema-based: header-aware, reschema only where it is opted into.
 def schema_parse(header: str, as_list: bool = False, raise_errors: bool = False):
@@ -108,24 +108,24 @@ def schema_parse(header: str, as_list: bool = False, raise_errors: bool = False)
 def parse_line(line: str, schema: list[str] | dict[str, int], allow_unfinished: bool = False, raise_errors: bool = False):
 	"""Parse one line against schema. Returns {col: value}. Raises SchemaError if field count mismatch (unless allow_unfinished). Accepts list or dict schema.
 	Returns (data, error) where data is dict[str, str | None]."""
-	return _deliver(lambda: csv_schema.row_to_entry(csv_tok.tokenize(line), schema, allow_unfinished), raise_errors)
+	return _deliver(lambda: csv_schema.row_to_entry(csv_tok.tokenize(line), schema,allow_unfinished), raise_errors)
 
 def parse_all(path: str, schema: list[str] | dict[str, int], allow_unfinished: bool = False, raise_errors: bool = False, reschema: bool = False):
 	"""Read all lines, parse each against schema. Returns [entry_dict, ...]. Comments skipped. By default (reschema=False), reschema rows raise ReschemaError. If reschema=True, handles reschema rows and updates schema. Accepts list or dict schema.
 
 	WARNING: When reschema=True and a __reschema__ row is encountered, the schema is updated for subsequent rows. The returned list contains entries with DIFFERENT schemas (earlier entries use old schema, later entries use new schema). Callers must handle this if they need schema consistency.
 	Returns (results, error) where results is list[dict[str, str | None]]."""
-	return _deliver(csv_io.parse_all, raise_errors, path, schema, allow_unfinished, reschema)
+	return _deliver(csv_io.parse_all, raise_errors,path,schema,allow_unfinished,reschema)
 
 def write_entry(path: str, schema: list[str] | dict[str, int], raise_errors: bool = False, allow_unfinished: bool = False, **data: str | None):
 	"""Write one entry. Validates all keys in schema. If allow_unfinished, missing keys become empty fields. Accepts list or dict schema.
 	Returns (line, error) where line is str."""
 	def append():
-		tokens = csv_schema.entry_to_tokens(data, schema, allow_unfinished)
+		tokens = csv_schema.entry_to_tokens(data,schema,allow_unfinished)
 		return csv_io.append_line(path, *tokens)
-	return _deliver(append, raise_errors)
+	return _deliver(append,raise_errors)
 
 def write_entries(path: str, schema: list[str] | dict[str, int], entries: list[dict[str, str | None]], raise_errors: bool = False, allow_unfinished: bool = False):
 	"""Write multiple entries. Accepts list or dict schema. Returns count of entries written on success.
 	Returns (count, error) where count is int."""
-	return _deliver(csv_io.write_entries, raise_errors, path, schema, entries, allow_unfinished)
+	return _deliver(csv_io.write_entries, raise_errors,path,schema,entries,allow_unfinished)

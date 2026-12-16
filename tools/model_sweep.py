@@ -41,7 +41,7 @@ def fetch_page(params, retries=3):
 
 def estimate_size_gb(filename):
 	"""Estimate model size from GGUF filename."""
-	m = re.search(r"(\d+(?:\.\d+)?)\s*[Bb]", filename)
+	m = re.search(r"(\d+(?:\.\d+)?)\s*[Bb]",filename)
 	if m:
 		params = float(m.group(1))
 		# Rough: Q4_K_M ~ 0.5 bytes per param
@@ -53,9 +53,9 @@ def extract_family(model_id):
 	name = model_id.split("/")[-1].lower()
 	# Remove common suffixes
 	for suffix in ["-gguf", "-instruct", "-chat", "-it", "-base", "-v2", "-v3"]:
-		name = name.replace(suffix, "")
+		name = name.replace(suffix,"")
 	# Take first word
-	parts = re.split(r"[-_]", name)
+	parts = re.split(r"[-_]",name)
 	return parts[0] if parts else name
 
 def phase1(args):
@@ -69,7 +69,7 @@ def phase1(args):
 
 	models = existing.get("models", [])
 	seen_ids = {m["id"] for m in models}
-	cursor = existing.get("cursor", None)
+	cursor = existing.get("cursor",None)
 
 	total_fetched = len(models)
 	target = args.max_models
@@ -101,7 +101,7 @@ def phase1(args):
 			try:
 				req = urllib.request.Request(url, headers={"User-Agent": "model-sweep/1"})
 				with urllib.request.urlopen(req, timeout=30) as resp:
-					link_header = resp.headers.get("Link", "")
+					link_header = resp.headers.get("Link","")
 					page = json.loads(resp.read())
 				break
 			except Exception as e:
@@ -116,7 +116,7 @@ def phase1(args):
 
 		new_count = 0
 		for m in page:
-			mid = m.get("id", "")
+			mid = m.get("id","")
 			if mid in seen_ids:
 				continue
 			seen_ids.add(mid)
@@ -143,8 +143,8 @@ def phase1(args):
 			entry = {
 				"id": mid,
 				"pipeline_tag": current_tag,
-				"downloads": m.get("downloads", 0),
-				"likes": m.get("likes", 0),
+				"downloads": m.get("downloads",0),
+				"likes": m.get("likes",0),
 				"tags": tags,
 				"tool_tags": tool_tags,
 				"gguf_files": len(gguf_files),
@@ -160,7 +160,7 @@ def phase1(args):
 			new_count += 1
 			total_fetched += 1
 
-		with open(out_path, "w") as f:
+		with open(out_path,"w") as f:
 			json.dump({"models": models, "cursor": cursor, "total": len(models)}, f, indent=1)
 
 		print(f"  Page: {len(page)} results, {new_count} new. Total: {len(models)}")
@@ -195,7 +195,7 @@ def phase1(args):
 		time.sleep(PAUSE)
 
 	# Final save
-	with open(out_path, "w") as f:
+	with open(out_path,"w") as f:
 		json.dump({"models": models, "total": len(models)}, f, indent=1)
 
 	# Summary
@@ -206,11 +206,11 @@ def phase1(args):
 		families[m["family"]] = families.get(m["family"], 0) + 1
 	print(f"Unique families: {len(families)}")
 	print("\nTop families by count:")
-	for fam, count in sorted(families.items(), key=lambda x: -x[1])[:20]:
+	for fam,count in sorted(families.items(), key=lambda x: -x[1])[:20]:
 		known = " (KNOWN)" if fam in KNOWN_FAMILIES else ""
 		print(f"  {fam}: {count}{known}")
 	print("\nUnknown families (potential new capabilities):")
-	for fam, count in sorted(families.items(), key=lambda x: -x[1]):
+	for fam,count in sorted(families.items(), key=lambda x: -x[1]):
 		if fam not in KNOWN_FAMILIES:
 			print(f"  {fam}: {count}")
 
@@ -230,7 +230,7 @@ def phase2(args):
 	# For each, try to fetch GGUF metadata
 	# This requires downloading the first ~1MB of the GGUF file
 	# We'll use the HF resolve URL
-	for i, m in enumerate(candidates):
+	for i,m in enumerate(candidates):
 		if m.get("gguf_meta"):
 			continue
 		# Pick the smallest Q4/Q5 GGUF file
@@ -269,12 +269,12 @@ def phase2(args):
 
 		if (i + 1) % 10 == 0:
 			print(f"  Processed {i+1}/{len(candidates)}")
-			with open(out_path, "w") as f:
+			with open(out_path,"w") as f:
 				json.dump({"models": models, "total": len(models)}, f, indent=1)
 
 		time.sleep(PAUSE)
 
-	with open(out_path, "w") as f:
+	with open(out_path,"w") as f:
 		json.dump({"models": models, "total": len(models)}, f, indent=1)
 	print(f"Phase 2 complete. Results saved to {out_path}")
 

@@ -19,7 +19,7 @@ class ValidationError(Exception):
 def format_path(path):
 	out = ""
 	for seg in path:
-		if isinstance(seg, int):
+		if isinstance(seg,int):
 			out += "[%d]" % seg
 		else:
 			out += ("." + seg) if out else seg
@@ -42,7 +42,7 @@ class Type:
 	def __repr__(self):
 		params = self._params()
 		if params:
-			inner = ", ".join("%s=%r" % (k, v) for k, v in params)
+			inner = ", ".join("%s=%r" % (k, v) for k,v in params)
 			return "%s(%s)" % (self.name, inner)
 		return self.name
 
@@ -56,22 +56,22 @@ def parse(spec):
 	`"dict:str:int"`), a python builtin (`int`, `str`, ...), an existing Type,
 	or a composite dict (`{"name": "str", "?email": "str"}`).
 	"""
-	if isinstance(spec, Type):
+	if isinstance(spec,Type):
 		return spec
-	if isinstance(spec, dict):
+	if isinstance(spec,dict):
 		return CompositeType(_composite_fields(spec))
-	if isinstance(spec, type):
+	if isinstance(spec,type):
 		cls = _PY_BUILTINS.get(spec)
 		if cls is not None:
 			return cls()
 		raise ValueError("unsupported python type %r" % (spec,))
-	if isinstance(spec, str):
+	if isinstance(spec,str):
 		return _parse_string(spec)
 	raise ValueError("cannot interpret type spec %r" % (spec,))
 
 def _composite_fields(spec):
 	fields = {}
-	for key, val in spec.items():
+	for key,val in spec.items():
 		optional = False
 		if key.startswith("?"):
 			optional = True
@@ -82,21 +82,21 @@ def _composite_fields(spec):
 def _parse_string(spec):
 	spec = spec.strip()
 	if ":" in spec:
-		head, tail = spec.split(":", 1)
+		head,tail = spec.split(":",1)
 	else:
-		head, tail = spec, None
-	base, params = _split_seg(head)
-	kwargs = _bounds_kwargs(base, params)
+		head,tail = spec, None
+	base,params = _split_seg(head)
+	kwargs = _bounds_kwargs(base,params)
 	if tail is not None:
 		if base == "list":
 			return ListType(elem=parse(tail), **kwargs)
 		if base == "dict":
 			if ":" in tail:
-				key_part, value_part = tail.split(":", 1)
+				key_part,value_part = tail.split(":",1)
 				return DictType(key=parse(key_part), value=parse(value_part))
 			return DictType(key=parse(tail))
 		raise ValueError("type %r is not a container" % base)
-	return _construct(base, kwargs)
+	return _construct(base,kwargs)
 
 def _bounds_kwargs(base, params):
 	if base in ("dict", "bool"):
@@ -104,9 +104,9 @@ def _bounds_kwargs(base, params):
 			raise ValueError("%s takes no bounds" % base)
 		return {}
 	if base == "list":
-		lo, hi = _bounds(params, "list")
+		lo,hi = _bounds(params,"list")
 		return {"lo": lo, "hi": hi}
-	lo, hi = _bounds(params, base)
+	lo,hi = _bounds(params,base)
 	return {"lo": lo, "hi": hi}
 
 def _construct(base, kwargs):
@@ -173,14 +173,14 @@ class IntType(Type):
 
 	def __init__(self, lo=None, hi=None):
 		if lo is None:
-			lo = getattr(type(self), "_lo", None)
+			lo = getattr(type(self), "_lo",None)
 		if hi is None:
-			hi = getattr(type(self), "_hi", None)
-		self._lo, self._hi = lo, hi
+			hi = getattr(type(self), "_hi",None)
+		self._lo,self._hi = lo, hi
 		_bound_check("int", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, int):
+		if isinstance(value,bool) or not isinstance(value,int):
 			raise ValidationError(path, "expected integer, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise ValidationError(path, "expected integer >= %s, got %s" % (self._lo, value))
@@ -202,11 +202,11 @@ class FloatType(Type):
 	name = "float"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("float", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, (int, float)):
+		if isinstance(value,bool) or not isinstance(value, (int, float)):
 			raise ValidationError(path, "expected float, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise ValidationError(path, "expected float >= %s, got %s" % (self._lo, value))
@@ -220,11 +220,11 @@ class NumType(Type):
 	name = "num"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("num", self._lo, self._hi)
 
 	def check(self, value, path):
-		if isinstance(value, bool) or not isinstance(value, (int, float)):
+		if isinstance(value,bool) or not isinstance(value, (int, float)):
 			raise ValidationError(path, "expected number, got %s" % type(value).__name__)
 		if self._lo is not None and value < self._lo:
 			raise ValidationError(path, "expected number >= %s, got %s" % (self._lo, value))
@@ -238,18 +238,18 @@ class BoolType(Type):
 	name = "bool"
 
 	def check(self, value, path):
-		if not isinstance(value, bool):
+		if not isinstance(value,bool):
 			raise ValidationError(path, "expected boolean, got %s" % type(value).__name__)
 
 class StrType(Type):
 	name = "str"
 
 	def __init__(self, lo=None, hi=None):
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("str", self._lo, self._hi)
 
 	def check(self, value, path):
-		if not isinstance(value, str):
+		if not isinstance(value,str):
 			raise ValidationError(path, "expected string, got %s" % type(value).__name__)
 		if self._lo is not None and len(value) < self._lo:
 			raise ValidationError(path, "expected string length >= %s, got %s" % (self._lo, len(value)))
@@ -264,11 +264,11 @@ class ListType(Type):
 
 	def __init__(self, elem=None, lo=None, hi=None):
 		self.elem = elem
-		self._lo, self._hi = lo, hi
+		self._lo,self._hi = lo, hi
 		_bound_check("list", self._lo, self._hi)
 
 	def check(self, value, path):
-		if not isinstance(value, list):
+		if not isinstance(value,list):
 			raise ValidationError(path, "expected list, got %s" % type(value).__name__)
 		n = len(value)
 		if self._lo is not None and n < self._lo:
@@ -276,7 +276,7 @@ class ListType(Type):
 		if self._hi is not None and n > self._hi:
 			raise ValidationError(path, "expected list length <= %s, got %s" % (self._hi, n))
 		if self.elem is not None:
-			for i, item in enumerate(value):
+			for i,item in enumerate(value):
 				self.elem.check(item, path + [i])
 
 	def _params(self):
@@ -290,10 +290,10 @@ class DictType(Type):
 		self.value = value
 
 	def check(self, value, path):
-		if not isinstance(value, dict):
+		if not isinstance(value,dict):
 			raise ValidationError(path, "expected dict, got %s" % type(value).__name__)
 		if self.key is not None or self.value is not None:
-			for k, v in value.items():
+			for k,v in value.items():
 				if self.key is not None:
 					self.key.check(k, path + [k])
 				if self.value is not None:
@@ -306,9 +306,9 @@ class CompositeType(Type):
 		self.fields = fields
 
 	def check(self, value, path):
-		if not isinstance(value, dict):
+		if not isinstance(value,dict):
 			raise ValidationError(path, "expected dict, got %s" % type(value).__name__)
-		for key, (ftype, optional) in self.fields.items():
+		for key,(ftype,optional) in self.fields.items():
 			if key not in value:
 				if optional:
 					continue
@@ -359,13 +359,13 @@ def validate(value, spec):
 	return parse(spec).check(value, [])
 
 def _simple_from_annotation(annotation):
-	if isinstance(annotation, Type):
+	if isinstance(annotation,Type):
 		return annotation
-	if isinstance(annotation, str):
+	if isinstance(annotation,str):
 		return parse(annotation)
-	if isinstance(annotation, dict):
+	if isinstance(annotation,dict):
 		return parse(annotation)
-	if isinstance(annotation, type):
+	if isinstance(annotation,type):
 		cls = _PY_BUILTINS.get(annotation)
 		if cls is not None:
 			return cls()
@@ -375,17 +375,17 @@ def _simple_from_annotation(annotation):
 def _type_from_default(default):
 	if inspect.isclass(default):
 		raise ValueError("default is a class, cannot infer type")
-	if isinstance(default, bool):
+	if isinstance(default,bool):
 		return BoolType()
-	if isinstance(default, int):
+	if isinstance(default,int):
 		return IntType()
-	if isinstance(default, float):
+	if isinstance(default,float):
 		return FloatType()
-	if isinstance(default, str):
+	if isinstance(default,str):
 		return StrType()
-	if isinstance(default, list):
+	if isinstance(default,list):
 		return ListType()
-	if isinstance(default, dict):
+	if isinstance(default,dict):
 		return DictType()
 	raise ValueError("cannot infer type from default %r" % (default,))
 
@@ -404,7 +404,7 @@ class Schema:
 	@classmethod
 	def from_function(cls, fn):
 		fields = _fields_from_signature(inspect.signature(fn))
-		return cls(fn, fields)
+		return cls(fn,fields)
 
 	def validate(self, fn=None):
 		"""Decorator: wrap `fn` so calls are validated against this schema."""
@@ -413,7 +413,7 @@ class Schema:
 		return SchemaDecorator(self)(fn)
 
 	def check(self, argdict, path=()):
-		for name, (ftype, optional) in self.fields.items():
+		for name,(ftype,optional) in self.fields.items():
 			if name not in argdict:
 				if optional:
 					continue
@@ -423,10 +423,10 @@ class Schema:
 	def bind(self, args, kwargs):
 		argdict = {}
 		names = list(self.fields)
-		for i, value in enumerate(args):
+		for i,value in enumerate(args):
 			if i < len(names):
 				argdict[names[i]] = value
-		for name, value in kwargs.items():
+		for name,value in kwargs.items():
 			if name not in self.fields:
 				raise ValidationError([], "unexpected param %r" % name)
 			argdict[name] = value
@@ -444,7 +444,7 @@ class SchemaDecorator:
 
 		@functools.wraps(fn)
 		def wrapped(*args, **kwargs):
-			argdict = schema.bind(args, kwargs)
+			argdict = schema.bind(args,kwargs)
 			schema.check(argdict)
 			return user(*args, **kwargs)
 
@@ -452,7 +452,7 @@ class SchemaDecorator:
 
 def _fields_from_signature(sig):
 	fields = {}
-	for name, param in sig.parameters.items():
+	for name,param in sig.parameters.items():
 		if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
 			continue
 		if param.default is not inspect.Parameter.empty:

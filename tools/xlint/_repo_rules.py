@@ -20,7 +20,7 @@ def _selection(patterns, base):
 	a negation re-includes what an earlier pattern selected — the same rule
 	`.xlintignore` follows.
 	"""
-	compiled = [rule for rule in (_compile_pattern(line, base) for line in patterns) if rule is not None]
+	compiled = [rule for rule in (_compile_pattern(line,base) for line in patterns) if rule is not None]
 	base = base.resolve()
 	def selects(path):
 		verdict = False
@@ -28,7 +28,7 @@ def _selection(patterns, base):
 			relative = Path(path).resolve().relative_to(base).as_posix()
 		except ValueError:
 			return False
-		for negated, _, regex in compiled:
+		for negated,_,regex in compiled:
 			if regex.match(relative) is not None:
 				verdict = not negated
 		return verdict
@@ -39,11 +39,11 @@ def _validate_rules(entries, path, root):
 		raise _RepoRuleError(f"{path}: `rules()` returned {type(entries).__name__}, expected a list")
 	rules = []
 	names = set()
-	for index, entry in enumerate(entries, start = 1):
-		if not isinstance(entry, dict):
+	for index,entry in enumerate(entries, start = 1):
+		if not isinstance(entry,dict):
 			raise _RepoRuleError(f"{path}: rule #{index} is {type(entry).__name__}, expected a mapping")
 		name = entry.get("name")
-		if not isinstance(name, str) or not name:
+		if not isinstance(name,str) or not name:
 			raise _RepoRuleError(f"{path}: rule #{index} has no name")
 		if name in names:
 			raise _RepoRuleError(f"{path}: duplicate rule name '{name}'")
@@ -57,10 +57,10 @@ def _validate_rules(entries, path, root):
 		selection = entry.get("paths")
 		if selection is None:
 			selects = _select_all
-		elif not isinstance(selection, (list, tuple)) or not all(isinstance(item, str) for item in selection):
+		elif not isinstance(selection, (list, tuple)) or not all(isinstance(item,str) for item in selection):
 			raise _RepoRuleError(f"{path}: rule '{name}' has `paths` that is not a list of strings")
 		else:
-			selects = _selection(selection, root)
+			selects = _selection(selection,root)
 		rules.append({"name": name, "check": check, "selects": selects})
 	return rules
 def _findings(result, path, rule):
@@ -77,12 +77,12 @@ def _findings(result, path, rule):
 	for item in items:
 		if not isinstance(item, (tuple, list)) or len(item) != 3:
 			raise _RepoRuleError(f"{path}: rule '{rule}' returned {item!r}, expected (path, line, message)")
-		offender, line, message = item
+		offender,line,message = item
 		if not isinstance(offender, (str, os.PathLike)):
 			raise _RepoRuleError(f"{path}: rule '{rule}' returned a finding whose path is {type(offender).__name__}")
-		if line is not None and (not isinstance(line, int) or isinstance(line, bool) or line < 1):
+		if line is not None and (not isinstance(line,int) or isinstance(line,bool) or line < 1):
 			raise _RepoRuleError(f"{path}: rule '{rule}' returned line {line!r}, expected 1 or greater, or None")
-		if not isinstance(message, str):
+		if not isinstance(message,str):
 			raise _RepoRuleError(f"{path}: rule '{rule}' returned a finding whose message is {type(message).__name__}")
 		found.append((Path(offender), line, rule, message))
 	return found
@@ -105,7 +105,7 @@ def _load_rules(path, root):
 		code = compile(source, str(path), "exec")
 	except SyntaxError as error:
 		raise _RepoRuleError(f"{path}: import failed: SyntaxError: {error}") from error
-	spec = importlib.util.spec_from_file_location(name, path,
+	spec = importlib.util.spec_from_file_location(name,path,
 		submodule_search_locations = [str(path.parent)] if path.name == "__init__.py" else None)
 	if spec is None or spec.loader is None:
 		module = types.ModuleType(name)
@@ -118,7 +118,7 @@ def _load_rules(path, root):
 			exec(code, module.__dict__)
 		except (Exception, SystemExit) as error:
 			raise _RepoRuleError(f"{path}: import failed: {type(error).__name__}: {error}") from error
-		runner = getattr(module, "rules", None)
+		runner = getattr(module,"rules",None)
 		if runner is None:
 			raise _RepoRuleError(f"{path}: no `rules()` function")
 		if not callable(runner):
@@ -127,13 +127,13 @@ def _load_rules(path, root):
 			entries = runner()
 		except (Exception, SystemExit) as error:
 			raise _RepoRuleError(f"{path}: `rules()` raised {type(error).__name__}: {error}") from error
-		return name, _validate_rules(entries, path, root)
+		return name, _validate_rules(entries,path,root)
 	except BaseException:
-		sys.modules.pop(name, None)
+		sys.modules.pop(name,None)
 		raise
 def _canonical_disable(name):
 	"""One disable identifier in its canonical form: lower case, hyphens, no leading `no-`."""
-	name = str(name).strip().lower().replace("_", "-")
+	name = str(name).strip().lower().replace("_","-")
 	if name.startswith("no-"):
 		name = name[3:]
 	return name
@@ -141,13 +141,13 @@ def _add_disabled(disabled, value, where):
 	"""Add disabled rule names from one config value (a list or a mapping)."""
 	if isinstance(value, (list, tuple)):
 		for item in value:
-			if not isinstance(item, str) or not item.strip():
+			if not isinstance(item,str) or not item.strip():
 				raise _RepoRuleError(f"{where}: disabled entries must be non-empty strings")
 			disabled.add(item.strip())
 		return
-	if isinstance(value, dict):
-		for key, flag in value.items():
-			if not isinstance(key, str) or not key.strip():
+	if isinstance(value,dict):
+		for key,flag in value.items():
+			if not isinstance(key,str) or not key.strip():
 				raise _RepoRuleError(f"{where}: disabled keys must be non-empty strings")
 			if flag is True:
 				disabled.add(key.strip())
@@ -164,22 +164,22 @@ def _parse_disabled(data, config):
 			_add_disabled(disabled, data[key], f"{config}: {key}")
 	# A `[disable]` table: a list under `rules`/`disabled`, or boolean entries.
 	section = data.get("disable")
-	if isinstance(section, dict):
+	if isinstance(section,dict):
 		for key in ("rules", "disabled", "disabled_rules", "disabled-rules"):
 			if key in section:
 				_add_disabled(disabled, section[key], f"{config}: [disable].{key}")
-		for key, value in section.items():
+		for key,value in section.items():
 			if key in ("rules", "disabled", "disabled_rules", "disabled-rules"):
 				continue
 			if value is True:
-				if not isinstance(key, str) or not key.strip():
+				if not isinstance(key,str) or not key.strip():
 					raise _RepoRuleError(f"{config}: [disable]: disabled keys must be non-empty strings")
 				disabled.add(key.strip())
 			elif value is not False:
 				raise _RepoRuleError(f"{config}: [disable]: values must be true or false")
 	# A `[rules]` table may also carry the list.
 	rules_section = data.get("rules")
-	if isinstance(rules_section, dict):
+	if isinstance(rules_section,dict):
 		for key in ("disable", "disabled", "disabled_rules", "disabled-rules"):
 			if key in rules_section:
 				_add_disabled(disabled, rules_section[key], f"{config}: [rules].{key}")
@@ -247,7 +247,7 @@ class _RepoModule:
 				raise _RepoRuleError(f"{self.config}: [rules] path does not exist: {target}")
 			if not target.is_file():
 				raise _RepoRuleError(f"{self.config}: [rules] path is not a file: {target}")
-			self.module_name, self.rules = _load_rules(target, self.root)
+			self.module_name,self.rules = _load_rules(target, self.root)
 		except _RepoRuleError as error:
 			self.error = error
 
@@ -268,7 +268,7 @@ class _RepoModule:
 		section = data.get("rules")
 		if section is None:
 			return None
-		if not isinstance(section, dict):
+		if not isinstance(section,dict):
 			raise _RepoRuleError(f"{self.config}: [rules] must be a table")
 		path = section.get("path")
 		if path is None:
@@ -277,7 +277,7 @@ class _RepoModule:
 				raise _RepoRuleError(f"{self.config}: [rules] needs a `path` string")
 			if "path" not in section:
 				return None
-		if not isinstance(path, str) or not path:
+		if not isinstance(path,str) or not path:
 			raise _RepoRuleError(f"{self.config}: [rules] needs a `path` string")
 		candidate = Path(path)
 		if candidate.is_absolute():
@@ -315,7 +315,7 @@ class _RepoRules:
 
 	def _state(self):
 		"""A stamp over every file that can change the loaded rules."""
-		return tuple((str(root), entry.state()) for root, entry in self.entries.items())
+		return tuple((str(root), entry.state()) for root,entry in self.entries.items())
 
 	def watch_dirs(self):
 		"""The directories whose files can change the rules.
@@ -372,7 +372,7 @@ class _RepoRules:
 				raise entry.error
 		file_set = set(files)
 		found = []
-		for root, group in grouped.items():
+		for root,group in grouped.items():
 			entry = self.entries[root]
 			texts = {}
 			for path in group:
@@ -456,25 +456,25 @@ class _Rules:
 		return out
 def _disabled_canonical(args):
 	"""Canonical disabled rule names from an args namespace, if any."""
-	raw = getattr(args, "disabled", None)
+	raw = getattr(args,"disabled",None)
 	if raw is None:
-		raw = getattr(args, "disabled_rules", None)
+		raw = getattr(args,"disabled_rules",None)
 	if raw is None:
 		return set()
-	if isinstance(raw, str):
+	if isinstance(raw,str):
 		raw = [raw]
 	try:
 		items = list(raw)
 	except TypeError:
 		return set()
-	return {_canonical_disable(item) for item in items if isinstance(item, str)}
+	return {_canonical_disable(item) for item in items if isinstance(item,str)}
 def _apply_disabled_to_args(args, rules):
 	"""Let a workspace's `.xlint.toml` disable built-in rules via args flags."""
-	disabled = getattr(rules, "disabled", set()) if rules is not None else set()
+	disabled = getattr(rules,"disabled", set()) if rules is not None else set()
 	canonical = {_canonical_disable(item) for item in disabled}
 	args.disabled = set(disabled) | _disabled_canonical(args)
-	for key, attr in _BUILTIN_DISABLES:
+	for key,attr in _BUILTIN_DISABLES:
 		if key in canonical:
-			setattr(args, attr, True)
+			setattr(args,attr,True)
 
 __all__ = ['_RepoRuleError', '_select_all', '_selection', '_validate_rules', '_findings', '_load_rules', '_canonical_disable', '_add_disabled', '_parse_disabled', '_RepoModule', '_RepoRules', '_Rules', '_disabled_canonical', '_apply_disabled_to_args']

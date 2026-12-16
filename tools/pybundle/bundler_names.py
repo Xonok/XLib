@@ -71,7 +71,7 @@ def translate(statements: list, renames: dict, resolved: list) -> str:
 	kind = None
 	out = []
 	pending = False
-	for depth, index, statement in _scanned(statements):
+	for depth,index,statement in _scanned(statements):
 		while len(blocks) > depth + 1:
 			blocks.pop()
 		while len(scopes) > 1 and scopes[-1]["depth"] >= len(blocks):
@@ -88,22 +88,22 @@ def translate(statements: list, renames: dict, resolved: list) -> str:
 			kind = None
 		entry = entries.get(id(statement))
 		if entry is not None:
-			kept = _imported(statement, entry, renames)
+			kept = _imported(statement,entry,renames)
 			if kept is None:
-				kept = _emptied(statement, statements, index)
+				kept = _emptied(statement,statements,index)
 			if kept:
 				out.extend(kept)
 			else:
 				# D32's third rule: a statement the bundler removed must not leave
 				# the blank above it next to the blank below it. A blank the source
 				# wrote twice is carried and stays that library's own finding.
-				pending = bool(out) and out[-1] == "" and _blank_at(statements, index)
+				pending = bool(out) and out[-1] == "" and _blank_at(statements,index)
 			continue
 		if _names_the_module_it_already_names(statement["text"], aliases):
 			# D38: `query = query` in a package's `__init__.py` says the package's
 			# namespace carries the module — and the alias already says it, so the
 			# statement has nothing left to do.
-			pending = bool(out) and out[-1] == "" and _blank_at(statements, index)
+			pending = bool(out) and out[-1] == "" and _blank_at(statements,index)
 			continue
 		if pending and not statement["text"].strip():
 			pending = False
@@ -119,11 +119,11 @@ def translate(statements: list, renames: dict, resolved: list) -> str:
 			kind = None
 			scopes[-1]["bound"].update(_NAMED.findall(body))
 		else:
-			own, parameters = _bindings(body)
+			own,parameters = _bindings(body)
 			kind = _scope_kind(body)
 			waiting = set(parameters) if kind is not None else None
 			scopes[-1]["bound"].update(own)
-		out.extend(_rewritten(statement["text"], renames, aliases, _shadowed(scopes)))
+		out.extend(_rewritten(statement["text"], renames,aliases, _shadowed(scopes)))
 	if not out:
 		return ""
 	return "\n".join(out)
@@ -137,7 +137,7 @@ def defined(statements: list) -> list:
 	that scan the loop needs for itself.
 	"""
 	found = []
-	for depth, _, statement in _scanned(statements):
+	for depth,_,statement in _scanned(statements):
 		body = statement["text"].strip()
 		if depth or _IMPORT.match(body):
 			continue
@@ -216,7 +216,7 @@ def _scanned(statements: list):
 	except (tokenize.TokenError, IndentationError):
 		return
 	for token in tokens:
-		kind, position = token[0], token[2]
+		kind,position = token[0], token[2]
 		if kind == tokenize.INDENT:
 			depth += 1
 			continue
@@ -258,7 +258,7 @@ def _aliases(resolved: list) -> dict:
 			found[target["written"] if target["dotted"] else target["binds"]] = target["prefix"]
 			if target["alias"] is None and not target["dotted"]:
 				found[target["name"]] = target["prefix"]
-			for name, prefix in target.get("namespace", {}).items():
+			for name,prefix in target.get("namespace", {}).items():
 				found[f"{target['binds']}.{name}"] = prefix
 	return found
 
@@ -293,21 +293,21 @@ def _imported(statement: dict, entry: dict, renames: dict):
 			for target in local for name in target.get("defined", [])]
 	if entry["kind"] == "name":
 		if not local:
-			if not _moved(other, renames):
+			if not _moved(other,renames):
 				return [text]
 			spelled = [f"{target['name']} as {renames[target['binds']]}" for target in other]
-			return _lines(statement, head, indent, f"from {entry['source']} import ", spelled)
+			return _lines(statement,head,indent, f"from {entry['source']} import ", spelled)
 		return [f"{indent}{renames[target['binds']]} = {target['prefix']}{target['name']}" for target in local]
 	if not other:
 		return [f"{_header(statement)} pass"] if head else None
 	held = [target for target in other if target["dotted"] and target["alias"] is None]
 	kept = [target for target in other if target not in held]
-	if not local and not _moved(other, renames):
+	if not local and not _moved(other,renames):
 		return [text]
 	names = [target["written"] for target in held]
 	names += [f"{target['written']} as {renames[target['binds']]}" for target in kept]
-	return _lines(statement, head, indent, "import ", names) + [
-		f"{indent}{renames[target['binds']]} = {target['binds']}" for target in held if _moves(target, renames)]
+	return _lines(statement,head,indent,"import ",names) + [
+		f"{indent}{renames[target['binds']]} = {target['binds']}" for target in held if _moves(target,renames)]
 
 def _moves(target: dict, renames: dict) -> bool:
 	"""Whether this target's bound name is called something else in the bundle.
@@ -319,7 +319,7 @@ def _moves(target: dict, renames: dict) -> bool:
 	return renames[target["binds"]] != target["binds"]
 
 def _moved(targets: list, renames: dict) -> bool:
-	return any(_moves(target, renames) for target in targets)
+	return any(_moves(target,renames) for target in targets)
 
 def _lines(statement: dict, head, indent: str, opener: str, names: list) -> list:
 	"""The emitted statement, or one statement per target — D32's two import rules.
@@ -392,7 +392,7 @@ def _rewritten(text: str, renames: dict, aliases: dict, shadowed: set) -> list:
 	except (tokenize.TokenError, IndentationError):
 		return [text]
 	lines = text.splitlines(keepends=True)
-	offsets, walked = [], 0
+	offsets,walked = [], 0
 	for line in lines:
 		offsets.append(walked)
 		walked += len(line)
@@ -412,7 +412,7 @@ def _rewritten(text: str, renames: dict, aliases: dict, shadowed: set) -> list:
 		start = offsets[token[2][0] - 1] + token[2][1]
 		if after_dot or index - 1 in own:
 			continue
-		if (run := _dotted(name, tokens, index, aliases)) is not None:
+		if (run := _dotted(name,tokens,index,aliases)) is not None:
 			last = tokens[run[1] - 1]
 			edits.append((start, offsets[last[3][0] - 1] + last[3][1], aliases[run[0]]))
 			index = run[1]
@@ -425,7 +425,7 @@ def _rewritten(text: str, renames: dict, aliases: dict, shadowed: set) -> list:
 		if name in shadowed or name not in renames:
 			continue
 		edits.append((start, offsets[token[3][0] - 1] + token[3][1], renames[name]))
-	for start, end, replacement in reversed(edits):
+	for start,end,replacement in reversed(edits):
 		text = text[:start] + replacement + text[end:]
 	return text.split("\n")
 
@@ -495,7 +495,7 @@ def _parameters_open(tokens: list):
 	is found by walking past it rather than by counting.
 	"""
 	at = None
-	for index, token in enumerate(tokens):
+	for index,token in enumerate(tokens):
 		if token[0] == tokenize.NAME and token.string == "def":
 			at = index
 			break
@@ -514,7 +514,7 @@ def _dotted(name: str, tokens: list, index: int, aliases: dict):
 	the same rule reaches an attribute of an attribute without knowing how deep
 	the import was written. Returns the alias key and where to carry on, or None.
 	"""
-	parts, at, longest = [name], index, None
+	parts,at,longest = [name], index, None
 	while at + 1 < len(tokens) and tokens[at][1] == "." and tokens[at + 1][0] == tokenize.NAME:
 		parts.append(tokens[at + 1][1])
 		at += 2
@@ -577,7 +577,7 @@ def _parameters(body: str) -> list:
 
 def _split(text: str) -> list:
 	"""The text's top-level commas, so a default holding one is not a split."""
-	parts, depth, current = [], 0, ""
+	parts,depth,current = [], 0, ""
 	for character in text:
 		if character in "([{":
 			depth += 1

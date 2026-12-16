@@ -77,7 +77,7 @@ def test_every_test_file_can_be_run_on_its_own():
 	for suite in run_tests.SUITES:
 		for path in sorted((ROOT / suite).glob("test_*.py")):
 			text = path.read_text(encoding="utf-8")
-			xtest.contains("__main__", text,
+			xtest.contains("__main__",text,
 				f"{path.relative_to(ROOT)} cannot be run on its own")
 
 def test_the_runner_reaches_every_suite_it_lists():

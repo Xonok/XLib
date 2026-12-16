@@ -82,18 +82,18 @@ class TestNonCodeLinesAreKeptD18(unittest.TestCase):
 
 	def test_a_comment_is_present_in_the_statement_text(self):
 		texts = [statement["text"] for statement in statements("a = 1\n# keep me\n")]
-		self.assertIn("# keep me", texts)
+		self.assertIn("# keep me",texts)
 
 	def test_an_empty_line_is_present_in_the_statement_text(self):
 		texts = [statement["text"] for statement in statements("a = 1\n\nb = 2\n")]
-		self.assertIn("", texts)
+		self.assertIn("",texts)
 
 	def test_a_comment_line_carries_its_own_indentation_in_its_text(self):
 		# D22 — `text` holds the statement's first line's indentation, and R7
 		# says non-name text reaches the bundle unchanged, so the comment's own
 		# leading whitespace is part of it rather than stripped from it.
 		texts = [statement["text"] for statement in statements("a = 1\n\t# indented note\n")]
-		self.assertIn("\t# indented note", texts)
+		self.assertIn("\t# indented note",texts)
 
 class TestEmptyInput(unittest.TestCase):
 	"""An edge of the contract that the fixtures above never reach."""

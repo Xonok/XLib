@@ -31,41 +31,41 @@ class TestPrefixApplied(unittest.TestCase):
 	"""R3: a file's globals are prefixed with its path below the root folder."""
 
 	def test_global_name_gets_the_file_prefix(self):
-		self.assertEqual(renamed("run", "helper__"), "helper__run")
+		self.assertEqual(renamed("run","helper__"), "helper__run")
 
 	def test_nested_path_prefix_is_flattened_with_double_underscore(self):
-		self.assertEqual(renamed("run", "py__command__api__"), "py__command__api__run")
+		self.assertEqual(renamed("run","py__command__api__"), "py__command__api__run")
 
 	def test_name_carrying_an_existing_prefix_is_prefixed_again(self):
-		self.assertEqual(renamed("helper__run", "client__"), "client__helper__run")
+		self.assertEqual(renamed("helper__run","client__"), "client__helper__run")
 
 class TestRootIsTheEmptyPrefix(unittest.TestCase):
 	"""D3: the root exception is one expression, and renaming is its identity."""
 
 	def test_empty_prefix_returns_the_name_unchanged(self):
-		self.assertEqual(renamed("run", ""), "run")
+		self.assertEqual(renamed("run",""), "run")
 
 	def test_empty_prefix_moves_leading_underscores_to_a_no_op(self):
-		self.assertEqual(renamed("_run", ""), "_run")
+		self.assertEqual(renamed("_run",""), "_run")
 
 class TestLeadingUnderscores(unittest.TestCase):
 	"""R3: leading underscores move in front of the prefix, so a private name
 	still reads as private in the bundle."""
 
 	def test_single_leading_underscore_moves_in_front_of_the_prefix(self):
-		self.assertEqual(renamed("_foo", "helper__"), "_helper__foo")
+		self.assertEqual(renamed("_foo","helper__"), "_helper__foo")
 
 	def test_two_leading_underscores_both_move_in_front(self):
-		self.assertEqual(renamed("__foo", "helper__"), "_helper____foo")
+		self.assertEqual(renamed("__foo","helper__"), "_helper____foo")
 
 	def test_three_leading_underscores_all_move_in_front(self):
-		self.assertEqual(renamed("___foo", "helper__"), "___helper__foo")
+		self.assertEqual(renamed("___foo","helper__"), "___helper__foo")
 
 	def test_name_of_only_underscores_keeps_them_all_in_front(self):
-		self.assertEqual(renamed("___", "helper__"), "___helper__")
+		self.assertEqual(renamed("___","helper__"), "___helper__")
 
 	def test_underscore_inside_the_name_is_left_where_it_is(self):
-		self.assertEqual(renamed("foo_bar", "helper__"), "helper__foo_bar")
+		self.assertEqual(renamed("foo_bar","helper__"), "helper__foo_bar")
 
 class TestPrefixBeginningWithAnUnderscore(unittest.TestCase):
 	"""R3: a prefix that begins with an underscore already carries the private
@@ -74,17 +74,17 @@ class TestPrefixBeginningWithAnUnderscore(unittest.TestCase):
 	inside a class body and mangles."""
 
 	def test_private_name_keeps_its_underscore_behind_the_prefix(self):
-		self.assertEqual(renamed("_foo", "_types__"), "_types___foo")
+		self.assertEqual(renamed("_foo","_types__"), "_types___foo")
 
 	def test_public_name_is_unchanged_by_the_rule(self):
-		self.assertEqual(renamed("foo", "_types__"), "_types__foo")
+		self.assertEqual(renamed("foo","_types__"), "_types__foo")
 
 class TestNonAsciiNames(unittest.TestCase):
 	"""A non-ASCII name is an ordinary python identifier, so it renames like
 	any other."""
 
 	def test_non_ascii_name_gets_the_prefix(self):
-		self.assertEqual(renamed("функция", "helper__"), "helper__функция")
+		self.assertEqual(renamed("функция","helper__"), "helper__функция")
 
 class TestTranslateD16(unittest.TestCase):
 	"""D16: `translate` returns one string — statements joined with newlines, and
@@ -96,7 +96,7 @@ class TestTranslateD16(unittest.TestCase):
 
 	def test_statements_come_back_joined_by_newlines(self):
 		result = translate(statements("a = 1\nb = 2\n"), {}, [])
-		self.assertEqual(result, "a = 1\nb = 2")
+		self.assertEqual(result,"a = 1\nb = 2")
 
 	def test_no_trailing_newline_is_added(self):
 		result = translate(statements("a = 1\n"), {}, [])
@@ -104,15 +104,15 @@ class TestTranslateD16(unittest.TestCase):
 
 	def test_a_name_in_the_rename_table_is_replaced(self):
 		result = translate(statements("count = 1\n"), {"count": "helper__count"}, [])
-		self.assertEqual(result, "helper__count = 1")
+		self.assertEqual(result,"helper__count = 1")
 
 	def test_a_name_absent_from_the_rename_table_is_left_alone(self):
 		result = translate(statements("count = 1\n"), {}, [])
-		self.assertEqual(result, "count = 1")
+		self.assertEqual(result,"count = 1")
 
 	def test_indentation_of_a_statement_is_kept(self):
 		result = translate(statements("if True:\n\tcount = 1\n"), {}, [])
-		self.assertEqual(result, "if True:\n\tcount = 1")
+		self.assertEqual(result,"if True:\n\tcount = 1")
 
 if __name__ == "__main__":
 	unittest.main()

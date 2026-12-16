@@ -25,11 +25,11 @@ def latest_release(library):
 	return vers[-1] if vers else None
 
 def release_path(library, version):
-	major, minor, revision = version
+	major,minor,revision = version
 	return ROOT / "xlib" / f"{library}_{major}_{minor}_{revision}.py"
 
 def next_version(version, bump):
-	major, minor, revision = version
+	major,minor,revision = version
 	if bump == "minor":
 		return (major, minor + 1, 0)
 	if bump == "major":
@@ -45,7 +45,7 @@ def _is_test_file(filename):
 def check_major_age(library, latest, force):
 	if force:
 		return
-	path = release_path(library, latest)
+	path = release_path(library,latest)
 	first_of_line = ROOT / "xlib" / f"{library}_{latest[0]}_0_0.py"
 	if first_of_line.is_file():
 		path = first_of_line
@@ -93,7 +93,7 @@ def linted(text, beside):
 		os.unlink(probe.name)
 
 def release(library, bump, force):
-	if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", library) is None:
+	if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",library) is None:
 		msg = f"not a valid library name: {library!r}"
 		raise ValueError(msg)
 	devdir = ROOT / "dev" / library
@@ -108,10 +108,10 @@ def release(library, bump, force):
 			raise ValueError(msg)
 		version = (1, 0, 0)
 	else:
-		version = next_version(latest, bump)
+		version = next_version(latest,bump)
 		if bump == "major":
-			check_major_age(library, latest, force)
-	target = release_path(library, version)
+			check_major_age(library,latest,force)
+	target = release_path(library,version)
 	if target.is_file():
 		msg = f"{target.name} already exists in xlib/"
 		raise ValueError(msg)
@@ -120,7 +120,7 @@ def release(library, bump, force):
 	# test runner may sit beside the entry (`test.py`), so tests are matched by
 	# name as well as by directory.
 	import os as _os
-	for dirpath, dirnames, filenames in _os.walk(devdir):
+	for dirpath,dirnames,filenames in _os.walk(devdir):
 		dirnames[:] = [d for d in dirnames if d not in ("tests", "test", "__pycache__")]
 		for filename in filenames:
 			if not filename.endswith(".py") or _is_test_file(filename):
@@ -131,9 +131,9 @@ def release(library, bump, force):
 				_marker = "xlib_dev"
 			elif "dev/" in _source:
 				_marker = "dev/"
-			elif re.search(r"\bfrom\s+dev(?:\.|\b)", _source):
+			elif re.search(r"\bfrom\s+dev(?:\.|\b)",_source):
 				_marker = "from dev"
-			elif re.search(r"\bimport\s+dev(?:\.|\b)", _source):
+			elif re.search(r"\bimport\s+dev(?:\.|\b)",_source):
 				_marker = "import dev"
 			if _marker is not None:
 				msg = (f"refusing to release: {library} depends on a dev version "
@@ -152,15 +152,15 @@ def release(library, bump, force):
 		_dev_marker = "xlib_dev"
 	elif "dev/" in text:
 		_dev_marker = "dev/"
-	elif _re.search(r"\bfrom\s+dev(?:\.|\b)", text):
+	elif _re.search(r"\bfrom\s+dev(?:\.|\b)",text):
 		_dev_marker = "from dev"
-	elif _re.search(r"\bimport\s+dev(?:\.|\b)", text):
+	elif _re.search(r"\bimport\s+dev(?:\.|\b)",text):
 		_dev_marker = "import dev"
 	if _dev_marker is not None:
 		msg = (f"refusing to release: {library} depends on a dev version "
 			f"(dev dependency: {_dev_marker!r})")
 		raise ValueError(msg)
-	code, said = linted(text, target.parent)
+	code,said = linted(text, target.parent)
 	if code != 0:
 		raise ValueError(f"the bundle is not xlint-clean, and nothing this repository releases is:\n{said}")
 	target.write_text(text)

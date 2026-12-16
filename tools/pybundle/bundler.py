@@ -31,20 +31,20 @@ def inline(modpath: str, root: str, out, seen: set, entry: str) -> list:
 	handles a circular import, without an error.
 	"""
 	seen.add(modpath)
-	text = _read(root, modpath)
+	text = _read(root,modpath)
 	found = statements(text)
-	resolved = imports(found, modpath, root)
+	resolved = imports(found,modpath,root)
 	# D30: a relative import resolves the same way here as in any other file, so
 	# the root is not a case this needs. `IMPORT_FILE_NOT_FOUND` covers the one
 	# that is — a relative import naming a file that is not there.
 	prefix = "" if modpath == entry else _prefix(modpath)
-	_warn_indentation(text, modpath, _anchor(root, entry))
+	_warn_indentation(text,modpath, _anchor(root,entry))
 	for item in resolved:
 		for target in item["targets"]:
 			target["prefix"] = None if not target["local"] or target["modpath"] == entry else _prefix(target["modpath"])
 			target["namespace"] = _namespaces(target)
-	imported = _inlined(resolved, modpath, root, out, seen, entry, prefix)
-	own = {name: renamed(name, prefix) for name in defined(found)}
+	imported = _inlined(resolved,modpath,root,out,seen,entry,prefix)
+	own = {name: renamed(name,prefix) for name in defined(found)}
 	path = _path_of(modpath)
 	out.write(f"## {path}\n")
 	out.write(translate(found, {**imported, **own}, resolved) + "\n")
@@ -74,10 +74,10 @@ def _inlined(resolved: list, modpath: str, root: str, out, seen: set, entry: str
 				if item["kind"] != "module":
 					imported[target["binds"]] = renamed(target["binds"], prefix)
 				continue
-			target["defined"] = inline(target["modpath"], root, out, seen, entry)
+			target["defined"] = inline(target["modpath"], root,out,seen,entry)
 			if item["kind"] == "star":
 				for name in target["defined"]:
-					imported[name] = renamed(name, prefix)
+					imported[name] = renamed(name,prefix)
 			elif item["kind"] == "name":
 				imported[target["binds"]] = renamed(target["binds"], prefix)
 	return imported
@@ -102,7 +102,7 @@ def _namespaces(target: dict) -> dict:
 	"""
 	if not target["local"] or not target.get("namespace"):
 		return {}
-	return {name: _prefix(modpath) for name, modpath in target["namespace"].items()}
+	return {name: _prefix(modpath) for name,modpath in target["namespace"].items()}
 
 def _path_of(modpath: str) -> str:
 	"""Where R2 says a block's comments point: a directory component carries a
@@ -112,7 +112,7 @@ def _path_of(modpath: str) -> str:
 
 def _read(root: str, modpath: str) -> str:
 	"""The file's text. Bytes first, because R7 says the text itself is kept."""
-	with open(f"{root}/{modpath.replace('.', '/')}.py", "rb") as handle:
+	with open(f"{root}/{modpath.replace('.','/')}.py", "rb") as handle:
 		raw = handle.read()
 	for encoding in ("utf-8", "latin-1"):
 		try:
@@ -137,7 +137,7 @@ def _convention(text: str) -> str:
 		if not statement["text"].strip():
 			continue
 		indent = statement["indent"]
-		tab, space = "\t" in indent, " " in indent
+		tab,space = "\t" in indent, " " in indent
 		if tab and space:
 			return "mixed"
 		if tab:
@@ -155,21 +155,21 @@ def _anchor(root: str, entry: str) -> str:
 	forbids state between runs (R6.2). The second reading costs a walk of the
 	local imports, and only in the case where the root is not indented at all.
 	"""
-	if (found := _convention(_read(root, entry))):
+	if (found := _convention(_read(root,entry))):
 		return found
-	walked, queue = set(), [entry]
+	walked,queue = set(), [entry]
 	while queue:
 		modpath = queue.pop(0)
 		if modpath in walked:
 			continue
 		walked.add(modpath)
 		try:
-			text = _read(root, modpath)
+			text = _read(root,modpath)
 		except OSError:
 			continue
 		if (found := _convention(text)):
 			return found
-		for item in imports(statements(text), modpath, root):
+		for item in imports(statements(text), modpath,root):
 			queue.extend(target["modpath"] for target in item["targets"] if target["local"])
 	return ""
 
@@ -192,7 +192,7 @@ def _warn_indentation(text: str, modpath: str, anchor: str) -> None:
 
 def _kind(indent: str) -> str:
 	"""The indentation type a stretch of whitespace carries."""
-	tab, space = "\t" in indent, " " in indent
+	tab,space = "\t" in indent, " " in indent
 	return "mixed" if tab and space else "tab" if tab else "space" if space else ""
 
 if __name__ == "__main__":

@@ -106,7 +106,7 @@ def test_a_pass_that_finds_no_change_reloads_nothing():
 		root = _repo(folder)
 		(root / ".xlintignore").write_text("code.py\n", encoding="utf-8")
 		rules = xlint._io._IgnoreRules([root])
-		xtest.equal(rules.refresh(), False, "nothing changed, so nothing was reloaded")
+		xtest.equal(rules.refresh(), False,"nothing changed, so nothing was reloaded")
 
 def test_a_newly_ignored_file_leaves_the_scope():
 	with tempfile.TemporaryDirectory() as folder:
@@ -150,8 +150,8 @@ def test_the_watch_set_gains_a_directory_the_new_rules_allow():
 
 def test_two_repositories_are_governed_by_their_own_chains():
 	with tempfile.TemporaryDirectory() as folder:
-		one = _repo(folder, "one")
-		two = _repo(folder, "two")
+		one = _repo(folder,"one")
+		two = _repo(folder,"two")
 		(one / ".xlintignore").write_text("hidden.py\n", encoding="utf-8")
 		(two / ".xlintignore").write_text("hidden.py\n", encoding="utf-8")
 		(one / "hidden.py").write_text("x = 1 \n", encoding="utf-8")
@@ -163,8 +163,8 @@ def test_two_repositories_are_governed_by_their_own_chains():
 
 def test_a_run_over_two_repositories_honours_the_chain_of_each():
 	with tempfile.TemporaryDirectory() as folder:
-		one = _repo(folder, "one")
-		two = _repo(folder, "two")
+		one = _repo(folder,"one")
+		two = _repo(folder,"two")
 		(one / ".xlintignore").write_text("hidden.py\n", encoding="utf-8")
 		(two / ".xlintignore").write_text("hidden.py\n", encoding="utf-8")
 		(one / "hidden.py").write_text("x = 1 \n", encoding="utf-8")
@@ -180,22 +180,22 @@ def test_the_watch_reports_a_file_the_new_rules_allow():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder)
 		(root / ".xlintignore").write_text("code.py\n", encoding="utf-8")
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "clean"), "the first report is drawn")
+			xtest.true(_wait_for(lines,"clean"), "the first report is drawn")
 			(root / ".xlintignore").write_text("other.py\n", encoding="utf-8")
-			xtest.true(_wait_for(lines, "code.py"), "the newly allowed file is reported")
+			xtest.true(_wait_for(lines,"code.py"), "the newly allowed file is reported")
 		finally:
 			_stop_watch(proc)
 
 def test_the_watch_drops_a_file_the_new_rules_exclude():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder)
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "code.py"), "the file is reported to begin with")
+			xtest.true(_wait_for(lines,"code.py"), "the file is reported to begin with")
 			(root / ".xlintignore").write_text("code.py\n", encoding="utf-8")
-			xtest.true(_wait_for(lines, "clean"), "the file left the report")
+			xtest.true(_wait_for(lines,"clean"), "the file left the report")
 		finally:
 			_stop_watch(proc)
 
@@ -203,22 +203,22 @@ def test_the_reload_prints_nothing_of_its_own():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder)
 		(root / ".xlintignore").write_text("code.py\n", encoding="utf-8")
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "clean"), "the first report is drawn")
+			xtest.true(_wait_for(lines,"clean"), "the first report is drawn")
 			(root / ".xlintignore").write_text("other.py\n", encoding="utf-8")
-			xtest.true(_wait_for(lines, "code.py"), "the report is drawn again")
+			xtest.true(_wait_for(lines,"code.py"), "the report is drawn again")
 			time.sleep(0.5)
-			xtest.equal(_draws(lines), 2, "the reload drew the report and printed nothing else")
+			xtest.equal(_draws(lines), 2,"the reload drew the report and printed nothing else")
 		finally:
 			_stop_watch(proc)
 
 def test_the_watch_hides_the_cursor_and_keeps_the_scrollback():
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder)
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "=== xlint ==="), "the first report is drawn")
+			xtest.true(_wait_for(lines,"=== xlint ==="), "the first report is drawn")
 		finally:
 			_stop_watch(proc)
 		time.sleep(0.2)
@@ -235,11 +235,11 @@ def test_the_watch_shows_the_cursor_after_ctrl_c():
 	"""Ctrl-C is the exit a reader actually uses; SIGTERM has its own test."""
 	with tempfile.TemporaryDirectory() as folder:
 		root = _repo(folder)
-		proc, lines = _start_watch(root)
+		proc,lines = _start_watch(root)
 		try:
-			xtest.true(_wait_for(lines, "=== xlint ==="), "the first report is drawn")
+			xtest.true(_wait_for(lines,"=== xlint ==="), "the first report is drawn")
 			proc.send_signal(signal.SIGINT)
-			xtest.equal(proc.wait(timeout=5), 0, "Ctrl-C ends the watch cleanly")
+			xtest.equal(proc.wait(timeout=5), 0,"Ctrl-C ends the watch cleanly")
 		finally:
 			_stop_watch(proc)
 		time.sleep(0.2)

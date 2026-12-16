@@ -3,7 +3,7 @@ import json,os,sys
 def main():
 	sandbox = os.getcwd()
 	expected_lines = sorted(set())
-	names_path = os.path.join(sandbox, "data", "names.txt")
+	names_path = os.path.join(sandbox,"data","names.txt")
 	try:
 		with open(names_path) as f:
 			lines = [ln.rstrip("\n") for ln in f]
@@ -12,10 +12,10 @@ def main():
 		expected = "".join(x + "\n" for x in sorted(set(lines)))
 	except FileNotFoundError:
 		expected = None
-	out_path = os.path.join(sandbox, "out", "summary.txt")
+	out_path = os.path.join(sandbox,"out","summary.txt")
 	actual = None
 	try:
-		with open(out_path, "rb") as f:
+		with open(out_path,"rb") as f:
 			actual = f.read()
 	except FileNotFoundError:
 		actual = None

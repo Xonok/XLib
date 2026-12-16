@@ -30,7 +30,7 @@ def _fixture(logs: dict) -> str:
 	home = tempfile.mkdtemp()
 	events = Path(home) / ".epiq-global" / "worktrees" / PROJECT / ".epiq" / "events"
 	events.mkdir(parents=True)
-	for name, lines in logs.items():
+	for name,lines in logs.items():
 		(events / name).write_text("\n".join(lines) + "\n")
 	return home
 
@@ -43,23 +43,23 @@ def _run(home: str, ref: str) -> tuple:
 
 def test_a_ref_in_the_committed_log_is_valid():
 	home = _fixture({"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [
-		_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed"),
+		_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed"),
 	]})
 	try:
-		code, out = _run(home, "AAAAAAA")
-		xtest.equal(code, 0, "a committed ref passes")
+		code,out = _run(home,"AAAAAAA")
+		xtest.equal(code,0,"a committed ref passes")
 	finally:
 		shutil.rmtree(home)
 
 def test_a_ref_only_in_a_pending_log_is_refused():
 	"""The guarantee stands: a ref nobody else can resolve does not pass."""
 	home = _fixture({
-		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed")],
-		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJPEND999", "pending")],
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed")],
+		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJPEND999","pending")],
 	})
 	try:
-		code, out = _run(home, "PEND999")
-		xtest.equal(code, 1, "an unsynced ref is refused")
+		code,out = _run(home,"PEND999")
+		xtest.equal(code,1,"an unsynced ref is refused")
 	finally:
 		shutil.rmtree(home)
 
@@ -71,27 +71,27 @@ def test_the_refusal_of_an_unsynced_ref_says_to_sync():
 	reading that has nothing to act on but re-reading the ticket's own title.
 	"""
 	home = _fixture({
-		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed")],
-		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJPEND999", "pending")],
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed")],
+		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJPEND999","pending")],
 	})
 	try:
-		code, out = _run(home, "PEND999")
-		xtest.equal(code, 1)
-		xtest.contains("not yet synced", out)
-		xtest.contains("epiq_sync", out)
-		xtest.contains("PEND999", out)
+		code,out = _run(home,"PEND999")
+		xtest.equal(code,1)
+		xtest.contains("not yet synced",out)
+		xtest.contains("epiq_sync",out)
+		xtest.contains("PEND999",out)
 	finally:
 		shutil.rmtree(home)
 
 def test_an_unknown_ref_says_nothing_about_syncing():
 	"""A ref that exists nowhere is a different mistake, and says so."""
 	home = _fixture({"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [
-		_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed"),
+		_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed"),
 	]})
 	try:
-		code, out = _run(home, "NOSUCHX")
-		xtest.equal(code, 1)
-		xtest.contains("Invalid ticket ref", out)
+		code,out = _run(home,"NOSUCHX")
+		xtest.equal(code,1)
+		xtest.contains("Invalid ticket ref",out)
 		xtest.not_equal("not yet synced" in out, True)
 	finally:
 		shutil.rmtree(home)
@@ -99,12 +99,12 @@ def test_an_unknown_ref_says_nothing_about_syncing():
 def test_a_ref_committed_and_still_pending_is_valid():
 	"""One actor's pending copy of a ref another actor already committed."""
 	home = _fixture({
-		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed")],
-		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed")],
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed")],
+		"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed")],
 	})
 	try:
-		code, out = _run(home, "AAAAAAA")
-		xtest.equal(code, 0, "a committed ref is valid even if it is also pending")
+		code,out = _run(home,"AAAAAAA")
+		xtest.equal(code,0,"a committed ref is valid even if it is also pending")
 	finally:
 		shutil.rmtree(home)
 
@@ -116,12 +116,12 @@ def test_a_backup_log_is_not_read():
 	what a ref means.
 	"""
 	home = _fixture({
-		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA", "committed")],
-		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl.backup": [_issue_event("01M4DPM5YTB9AQ8TBRJBACKUP", "backup")],
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": [_issue_event("01M4DPM5YTB9AQ8TBRJAAAAAAA","committed")],
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl.backup": [_issue_event("01M4DPM5YTB9AQ8TBRJBACKUP","backup")],
 	})
 	try:
-		code, out = _run(home, "BACKUP")
-		xtest.equal(code, 1, "a ref in a backup is not a ref")
+		code,out = _run(home,"BACKUP")
+		xtest.equal(code,1,"a ref in a backup is not a ref")
 		xtest.not_equal("not yet synced" in out, True)
 	finally:
 		shutil.rmtree(home)

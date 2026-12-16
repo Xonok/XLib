@@ -152,7 +152,7 @@ class TestTheLinter(xtest.TestCase):
 	def test_the_flag_turns_the_check_off(self):
 		(self.root / "notes.md").write_text("the %s project\n" % TOKEN, encoding="utf-8")
 		subprocess.run(["git", "add", "notes.md"], cwd=self.root, check=True)
-		result = self._run(self.root, "--no-personal", "notes.md")
+		result = self._run(self.root, "--no-personal","notes.md")
 		xtest.equal(result.returncode, 0)
 
 	def test_an_untracked_file_is_not_checked(self):

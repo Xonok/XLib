@@ -31,8 +31,8 @@ def test_R30_the_command_is_taskboard_py():
 def test_R1_the_store_resolution_is_imported_from_taskview():
 	xtest.true(COMMAND.is_file(), f"{COMMAND} is the command the spec names")
 	source = COMMAND.read_text(encoding="utf-8")
-	xtest.contains("resolve_data_dir", source)
-	xtest.contains("resolve_csv", source)
+	xtest.contains("resolve_data_dir",source)
+	xtest.contains("resolve_csv",source)
 
 def test_R29_the_command_imports_only_the_stdlib_and_repo_modules():
 	xtest.true(COMMAND.is_file(), f"{COMMAND} is the command the spec names")

@@ -19,7 +19,7 @@ if str(_here) not in sys.path:
 if __package__ is None:
 	_repo_root = str(Path(__file__).resolve().parents[2])
 	if _repo_root not in sys.path:
-		sys.path.insert(0, _repo_root)
+		sys.path.insert(0,_repo_root)
 	__package__ = "tools.xlint"
 
 # Sibling modules, imported once (private; access their public names via wrappers below).
@@ -42,16 +42,16 @@ def find_checkout_root(start):
 	return _io.find_checkout_root(start)
 
 def exclusion_reason(path, exclusions=None):
-	return _io.exclusion_reason(path, exclusions)
+	return _io.exclusion_reason(path,exclusions)
 
 def is_ignored(path, exclusions=None):
-	return _io.is_ignored(path, exclusions)
+	return _io.is_ignored(path,exclusions)
 
 def excluded_paths(paths, exclusions=None):
-	return _io.excluded_paths(paths, exclusions)
+	return _io.excluded_paths(paths,exclusions)
 
 def lint_files(paths, exclusions=None):
-	return _io.lint_files(paths, exclusions)
+	return _io.lint_files(paths,exclusions)
 
 def stamp(path):
 	return _io.stamp(path)
@@ -63,16 +63,16 @@ def check_space_indent(lines):
 	return _checks.check_space_indent(lines)
 
 def check_space_indent_exempt(lines, exempt):
-	return _checks.check_space_indent_exempt(lines, exempt)
+	return _checks.check_space_indent_exempt(lines,exempt)
 
 def check_trailing_whitespace(lines, is_md=False):
-	return _checks.check_trailing_whitespace(lines, is_md)
+	return _checks.check_trailing_whitespace(lines,is_md)
 
 def check_double_space(lines, is_py):
-	return _checks.check_double_space(lines, is_py)
+	return _checks.check_double_space(lines,is_py)
 
 def check_absolute_paths(lines, exempt_lines, path):
-	return _checks.check_absolute_paths(lines, exempt_lines, path)
+	return _checks.check_absolute_paths(lines,exempt_lines,path)
 
 def check_trailing_blank(lines):
 	return _checks.check_trailing_blank(lines)
@@ -84,7 +84,7 @@ def check_leading_blank(lines):
 	return _checks.check_leading_blank(lines)
 
 def check_file(path, args):
-	return _checks.check_file(path, args)
+	return _checks.check_file(path,args)
 
 def check_def_one_line(lines):
 	return _python.check_def_one_line(lines)
@@ -105,7 +105,7 @@ def check_js_double_blank(lines):
 	return _js.check_js_double_blank(lines)
 
 def check_js_space_indent(lines, exempt):
-	return _js.check_js_space_indent(lines, exempt)
+	return _js.check_js_space_indent(lines,exempt)
 
 def check_js_final_newline(lines):
 	return _js.check_js_final_newline(lines)
@@ -126,17 +126,17 @@ def make_watcher(rules):
 	return _watch.make_watcher(rules)
 
 def draw(snapshot, skipped=(), notices=(), repo=(), error=None, output=None):
-	return _watch.draw(snapshot, skipped, notices, repo, error, output)
+	return _watch.draw(snapshot,skipped,notices,repo,error,output)
 
 def watch(rules, args):
-	return _watch.watch(rules, args)
+	return _watch.watch(rules,args)
 
 def main():
 	parser = argparse.ArgumentParser(description="Check Python, Markdown, JavaScript/TypeScript, HTML and C files against XLib style rules")
 	parser.add_argument("paths", nargs="*", type=Path, default=[Path(".")])
 	parser.add_argument("--suffixes", action="store_true", help="print the file suffixes xlint checks, one per line, and exit")
 	parser.add_argument("--watch", action="store_true", help="stay running, redraw the issue list when files change")
-	parser.add_argument("--output", "-o", type=Path, default=None, metavar="FILE", help="write the report to FILE (empty when clean)")
+	parser.add_argument("--output","-o", type=Path, default=None, metavar="FILE", help="write the report to FILE (empty when clean)")
 	parser.add_argument("--no-repo-rules", action="store_true", help="do not load the checkout's repo rules")
 	parser.add_argument("--no-double-blank", action="store_true", help="disable double blank line check")
 	parser.add_argument("--no-space-indent", action="store_true", help="disable space indentation check")
@@ -178,13 +178,13 @@ def main():
 			parser.error(f"not found: {entry}")
 
 	rules = _repo_rules._Rules(args.paths, repo_rules = not args.no_repo_rules)
-	_repo_rules._apply_disabled_to_args(args, rules)
+	_repo_rules._apply_disabled_to_args(args,rules)
 	skipped = rules.skipped()
 
 	if args.watch:
 		signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
 		try:
-			_watch.watch(rules, args)
+			_watch.watch(rules,args)
 		except KeyboardInterrupt:
 			pass
 		return 0
@@ -197,9 +197,9 @@ def main():
 		return 1
 	problems = []
 	for path in files:
-		for line, rule, msg in check_file(path, args):
+		for line,rule,msg in check_file(path,args):
 			problems.append((path, line, rule, msg))
-	for entry, reason in skipped:
+	for entry,reason in skipped:
 		print(f"{entry}: excluded by {reason} — nothing checked")
 	if not problems and not repo:
 		print("nothing checked" if skipped else "clean")
@@ -207,11 +207,11 @@ def main():
 			_write_output(args.output, "")
 		return 0
 	ordered = sorted(problems + repo, key=_finding_key)
-	for path, line, rule, msg in ordered:
-		print(_finding_text(path, line, msg, rule))
+	for path,line,rule,msg in ordered:
+		print(_finding_text(path,line,msg,rule))
 	print(f"{len(problems) + len(repo)} problem(s)")
 	if args.output is not None:
-		_write_output(args.output, "".join(_finding_text(path, line, msg, rule) + "\n" for path, line, rule, msg in ordered))
+		_write_output(args.output, "".join(_finding_text(path,line,msg,rule) + "\n" for path,line,rule,msg in ordered))
 	return 1
 
 if __name__ == "__main__":

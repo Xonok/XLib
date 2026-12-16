@@ -56,7 +56,7 @@ def _fullscreen():
 			_stdin_fd = sys.stdin.fileno()
 			_old_attrs = termios.tcgetattr(_stdin_fd)
 			_new_attrs = termios.tcgetattr(_stdin_fd)
-			_new_attrs[3] &= ~(termios.ECHO | getattr(termios, "ECHOCTL", 0))
+			_new_attrs[3] &= ~(termios.ECHO | getattr(termios,"ECHOCTL",0))
 			termios.tcsetattr(_stdin_fd, termios.TCSANOW, _new_attrs)
 		except (termios.error, OSError, AttributeError):
 			_stdin_fd = None
@@ -98,16 +98,16 @@ class _Inotify:
 
 	def read(self, timeout):
 		"""The (mask, path) changes in the next `timeout` seconds, if any."""
-		ready, _, _ = select.select([self.fd], [], [], timeout)
+		ready,_,_ = select.select([self.fd], [], [], timeout)
 		if not ready:
 			return []
 		raw = os.read(self.fd, 65536)
 		events = []
 		offset = 0
 		while offset < len(raw):
-			wd, mask, _, namelen = _EVENT_HEADER.unpack_from(raw, offset)
+			wd,mask,_,namelen = _EVENT_HEADER.unpack_from(raw,offset)
 			offset += _EVENT_HEADER.size
-			name = raw[offset:offset + namelen].split(b"\0", 1)[0]
+			name = raw[offset:offset + namelen].split(b"\0",1)[0]
 			offset += (namelen + 3) & ~3
 			base = self.dirs.get(wd)
 			if base is not None:
@@ -142,7 +142,7 @@ def _is_queued(task: dict, state: dict) -> bool:
 	if dep_task is None:
 		return False
 	status = dep_task.get("status")
-	if isinstance(status, str):
+	if isinstance(status,str):
 		status = status.strip().lower()
 	return status not in ("done", "cancelled")
 # Built-in always-show tags (Rule 3) — bypass tag rule only, not category
@@ -201,7 +201,7 @@ _EXCLUDE_CATEGORY_KEYS = (
 )
 
 def _is_exclude_category_key(key) -> bool:
-	if not isinstance(key, str):
+	if not isinstance(key,str):
 		return False
 	if key in _EXCLUDE_CATEGORY_KEYS:
 		return True
@@ -241,30 +241,30 @@ def load_filter(path: Path | str) -> dict:
 	label = data.get("label", path.stem)
 
 	categories = data.get("categories", [])
-	if not isinstance(categories, list):
+	if not isinstance(categories,list):
 		categories = []
 	categories = set(categories)
 
 	tags = data.get("tags", [])
-	if not isinstance(tags, list):
+	if not isinstance(tags,list):
 		tags = []
 	tags = set(tags)
 
-	include_bucket = bool(data.get("include_bucket", False))
+	include_bucket = bool(data.get("include_bucket",False))
 
 	exclude_categories = set()
 	for _key in list(data.keys()):
 		if _is_exclude_category_key(_key):
 			_val = data.get(_key, [])
-			if not isinstance(_val, list):
+			if not isinstance(_val,list):
 				_val = []
 			exclude_categories |= set(_val)
 
 	limits = data.get("limits", {})
-	upcoming = limits.get("upcoming", 5)
-	if not isinstance(upcoming, int):
+	upcoming = limits.get("upcoming",5)
+	if not isinstance(upcoming,int):
 		upcoming = 5
-	queue_breakdown = bool(limits.get("queue_breakdown", True))
+	queue_breakdown = bool(limits.get("queue_breakdown",True))
 
 	_result = {
 		"label": label,
@@ -333,7 +333,7 @@ def _exclude_categories(filter_data: dict | None) -> set:
 	if not filter_data:
 		return set()
 	result = set()
-	for key, val in filter_data.items():
+	for key,val in filter_data.items():
 		if _is_exclude_category_key(key) or key in ("exclude", "excluded", "blacklist_categories"):
 			if isinstance(val, (list, tuple, set, frozenset)):
 				result |= set(val)
@@ -348,10 +348,10 @@ def select_tasks(state: dict, filter_data: dict | None, show_queued: bool = Fals
 	if filter_data is None:
 		# No filter: only never-show and queued (unresolved) excludes
 		result = {}
-		for task_id, task in state.items():
+		for task_id,task in state.items():
 			if task["tags"] & _NEVER_SHOW_TAGS:
 				continue
-			if not show_queued and _is_queued(task, state):
+			if not show_queued and _is_queued(task,state):
 				continue
 			result[task_id] = task
 		return result
@@ -362,7 +362,7 @@ def select_tasks(state: dict, filter_data: dict | None, show_queued: bool = Fals
 	exclude_categories = _exclude_categories(filter_data)
 
 	result = {}
-	for task_id, task in state.items():
+	for task_id,task in state.items():
 		task_tags = task["tags"]
 		task_category = task["category"]
 
@@ -371,7 +371,7 @@ def select_tasks(state: dict, filter_data: dict | None, show_queued: bool = Fals
 			continue
 
 		# Queued (unresolved dependency) tasks are hidden unless --show-queued
-		if not show_queued and _is_queued(task, state):
+		if not show_queued and _is_queued(task,state):
 			continue
 
 		# Rule 2: category not accepted by filter → exclude
@@ -485,7 +485,7 @@ def compute_metrics(state: dict, selected: dict, filter_data: dict | None) -> di
 			if task_tags & _NEVER_SHOW_TAGS:
 				continue
 			# Skip queued (unresolved) — not counted as "filtered by this view"
-			if _is_queued(task, state):
+			if _is_queued(task,state):
 				continue
 			# Check if this task is in selected
 			if task["id"] in selected:
@@ -621,21 +621,21 @@ def describe_lines(text: str, width: int, max_lines: int) -> list[str]:
 	"""
 	if max_lines <= 0:
 		return []
-	all_lines = wrap_text(text, width)
+	all_lines = wrap_text(text,width)
 	if len(all_lines) <= max_lines:
 		return all_lines
 	# Keep the first max_lines-1 lines unchanged; the last gets a marker.
 	kept = list(all_lines[:max_lines - 1])
 	last = all_lines[max_lines - 1]
 	if width <= 3:
-		kept.append("..."[:max(0, width)])
+		kept.append("..."[:max(0,width)])
 	else:
 		kept.append(last[:width - 3] + "...")
 	return kept
 
 def _fit(lines: list[str], height: int) -> list[str]:
 	"""R50: trim the view to the pane height. Last sections go first."""
-	return lines[:max(0, height)]
+	return lines[:max(0,height)]
 
 def _header_lines(source: str, filter_data: dict | None) -> list[str]:
 	"""R24: the header line chosen by source."""
@@ -680,7 +680,7 @@ def _upcoming_line(task: dict, width: int) -> str:
 	# wrapped line in a narrow pane breaks the alignment of every line under it.
 	tail = len(due_str) + 4
 	with_due = width - 3 - tail
-	label = task_label(task, with_due)
+	label = task_label(task,with_due)
 	if label.strip() and with_due >= len(f"#{task['id']}"):
 		return f" · {label}  ({due_str})"
 	return f" · {task_label(task, width - 3)}"
@@ -703,7 +703,7 @@ def build_view(selected: dict, metrics: dict, filter_data: dict | None, width: i
 
 	# R28: detail tasks adapt to terminal height — 2 at full height, 1 at
 	# medium height, 0 at very limited (all open tasks go to UPCOMING).
-	detail_tasks = pick_detail_tasks(open_tasks, height)
+	detail_tasks = pick_detail_tasks(open_tasks,height)
 	detail_count = len(detail_tasks)
 
 	# R28, R30a: description line budgets.  _FIXED_OVERHEAD covers the lines the
@@ -721,14 +721,14 @@ def build_view(selected: dict, metrics: dict, filter_data: dict | None, width: i
 		# Not enough room: truncate descriptions first (greedy, first task gets
 		# priority).  R30a.
 		desc_budgets = []
-		remaining = max(0, budget)
+		remaining = max(0,budget)
 		for count in desc_counts:
-			alloc = min(count, remaining)
+			alloc = min(count,remaining)
 			desc_budgets.append(alloc)
 			remaining -= alloc
 
 	detail_section = []
-	for i, task in enumerate(detail_tasks):
+	for i,task in enumerate(detail_tasks):
 		if i > 0:
 			detail_section.append("") # blank line between detail blocks
 		detail_section.append(f"▸ {task_label(task, width - 2)}")
@@ -744,11 +744,11 @@ def build_view(selected: dict, metrics: dict, filter_data: dict | None, width: i
 	# R29: UPCOMING rows.  `limits.upcoming` is the number reserved for; spare
 	# lines at the end of the layout go to more rows (see the fill step below).
 	remaining_tasks = [t for t in open_tasks if t not in detail_tasks]
-	upcoming_rows = [_upcoming_line(task, width) for task in remaining_tasks[:limits["upcoming"]]]
+	upcoming_rows = [_upcoming_line(task,width) for task in remaining_tasks[:limits["upcoming"]]]
 	if open_tasks and not upcoming_rows:
 		none_text = " · (none)"
 		if len(none_text) > width:
-			none_text = truncate(none_text, width)
+			none_text = truncate(none_text,width)
 		upcoming_rows.append(none_text)
 
 	# R50: the drop chain.  Each block knows its own lines; a block is dropped
@@ -758,9 +758,9 @@ def build_view(selected: dict, metrics: dict, filter_data: dict | None, width: i
 	keep_upcoming = bool(upcoming_rows)
 	keep_header = True
 	compact = False
-	header_lines = _header_lines(source, filter_data)
+	header_lines = _header_lines(source,filter_data)
 	pace_lines = _pace_lines(metrics)
-	queue_lines = _queue_lines(metrics, limits)
+	queue_lines = _queue_lines(metrics,limits)
 
 	def render() -> list[str]:
 		blocks = []
@@ -810,9 +810,9 @@ def build_view(selected: dict, metrics: dict, filter_data: dict | None, width: i
 	if spare > 0 and keep_upcoming and remaining_tasks:
 		shown = len(upcoming_rows)
 		for task in remaining_tasks[shown:shown + spare]:
-			upcoming_rows.append(_upcoming_line(task, width))
+			upcoming_rows.append(_upcoming_line(task,width))
 		view = render()
-	return "\n".join(truncate(line, width) for line in _fit(view, height))
+	return "\n".join(truncate(line,width) for line in _fit(view,height))
 
 def wrap_text(text: str, width: int) -> list[str]:
 	"""Wrap text to fit within width, returning list of lines.
@@ -853,7 +853,7 @@ def watch_targets(csv_path: Path, filter_path: Path | None) -> list[Path]:
 
 def unescape_description(text: str) -> str:
 	"""Unescape newlines in description from CSV storage."""
-	return text.replace("\\n", "\n")
+	return text.replace("\\n","\n")
 
 def read_csv(path: Path) -> dict:
 	"""
@@ -988,7 +988,7 @@ def main() -> int:
 	csv_path = resolve_csv(data_dir, args.csv)
 
 	# Resolve filter
-	filter_path, filter_data, source = resolve_filter(Path.cwd(), args.filter, args.no_filter)
+	filter_path,filter_data,source = resolve_filter(Path.cwd(), args.filter, args.no_filter)
 
 	# Mutable state for watch mode
 	current_filter_data = filter_data
@@ -1007,12 +1007,12 @@ def main() -> int:
 		if current_filter_path is not None:
 			try:
 				current_mtime = current_filter_path.stat().st_mtime
-				if current_mtime != current_filter_data.get("_mtime", 0):
+				if current_mtime != current_filter_data.get("_mtime",0):
 					current_filter_data = load_filter(current_filter_path)
 					current_filter_data["_mtime"] = current_mtime
 			except OSError:
 				# Filter file deleted or unreadable — re-run discovery (R23)
-				current_filter_path, current_filter_data, current_source = resolve_filter(
+				current_filter_path,current_filter_data,current_source = resolve_filter(
 					Path.cwd(), args.filter, args.no_filter
 				)
 				if current_filter_path is not None:
@@ -1020,10 +1020,10 @@ def main() -> int:
 				else:
 					sys.stderr.write("taskview: filter file lost, showing all\n")
 
-		selected = select_tasks(state, current_filter_data, show_queued=args.show_queued)
-		metrics = compute_metrics(state, selected, current_filter_data)
-		width, height = get_terminal_size(args.width)
-		view = build_view(selected, metrics, current_filter_data, width, height, current_source)
+		selected = select_tasks(state,current_filter_data, show_queued=args.show_queued)
+		metrics = compute_metrics(state,selected,current_filter_data)
+		width,height = get_terminal_size(args.width)
+		view = build_view(selected,metrics,current_filter_data,width,height,current_source)
 		draw(view)
 
 	if not args.watch:
@@ -1034,11 +1034,11 @@ def main() -> int:
 		render()
 		if HAS_INOTIFY:
 			try:
-				_watch_inotify(csv_path, current_filter_path, render)
+				_watch_inotify(csv_path,current_filter_path,render)
 			except Exception:
-				_watch_poll(csv_path, current_filter_path, render)
+				_watch_poll(csv_path,current_filter_path,render)
 		else:
-			_watch_poll(csv_path, current_filter_path, render)
+			_watch_poll(csv_path,current_filter_path,render)
 
 	return 0
 
@@ -1071,7 +1071,7 @@ def _watch_inotify(csv_path: Path, filter_path: Path | None, callback):
 		while True:
 			now = time.monotonic()
 			changed = False
-			for mask, path in watcher.read(POLL_INTERVAL):
+			for mask,path in watcher.read(POLL_INTERVAL):
 				# Only act once a write has completed (IN_CLOSE_WRITE) or the
 				# file was replaced (IN_MOVED_TO/CREATE). IN_MODIFY fires while
 				# the writer still has the file open and would let us read a

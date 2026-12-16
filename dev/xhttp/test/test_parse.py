@@ -137,7 +137,7 @@ class ParseWebsocketBoundaryTest(unittest.TestCase):
 		raw = b"GET / HTTP/1.1\r\nHost: x\r\n\r\nEXTRA"
 		client = harness.ScriptedSocket(raw)
 		req = xhttp.read_request(client,("127.0.0.1",5000))
-		self.assertEqual(bytes(req["payload"]),b"", "a GET with no Content-Length has no body")
+		self.assertEqual(bytes(req["payload"]),b"","a GET with no Content-Length has no body")
 		leftover = None
 		for candidate in ("leftover","rest","buffer","remaining"):
 			if candidate in req:

@@ -47,14 +47,14 @@ def check_html(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
 	"""
 	text = "\n".join(lines)
 	tags = _scan(text, _line_starts(text))
-	problems, depths = _walk(lines, tags)
-	problems["depth"] = _depth_problems(lines, depths)
+	problems,depths = _walk(lines,tags)
+	problems["depth"] = _depth_problems(lines,depths)
 	return problems
 
 def _line_starts(text: str) -> list[int]:
 	"""The offset each line starts at, so that a position reads as a line."""
 	starts = [0]
-	for index, char in enumerate(text):
+	for index,char in enumerate(text):
 		if char == "\n":
 			starts.append(index + 1)
 	return starts
@@ -69,44 +69,44 @@ def _scan(text: str, starts: list[int]) -> list[tuple[str, str, int]]:
 	index = 0
 	length = len(text)
 	while index < length:
-		open_at = text.find("<", index)
+		open_at = text.find("<",index)
 		if open_at == -1:
 			break
-		if text.startswith("<!--", open_at):
+		if text.startswith("<!--",open_at):
 			end = text.find("-->", open_at + 4)
 			index = length if end == -1 else end + 3
 			continue
-		if text.startswith("<!", open_at) or text.startswith("<?", open_at):
-			end = text.find(">", open_at)
+		if text.startswith("<!",open_at) or text.startswith("<?",open_at):
+			end = text.find(">",open_at)
 			index = length if end == -1 else end + 1
 			continue
-		if text.startswith("</", open_at):
+		if text.startswith("</",open_at):
 			name = _read_name(text, open_at + 2)
 			if name is None:
 				index = open_at + 1
 				continue
-			end = text.find(">", open_at)
+			end = text.find(">",open_at)
 			index = length if end == -1 else end + 1
-			tags.append(("close", name, _line_of(starts, open_at)))
+			tags.append(("close", name, _line_of(starts,open_at)))
 			continue
 		name = _read_name(text, open_at + 1)
 		if name is None:
 			index = open_at + 1
 			continue
-		end, self_closing = _tag_end(text, open_at + 1 + len(name))
+		end,self_closing = _tag_end(text, open_at + 1 + len(name))
 		index = end
-		tags.append(("self_closing" if self_closing else "open", name, _line_of(starts, open_at)))
+		tags.append(("self_closing" if self_closing else "open", name, _line_of(starts,open_at)))
 		if not self_closing and name in RAW_TEXT_ELEMENTS:
-			index = _raw_text_end(text, index, name)
+			index = _raw_text_end(text,index,name)
 	return tags
 
 def _line_of(starts: list[int], index: int) -> int:
 	"""The 1-based line the offset `index` sits on."""
-	return bisect_right(starts, index)
+	return bisect_right(starts,index)
 
 def _read_name(text: str, index: int) -> str | None:
 	"""The element name at `index`, lowercased, or None when no name is there."""
-	match = _NAME_RE.match(text, index)
+	match = _NAME_RE.match(text,index)
 	if match is None:
 		return None
 	return match.group().lower()
@@ -140,7 +140,7 @@ def _raw_text_end(text: str, index: int, name: str) -> int:
 	closing = "</" + name
 	at = index
 	while True:
-		at = lowered.find(closing, at)
+		at = lowered.find(closing,at)
 		if at == -1:
 			return len(text)
 		after = text[at + len(closing):at + len(closing) + 1]
@@ -159,13 +159,13 @@ def _walk(lines: list[str], tags: list[tuple[str, str, int]]) -> tuple[dict[str,
 	problems = {"unclosed": [], "bad_closer": []}
 	depths = {}
 	by_line = {}
-	for kind, name, line in tags:
+	for kind,name,line in tags:
 		by_line.setdefault(line, []).append((kind, name))
 	open_tags = []
 	for line in range(1, len(lines) + 1):
 		line_tags = by_line.get(line, ())
 		placed = _places_line(lines[line - 1], line_tags)
-		for position, (kind, name) in enumerate(line_tags):
+		for position,(kind,name) in enumerate(line_tags):
 			if kind == "open":
 				if position == 0 and placed:
 					depths[line] = len(open_tags)
@@ -174,12 +174,12 @@ def _walk(lines: list[str], tags: list[tuple[str, str, int]]) -> tuple[dict[str,
 				continue
 			if kind == "self_closing":
 				continue
-			level, finding = _close(open_tags, name)
+			level,finding = _close(open_tags,name)
 			if finding is not None:
 				problems["bad_closer"].append((line, finding))
 			if position == 0 and placed and level is not None:
 				depths[line] = level
-	for name, line in open_tags:
+	for name,line in open_tags:
 		problems["unclosed"].append((line, f"unclosed tag <{name}>"))
 	return problems, depths
 
@@ -194,7 +194,7 @@ def _places_line(line: str, line_tags: list[tuple[str, str]]) -> bool:
 	body = line.lstrip()
 	if not body.startswith("<") or body.startswith("<!--") or not line_tags:
 		return False
-	kind, name = line_tags[0]
+	kind,name = line_tags[0]
 	if kind == "close":
 		return True
 	return kind == "open" and name not in VOID_ELEMENTS
@@ -211,7 +211,7 @@ def _close(open_tags: list[tuple[str, int]], name: str) -> tuple[int | None, str
 	"""
 	if name in VOID_ELEMENTS:
 		return None, f"closing tag </{name}> for a void element"
-	match = _match_index(open_tags, name)
+	match = _match_index(open_tags,name)
 	if match is None:
 		return None, f"closing tag </{name}> with no matching open tag"
 	finding = None
@@ -238,7 +238,7 @@ def _depth_problems(lines: list[str], depths: dict[int, int]) -> list[tuple[int,
 		want = depths.get(line)
 		if want is None:
 			continue
-		level = _indent_level(text, unit)
+		level = _indent_level(text,unit)
 		if level is None:
 			continue
 		if want == level:
@@ -266,7 +266,7 @@ def _indent_unit(lines: list[str]) -> str:
 		return "\t"
 	width = runs[0]
 	for run in runs[1:]:
-		width = gcd(width, run)
+		width = gcd(width,run)
 	return " " * width
 
 def _indent_level(line: str, unit: str) -> int | None:
@@ -274,7 +274,7 @@ def _indent_level(line: str, unit: str) -> int | None:
 	indent = line[:len(line) - len(line.lstrip())]
 	if not indent:
 		return 0
-	levels, remainder = divmod(len(indent), len(unit))
+	levels,remainder = divmod(len(indent), len(unit))
 	if remainder or indent != unit * levels:
 		return None
 	return levels

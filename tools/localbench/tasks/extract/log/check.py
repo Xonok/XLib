@@ -9,7 +9,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
@@ -21,7 +21,7 @@ def parse(text):
 		return json.loads(stripped)
 	except (json.JSONDecodeError, ValueError):
 		pass
-	i, j = stripped.find("{"), stripped.rfind("}")
+	i,j = stripped.find("{"), stripped.rfind("}")
 	if i >= 0 and j > i:
 		try:
 			return json.loads(stripped[i:j + 1])
@@ -30,9 +30,9 @@ def parse(text):
 	return None
 
 def same(parsed):
-	if not isinstance(parsed, dict):
+	if not isinstance(parsed,dict):
 		return False
-	for key, val in EXPECTED.items():
+	for key,val in EXPECTED.items():
 		got = parsed.get(key)
 		if key in ("status", "line"):
 			try:

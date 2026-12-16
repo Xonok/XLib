@@ -29,3 +29,8 @@ dev/xhttp/compare/web/
 tools/localbench/tasks/*/*/fixture/
 tools/localbench/tasks/*/*/broken/
 tools/localbench/tasks/*/*/reference/
+
+# modelbench episode fixture code is measurement input: the patch checker cuts defect
+# anchors and implementation hashes from the exact file text, so reformatting it changes
+# the episode rather than only its style. The episode's own test suite stays linted.
+tools/modelbench/episodes/patch/patchlib/

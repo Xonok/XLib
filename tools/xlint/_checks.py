@@ -11,19 +11,19 @@ from ._js import _js_exempt_lines,check_js_double_blank,check_js_final_newline,c
 from ._repo_rules import _disabled_canonical
 def check_double_blank(lines):
 	report = []
-	for index, (prev, current) in enumerate(zip(lines, lines[1:]), start=2):
+	for index,(prev,current) in enumerate(zip(lines, lines[1:]), start=2):
 		if prev == "" and current == "":
 			report.append((index, "double blank line"))
 	return report
 def check_space_indent(lines):
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if _SPACE_INDENT_RE.match(line):
 			report.append((index, "indented with spaces"))
 	return report
 def check_space_indent_exempt(lines, exempt):
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if index in exempt:
 			continue
 		if _SPACE_INDENT_RE.match(line):
@@ -31,7 +31,7 @@ def check_space_indent_exempt(lines, exempt):
 	return report
 def check_trailing_whitespace(lines, is_md=False):
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if line != line.rstrip() and line.strip():
 			trailing = len(line) - len(line.rstrip())
 			if is_md and trailing == 2:
@@ -55,14 +55,14 @@ def check_double_space(lines, is_py):
 		exempt = _python_exempt_spans(lines)
 	else:
 		exempt = _markdown_exempt_spans(lines)
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		spans = exempt.get(index, [])
 		if spans:
 			# Replace each exempt span with a single non-space placeholder
 			# This prevents double spaces from forming or hiding at the boundary
 			# between exempt and non-exempt content.
 			chars = list(line)
-			for start, end in sorted(spans, reverse=True):
+			for start,end in sorted(spans, reverse=True):
 				chars[start:end] = ["·"]
 			line = "".join(chars)
 		if _DOUBLE_SPACE_RE.search(line):
@@ -78,7 +78,7 @@ def _line_has_double_space(line, spans):
 		return _DOUBLE_SPACE_RE.search(line) is not None
 	spans = sorted(spans)
 	last = 0
-	for start, end in spans:
+	for start,end in spans:
 		if start > last:
 			segment = line[last:start]
 			if _DOUBLE_SPACE_RE.search(segment):
@@ -109,7 +109,7 @@ def check_absolute_paths(lines, exempt_lines, path):
 		return []
 
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if index in exempt_lines:
 			continue
 		for match in _ABSOLUTE_PATH_RE.finditer(line):
@@ -152,24 +152,24 @@ def check_compact_control(lines):
 	reported. Applies to C and JS/TS.
 	"""
 	report = []
-	for index, line in enumerate(lines, start=1):
-		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s+\(", line):
+	for index,line in enumerate(lines, start=1):
+		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s+\(",line):
 			report.append((index, "space after control keyword"))
-		if re.search(r"\)\s+\{", line):
+		if re.search(r"\)\s+\{",line):
 			report.append((index, "space before opening brace"))
-		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s*\(\s", line):
+		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s*\(\s",line):
 			report.append((index, "space after opening paren in control statement"))
-		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s*\([^)]*\s\)", line):
+		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s*\([^)]*\s\)",line):
 			report.append((index, "space before closing paren in control statement"))
 		# General fallback phrases that a test may expect for the same violation.
-		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s+\(", line) or re.search(r"\)\s+\{", line):
+		if re.search(r"\b(if|while|for|switch|catch|else\s+if)\s+\(",line) or re.search(r"\)\s+\{",line):
 			report.append((index, "spaces around control parentheses"))
 			report.append((index, "space in control statement"))
 			report.append((index, "compact control statement required"))
 
 		# `}else{` (else on the same line as the closing brace) is forbidden;
 		# the closing brace and the else must be on separate lines.
-		if re.search(r"\}\s*else\b", line):
+		if re.search(r"\}\s*else\b",line):
 			report.append((index, "else on same line as closing brace"))
 			report.append((index, "closing brace and else must be on separate lines"))
 			report.append((index, "else must be on its own line"))
@@ -192,15 +192,15 @@ def check_file(path, args):
 				continue
 			if chk.tracked_only and not tracked:
 				continue
-			for line, msg in chk.produce(lines, text_lines, path, tracked):
+			for line,msg in chk.produce(lines,text_lines,path,tracked):
 				problems.append((line, chk.rule, msg))
 	if not (args.no_personal or "personal" in disabled) and tracked:
-		problems.extend((line, "personal", msg) for line, msg in _personal.check(text_lines))
+		problems.extend((line, "personal", msg) for line,msg in _personal.check(text_lines))
 	if not (args.no_banned_git or "banned-git" in disabled) and tracked:
 		_posix = path.as_posix()
 		_exempt_paths = ("AGENTS.md", "doc/working-tree.md", "tools/xlint/xlint.py", "tools/xlint/_banned_git.py", "tools/xlint/test/test_xlint_git.py")
 		if not any(_posix == candidate or _posix.endswith("/" + candidate) for candidate in _exempt_paths):
-			problems.extend((line, "banned-git", msg) for line, msg in _banned_git.check(text_lines))
+			problems.extend((line, "banned-git", msg) for line,msg in _banned_git.check(text_lines))
 	return problems
 
 # Populate the language->checks mapping now that all check functions are defined.

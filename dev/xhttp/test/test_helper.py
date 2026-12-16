@@ -27,7 +27,7 @@ def _gzip_ok(d):
 		return True
 	# gzip is allowed if it is explicitly accepted, or, failing that, if the
 	# wildcard is accepted. An explicit refusal (False) beats the wildcard.
-	return d.get("gzip", d.get("*", False)) == True
+	return d.get("gzip", d.get("*",False)) == True
 
 class AcceptedEncodingsParserTest(unittest.TestCase):
 	"""The parser, exercised directly. No socket, no request thread."""

@@ -98,7 +98,7 @@ def _is_permitted_multiline(lines, node, end):
 		return False
 	if not closing.lstrip("\t").startswith(")"):
 		return False
-	return _one_argument_per_line(node, start)
+	return _one_argument_per_line(node,start)
 def _one_argument_per_line(node, start):
 	"""True when no two arguments of `node` share a line, and none sits on the `def` line.
 
@@ -127,7 +127,7 @@ def _spanned_def_lines(lines):
 	spans = {}
 	for node in ast.walk(tree):
 		if isinstance(node, (ast.AsyncFunctionDef, ast.FunctionDef)):
-			spans[node.lineno] = (node, _signature_end(node, lines))
+			spans[node.lineno] = (node, _signature_end(node,lines))
 	return spans
 def _signature_end(node, lines):
 	"""The line the header of `node` — everything up to its closing `:` — closes on.
@@ -163,7 +163,7 @@ def check_def_one_line(lines):
 		# File has a SyntaxError; we cannot reliably distinguish real function
 		# definitions from ones inside strings/comments. Skip this check.
 		return report
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		open_paren = line.find("(")
 		if open_paren == -1:
 			continue
@@ -174,10 +174,10 @@ def check_def_one_line(lines):
 			# Line looks like a function definition but `ast` didn't recognize it
 			# as one — it's inside a string literal or a comment. Skip it.
 			continue
-		node, end = spanned
+		node,end = spanned
 		if end == index:
 			continue
-		if end <= len(lines) and _is_permitted_multiline(lines, node, end):
+		if end <= len(lines) and _is_permitted_multiline(lines,node,end):
 			continue
 		report.append((index, "function definition split across lines"))
 	return report
@@ -188,7 +188,7 @@ def _def_lines(lines):
 	except SyntaxError:
 		return None
 	kinds = (ast.AsyncFunctionDef, ast.FunctionDef, ast.ClassDef)
-	return {node.lineno for node in ast.walk(tree) if isinstance(node, kinds)}
+	return {node.lineno for node in ast.walk(tree) if isinstance(node,kinds)}
 def _comment_lines(lines):
 	"""Line numbers carrying a real comment, as `tokenize` sees them.
 
@@ -223,7 +223,7 @@ def check_imports(lines):
 	prev_module = None
 	prev_plain = False
 	pending_blank = None
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		stripped = line.strip()
 		if not in_block and not stripped.startswith(("import ", "from ")):
 			continue
@@ -245,7 +245,7 @@ def check_imports(lines):
 			pending_blank = None
 		if ";" in line:
 			report.append((index, "multiple statements on one line"))
-		from_match = re.match(r"^\s*from\s+(\S+)\s+import\s+", line)
+		from_match = re.match(r"^\s*from\s+(\S+)\s+import\s+",line)
 		if from_match:
 			module = from_match.group(1)
 			if module == prev_module:
@@ -255,14 +255,14 @@ def check_imports(lines):
 			names = line[from_match.end():]
 			if "*" in names:
 				report.append((index, "wildcard import"))
-			if re.search(r",\s", names):
+			if re.search(r",\s",names):
 				report.append((index, "space after comma in import"))
 		else:
 			prev_module = None
-			import_match = re.match(r"^\s*import\s+", line)
+			import_match = re.match(r"^\s*import\s+",line)
 			if import_match:
 				names = line[import_match.end():]
-				if re.search(r",\s", names):
+				if re.search(r",\s",names):
 					report.append((index, "space after comma in import"))
 				if _ALIASED_NAME_RE.search(names):
 					if "," in names:
@@ -319,7 +319,7 @@ def check_comma_space(lines):
 	def comma_between(first, second):
 		first_end = end_offset(first)
 		second_start = start_offset(second)
-		index = bisect.bisect_left(comma_offsets, first_end)
+		index = bisect.bisect_left(comma_offsets,first_end)
 		if index < len(comma_offsets) and comma_offsets[index] < second_start:
 			return comma_tokens[index]
 		return None
@@ -337,15 +337,15 @@ def check_comma_space(lines):
 			return
 		if not (isinstance(first, (ast.Name, ast.Constant)) and isinstance(second, (ast.Name, ast.Constant))):
 			return
-		token = comma_between(first, second)
+		token = comma_between(first,second)
 		if token is not None and has_space_after(token):
 			findings.add((token.start[0], message))
 
 	findings = set()
 	for node in ast.walk(tree):
 		if isinstance(node, (ast.Tuple, ast.List)) and isinstance(node.ctx, ast.Store):
-			for first, second in zip(node.elts, node.elts[1:]):
-				token = comma_between(first, second)
+			for first,second in zip(node.elts, node.elts[1:]):
+				token = comma_between(first,second)
 				if token is not None and has_space_after(token):
 					findings.add((token.start[0], "space after comma in unpacking"))
 		elif isinstance(node, ast.Call):
@@ -356,8 +356,8 @@ def check_comma_space(lines):
 				arguments.sort(key = lambda node: (node.lineno, node.col_offset))
 			except AttributeError:
 				continue
-			for first, second in zip(arguments, arguments[1:]):
-				report_pair(first, second, "space after comma in call", findings)
+			for first,second in zip(arguments, arguments[1:]):
+				report_pair(first,second,"space after comma in call",findings)
 	return sorted(findings)
 
 __all__ = ['_python_exempt_spans', '_python_string_lines', '_python_docstring_lines', '_is_permitted_multiline', '_one_argument_per_line', '_spanned_def_lines', '_signature_end', '_is_gap', 'check_def_one_line', '_def_lines', '_comment_lines', 'check_def_comment', 'check_imports', '_char_column', '_line_offsets', 'check_comma_space']

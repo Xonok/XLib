@@ -4,10 +4,10 @@ from pathlib import Path
 from io import StringIO
 
 # Import convention: add repo root to path, then import from tools.taskview.taskview
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..')
-sys.path.insert(0, ROOT)
+ROOT = os.path.join(os.path.dirname(__file__), '..','..','..')
+sys.path.insert(0,ROOT)
 # xtest lives in dev/xtest/
-sys.path.insert(0, os.path.join(ROOT, 'dev', 'xtest'))
+sys.path.insert(0, os.path.join(ROOT,'dev','xtest'))
 from tools.taskview.taskview import (
 	load_filter,
 	discover_filter,
@@ -58,13 +58,13 @@ class InterfaceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = load_filter(path)
-			self.assertIsInstance(result, dict)
-			self.assertIn('label', result)
-			self.assertIn('categories', result)
-			self.assertIn('tags', result)
-			self.assertIn('include_bucket', result)
-			self.assertIn('limits', result)
-			self.assertIn('_path', result)
+			self.assertIsInstance(result,dict)
+			self.assertIn('label',result)
+			self.assertIn('categories',result)
+			self.assertIn('tags',result)
+			self.assertIn('include_bucket',result)
+			self.assertIn('limits',result)
+			self.assertIn('_path',result)
 			self.assertIsInstance(result['categories'], set)
 			self.assertIsInstance(result['tags'], set)
 			self.assertIsInstance(result['limits'], dict)
@@ -93,35 +93,35 @@ class InterfaceTests(unittest.TestCase):
 	# Interfaces, R9a
 	def test_resolve_filter_exists(self):
 		with tempfile.TemporaryDirectory() as tmp:
-			result = resolve_filter(Path(tmp), None, False)
-			self.assertIsInstance(result, tuple)
+			result = resolve_filter(Path(tmp), None,False)
+			self.assertIsInstance(result,tuple)
 			self.assertEqual(len(result), 3)
-			path, filter_data, source = result
+			path,filter_data,source = result
 			self.assertIsNone(path)
 			self.assertIsNone(filter_data)
-			self.assertEqual(source, 'none')
+			self.assertEqual(source,'none')
 
 	# Interfaces
 	def test_select_tasks_exists_and_returns_dict(self):
 		state = {1: {'id': 1, 'status': 'open', 'title': 't', 'due_ts': None, 'chg_ts': 0, 'category': '', 'tags': set(), 'importance': ''}}
-		result = select_tasks(state, None)
-		self.assertIsInstance(result, dict)
+		result = select_tasks(state,None)
+		self.assertIsInstance(result,dict)
 
 	# Interfaces
 	def test_compute_metrics_exists_and_returns_dict(self):
 		state = {1: {'id': 1, 'status': 'open', 'title': 't', 'due_ts': None, 'chg_ts': 0, 'category': '', 'tags': set(), 'importance': ''}}
 		selected = {1: state[1]}
-		result = compute_metrics(state, selected, None)
-		self.assertIsInstance(result, dict)
+		result = compute_metrics(state,selected,None)
+		self.assertIsInstance(result,dict)
 		for key in ('done_day', 'done_week', 'done_month', 'active', 'this_week', 'this_month', 'later', 'open_tasks', 'shown', 'filtered_total'):
-			self.assertIn(key, result)
+			self.assertIn(key,result)
 
 	# Interfaces
 	def test_build_view_exists_and_returns_str(self):
 		selected = {1: {'id': 1, 'status': 'open', 'title': 't', 'due_ts': None, 'chg_ts': 0, 'category': '', 'tags': set(), 'importance': '', 'description': ''}}
 		metrics = {'done_day': 0, 'done_week': 0, 'done_month': 0, 'active': 1, 'this_week': 0, 'this_month': 0, 'later': 1, 'open_tasks': list(selected.values()), 'shown': 1, 'filtered_total': 0}
-		result = build_view(selected, metrics, None, 80, 24, 'none')
-		self.assertIsInstance(result, str)
+		result = build_view(selected,metrics,None,80,24,'none')
+		self.assertIsInstance(result,str)
 
 	# Interfaces
 	def test_read_csv_exists_and_returns_dict(self):
@@ -130,19 +130,19 @@ class InterfaceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertIsInstance(result, dict)
+			self.assertIsInstance(result,dict)
 		finally:
 			os.unlink(path)
 
 	# Interfaces
 	def test_FilterError_exists(self):
-		self.assertTrue(issubclass(FilterError, Exception))
+		self.assertTrue(issubclass(FilterError,Exception))
 
 	# Interfaces, R17
 	def test_resolve_data_dir_exists_and_returns_path(self):
 		# No explicit, no env vars → uses XDG_DATA_HOME/taskview
 		result = resolve_data_dir(None, {})
-		self.assertIsInstance(result, Path)
+		self.assertIsInstance(result,Path)
 		self.assertEqual(result, Path(_TEST_XDG_DATA_HOME) / 'taskview')
 
 	# R17
@@ -150,21 +150,21 @@ class InterfaceTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as tmp:
 			explicit = Path(tmp) / 'explicit_data'
 			result = resolve_data_dir(explicit, {'TASKVIEW_DATA_DIR': '/ignored'})
-			self.assertEqual(result, explicit)
+			self.assertEqual(result,explicit)
 
 	# R17
 	def test_resolve_data_dir_taskview_data_dir_env(self):
 		with tempfile.TemporaryDirectory() as tmp:
 			env_path = Path(tmp) / 'from_env'
 			environ = {'TASKVIEW_DATA_DIR': str(env_path)}
-			result = resolve_data_dir(None, environ)
-			self.assertEqual(result, env_path)
+			result = resolve_data_dir(None,environ)
+			self.assertEqual(result,env_path)
 
 	# Interfaces, R18
 	def test_resolve_csv_exists_and_returns_path(self):
 		with tempfile.TemporaryDirectory() as tmp:
 			data_dir = Path(tmp) / 'data'
-			result = resolve_csv(data_dir, None)
+			result = resolve_csv(data_dir,None)
 			self.assertEqual(result, data_dir / 'tasks.csv')
 
 	# R18
@@ -172,15 +172,15 @@ class InterfaceTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as tmp:
 			data_dir = Path(tmp) / 'data'
 			explicit = Path(tmp) / 'custom.csv'
-			result = resolve_csv(data_dir, explicit)
-			self.assertEqual(result, explicit)
+			result = resolve_csv(data_dir,explicit)
+			self.assertEqual(result,explicit)
 
 	# Interfaces, R22
 	def test_watch_targets_exists_and_returns_list(self):
 		with tempfile.TemporaryDirectory() as tmp:
 			csv_path = Path(tmp) / 'tasks.csv'
-			result = watch_targets(csv_path, None)
-			self.assertIsInstance(result, list)
+			result = watch_targets(csv_path,None)
+			self.assertIsInstance(result,list)
 			self.assertEqual(result, [csv_path])
 
 	# R22
@@ -189,15 +189,15 @@ class InterfaceTests(unittest.TestCase):
 			csv_path = Path(tmp) / 'tasks.csv'
 			filter_path = Path(tmp) / '.taskview.yaml'
 			filter_path.write_text("label: Test\n")
-			result = watch_targets(csv_path, filter_path)
-			self.assertIsInstance(result, list)
+			result = watch_targets(csv_path,filter_path)
+			self.assertIsInstance(result,list)
 			self.assertEqual(set(result), {csv_path, filter_path})
 
 	# R22
 	def test_watch_targets_deduplicates_same_path(self):
 		with tempfile.TemporaryDirectory() as tmp:
 			csv_path = Path(tmp) / 'tasks.csv'
-			result = watch_targets(csv_path, csv_path)
+			result = watch_targets(csv_path,csv_path)
 			self.assertEqual(result, [csv_path])
 
 class FilterLoadingTests(unittest.TestCase):
@@ -252,7 +252,7 @@ limits:
 			with contextlib.redirect_stderr(stderr):
 				result = load_filter(path)
 			output = stderr.getvalue()
-			self.assertIn('tyop', output)
+			self.assertIn('tyop',output)
 			self.assertIn('unknown', output.lower())
 			self.assertEqual(result['label'], 'Test')
 		finally:
@@ -328,85 +328,85 @@ class SelectionPrecedenceTests(unittest.TestCase):
 	def test_rule1_never_show_cancelled_excluded_unconditionally(self):
 		state = {1: self._make_task(1, tags={'cancelled'})}
 		filter_data = self._make_filter()
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 1
 	def test_rule1_never_show_archived_excluded_unconditionally(self):
 		state = {1: self._make_task(1, tags={'archived'})}
 		filter_data = self._make_filter()
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 2
 	def test_rule2_category_not_accepted_excluded(self):
 		state = {1: self._make_task(1, category='Other')}
 		filter_data = self._make_filter(categories=['MyProject'])
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 2, R4
 	def test_rule2_empty_categories_list_allows_all_categories(self):
 		state = {1: self._make_task(1, category='Anything')}
 		filter_data = self._make_filter(categories=[])
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14 rule 2, R3
 	def test_rule2_uncategorised_with_include_bucket_true_included(self):
 		state = {1: self._make_task(1, category='')}
 		filter_data = self._make_filter(categories=['MyProject'], include_bucket=True)
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14 rule 2, R3
 	def test_rule2_uncategorised_with_include_bucket_false_excluded(self):
 		state = {1: self._make_task(1, category='')}
 		filter_data = self._make_filter(categories=['MyProject'], include_bucket=False)
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 3
 	def test_rule3_critical_included_bypasses_tag_rule(self):
 		state = {1: self._make_task(1, category='MyProject', tags={'critical'})}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'])
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14 rule 3
 	def test_rule3_emergency_included_bypasses_tag_rule(self):
 		state = {1: self._make_task(1, category='MyProject', tags={'emergency'})}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'])
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14 rule 2 precedes rule 3, R15
 	def test_rule3_critical_with_nonmatching_category_excluded(self):
 		state = {1: self._make_task(1, category='Other', tags={'critical'})}
 		filter_data = self._make_filter(categories=['MyProject'])
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 4
 	def test_rule4_tag_filter_nonempty_no_overlap_excluded(self):
 		state = {1: self._make_task(1, category='MyProject', tags={'personal'})}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'])
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 	# R14 rule 4
 	def test_rule4_tag_filter_empty_allows_all_tags(self):
 		state = {1: self._make_task(1, category='MyProject', tags={'anything'})}
 		filter_data = self._make_filter(categories=['MyProject'], tags=[])
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14 rule 5
 	def test_rule5_default_included(self):
 		state = {1: self._make_task(1, category='MyProject', tags={'work'})}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'])
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R14, Interfaces (None filter = all pass except rule 1)
 	def test_none_filter_all_passes_except_never_show(self):
@@ -414,23 +414,23 @@ class SelectionPrecedenceTests(unittest.TestCase):
 			1: self._make_task(1, category='Anything', tags={'anything'}),
 			2: self._make_task(2, tags={'cancelled'}),
 		}
-		result = select_tasks(state, None)
-		self.assertIn(1, result)
-		self.assertNotIn(2, result)
+		result = select_tasks(state,None)
+		self.assertIn(1,result)
+		self.assertNotIn(2,result)
 
 	# R14 rules 2+3 interaction
 	def test_critical_in_bucket_with_include_bucket_true_included(self):
 		state = {1: self._make_task(1, category='', tags={'critical'})}
 		filter_data = self._make_filter(categories=['MyProject'], include_bucket=True)
-		result = select_tasks(state, filter_data)
-		self.assertIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertIn(1,result)
 
 	# R15: category precedes critical
 	def test_critical_in_bucket_with_include_bucket_false_excluded_by_rule2(self):
 		state = {1: self._make_task(1, category='', tags={'critical'})}
 		filter_data = self._make_filter(categories=['MyProject'], include_bucket=False)
-		result = select_tasks(state, filter_data)
-		self.assertNotIn(1, result)
+		result = select_tasks(state,filter_data)
+		self.assertNotIn(1,result)
 
 class SPlusFInvariantTests(unittest.TestCase):
 	"""R25: S + F = open tasks not excluded by rule 1 (never-show)."""
@@ -474,8 +474,8 @@ class SPlusFInvariantTests(unittest.TestCase):
 			7: self._make_task(7, category='MyProject', tags={'personal'}), # excluded by tag filter
 		}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'], include_bucket=False)
-		selected = select_tasks(state, filter_data)
-		metrics = compute_metrics(state, selected, filter_data)
+		selected = select_tasks(state,filter_data)
+		metrics = compute_metrics(state,selected,filter_data)
 		open_not_rule1 = sum(1 for t in state.values() if t['status'] == 'open' and not (t['tags'] & {'cancelled', 'archived'}))
 		self.assertEqual(metrics['shown'] + metrics['filtered_total'], open_not_rule1)
 
@@ -487,8 +487,8 @@ class SPlusFInvariantTests(unittest.TestCase):
 			3: self._make_task(3, tags={'cancelled'}),
 		}
 		filter_data = self._make_filter(categories=['MyProject'], include_bucket=True)
-		selected = select_tasks(state, filter_data)
-		metrics = compute_metrics(state, selected, filter_data)
+		selected = select_tasks(state,filter_data)
+		metrics = compute_metrics(state,selected,filter_data)
 		open_not_rule1 = sum(1 for t in state.values() if t['status'] == 'open' and not (t['tags'] & {'cancelled', 'archived'}))
 		self.assertEqual(metrics['shown'] + metrics['filtered_total'], open_not_rule1)
 
@@ -499,8 +499,8 @@ class SPlusFInvariantTests(unittest.TestCase):
 			2: self._make_task(2, category='B', tags={'y'}),
 			3: self._make_task(3, tags={'cancelled'}),
 		}
-		selected = select_tasks(state, None)
-		metrics = compute_metrics(state, selected, None)
+		selected = select_tasks(state,None)
+		metrics = compute_metrics(state,selected,None)
 		open_not_rule1 = sum(1 for t in state.values() if t['status'] == 'open' and not (t['tags'] & {'cancelled', 'archived'}))
 		self.assertEqual(metrics['shown'] + metrics['filtered_total'], open_not_rule1)
 
@@ -512,8 +512,8 @@ class SPlusFInvariantTests(unittest.TestCase):
 			3: self._make_task(3, tags={'archived'}),
 		}
 		filter_data = self._make_filter(categories=['MyProject'], tags=['work'])
-		selected = select_tasks(state, filter_data)
-		metrics = compute_metrics(state, selected, filter_data)
+		selected = select_tasks(state,filter_data)
+		metrics = compute_metrics(state,selected,filter_data)
 		open_not_rule1 = sum(1 for t in state.values() if t['status'] == 'open' and not (t['tags'] & {'cancelled', 'archived'}))
 		self.assertEqual(metrics['shown'] + metrics['filtered_total'], open_not_rule1)
 		self.assertEqual(metrics['shown'], 1)
@@ -531,10 +531,10 @@ class DiscoveryTests(unittest.TestCase):
 			# Create a different explicit filter
 			explicit = tmp / 'explicit.yaml'
 			explicit.write_text("label: Explicit\n")
-			path, filter_data, source = resolve_filter(tmp, explicit, False)
-			self.assertEqual(path, explicit)
+			path,filter_data,source = resolve_filter(tmp,explicit,False)
+			self.assertEqual(path,explicit)
 			self.assertEqual(filter_data['label'], 'Explicit')
-			self.assertEqual(source, 'explicit')
+			self.assertEqual(source,'explicit')
 
 	# R9 rule 2
 	def test_discovery_walks_up_from_cwd(self):
@@ -544,10 +544,10 @@ class DiscoveryTests(unittest.TestCase):
 			subdir = project / 'subdir'
 			subdir.mkdir(parents=True)
 			(project / '.taskview.yaml').write_text("label: Project\n")
-			path, filter_data, source = resolve_filter(subdir, None, False)
+			path,filter_data,source = resolve_filter(subdir,None,False)
 			self.assertEqual(path, project / '.taskview.yaml')
 			self.assertEqual(filter_data['label'], 'Project')
-			self.assertEqual(source, 'discovered')
+			self.assertEqual(source,'discovered')
 
 	# R9 rule 2, R11
 	def test_nearest_ancestor_wins(self):
@@ -558,10 +558,10 @@ class DiscoveryTests(unittest.TestCase):
 			child.mkdir(parents=True)
 			(tmp / '.taskview.yaml').write_text("label: Root\n")
 			(parent / '.taskview.yaml').write_text("label: Parent\n")
-			path, filter_data, source = resolve_filter(child, None, False)
+			path,filter_data,source = resolve_filter(child,None,False)
 			self.assertEqual(path, parent / '.taskview.yaml')
 			self.assertEqual(filter_data['label'], 'Parent')
-			self.assertEqual(source, 'discovered')
+			self.assertEqual(source,'discovered')
 
 	# R10
 	def test_symlinked_cwd_resolves_to_real_path(self):
@@ -572,9 +572,9 @@ class DiscoveryTests(unittest.TestCase):
 			(real_project / '.taskview.yaml').write_text("label: Real\n")
 			symlink = tmp / 'symlink_project'
 			symlink.symlink_to(real_project)
-			path, filter_data, source = resolve_filter(symlink, None, False)
+			path,filter_data,source = resolve_filter(symlink,None,False)
 			self.assertEqual(path, real_project / '.taskview.yaml')
-			self.assertEqual(source, 'discovered')
+			self.assertEqual(source,'discovered')
 
 	# R9 rule 3, R12
 	def test_nothing_found_returns_none_none(self):
@@ -582,20 +582,20 @@ class DiscoveryTests(unittest.TestCase):
 			tmp = Path(tmp)
 			subdir = tmp / 'subdir'
 			subdir.mkdir()
-			path, filter_data, source = resolve_filter(subdir, None, False)
+			path,filter_data,source = resolve_filter(subdir,None,False)
 			self.assertIsNone(path)
 			self.assertIsNone(filter_data)
-			self.assertEqual(source, 'none')
+			self.assertEqual(source,'none')
 
 	# R13
 	def test_no_filter_flag_returns_none_none(self):
 		with tempfile.TemporaryDirectory() as tmp:
 			tmp = Path(tmp)
 			(tmp / '.taskview.yaml').write_text("label: Project\n")
-			path, filter_data, source = resolve_filter(tmp, None, True)
+			path,filter_data,source = resolve_filter(tmp,None,True)
 			self.assertIsNone(path)
 			self.assertIsNone(filter_data)
-			self.assertEqual(source, 'flag')
+			self.assertEqual(source,'flag')
 
 	# R11
 	def test_parent_filter_captures_child(self):
@@ -605,10 +605,10 @@ class DiscoveryTests(unittest.TestCase):
 			child = parent / 'child' / 'grandchild'
 			child.mkdir(parents=True)
 			(parent / '.taskview.yaml').write_text("label: Parent\n")
-			path, filter_data, source = resolve_filter(child, None, False)
+			path,filter_data,source = resolve_filter(child,None,False)
 			self.assertEqual(path, parent / '.taskview.yaml')
 			self.assertEqual(filter_data['label'], 'Parent')
-			self.assertEqual(source, 'discovered')
+			self.assertEqual(source,'discovered')
 
 	# R11
 	def test_walk_does_not_stop_at_home(self):
@@ -619,9 +619,9 @@ class DiscoveryTests(unittest.TestCase):
 			project = fake_home / 'project'
 			project.mkdir(parents=True)
 			(tmp / '.taskview.yaml').write_text("label: Root\n")
-			path, filter_data, source = resolve_filter(project, None, False)
+			path,filter_data,source = resolve_filter(project,None,False)
 			self.assertEqual(path, tmp / '.taskview.yaml')
-			self.assertEqual(source, 'discovered')
+			self.assertEqual(source,'discovered')
 
 	# R9, R11
 	def test_discover_filter_returns_none_when_no_filter(self):
@@ -654,16 +654,16 @@ class HeaderStatesTests(unittest.TestCase):
 		filter_data = {'label': 'MyProject', 'categories': set(), 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
 		selected = self._make_selected()
 		metrics = self._make_metrics()
-		view = build_view(selected, metrics, filter_data, 80, 24, 'explicit')
-		self.assertIn('=== Tasks (MyProject) ===', view)
+		view = build_view(selected,metrics,filter_data,80,24,'explicit')
+		self.assertIn('=== Tasks (MyProject) ===',view)
 
 	# R24, R12
 	def test_no_filter_found_header(self):
 		filter_data = None
 		selected = self._make_selected()
 		metrics = self._make_metrics()
-		view = build_view(selected, metrics, filter_data, 80, 24, 'none')
-		self.assertIn('=== Tasks (no filter found \u2014 showing all) ===', view)
+		view = build_view(selected,metrics,filter_data,80,24,'none')
+		self.assertIn('=== Tasks (no filter found \u2014 showing all) ===',view)
 
 	# R24, R13
 	def test_no_filter_flag_header(self):
@@ -672,17 +672,17 @@ class HeaderStatesTests(unittest.TestCase):
 		filter_data = None
 		selected = self._make_selected()
 		metrics = self._make_metrics()
-		view = build_view(selected, metrics, filter_data, 80, 24, 'flag')
-		self.assertIn('=== Tasks (no filter) ===', view)
+		view = build_view(selected,metrics,filter_data,80,24,'flag')
+		self.assertIn('=== Tasks (no filter) ===',view)
 
 	# R24
 	def test_three_headers_are_mutually_distinguishable(self):
 		filter_data1 = {'label': 'X', 'categories': set(), 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
 		selected = self._make_selected()
 		metrics = self._make_metrics()
-		view1 = build_view(selected, metrics, filter_data1, 80, 24, 'explicit')
-		view2 = build_view(selected, metrics, None, 80, 24, 'none')
-		view3 = build_view(selected, metrics, None, 80, 24, 'flag')
+		view1 = build_view(selected,metrics,filter_data1,80,24,'explicit')
+		view2 = build_view(selected,metrics,None,80,24,'none')
+		view3 = build_view(selected,metrics,None,80,24,'flag')
 		self.assertNotEqual(view1.split('\n')[0], view2.split('\n')[0])
 		self.assertNotEqual(view2.split('\n')[0], view3.split('\n')[0])
 		self.assertNotEqual(view1.split('\n')[0], view3.split('\n')[0])
@@ -703,37 +703,37 @@ class PurityTests(unittest.TestCase):
 		filter_data = {'label': 'Test', 'categories': {'X'}, 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
 		selected = self._make_selected()
 		metrics = self._make_metrics(selected)
-		view1 = build_view(selected, metrics, filter_data, 80, 24, 'explicit')
-		view2 = build_view(selected, metrics, filter_data, 80, 24, 'explicit')
-		self.assertEqual(view1, view2)
+		view1 = build_view(selected,metrics,filter_data,80,24,'explicit')
+		view2 = build_view(selected,metrics,filter_data,80,24,'explicit')
+		self.assertEqual(view1,view2)
 
 	# R20, R27
 	def test_build_view_width_parameter_honoured(self):
 		filter_data = {'label': 'Test', 'categories': {'X'}, 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
 		selected = {1: {'id': 1, 'status': 'open', 'title': 'A' * 100, 'due_ts': None, 'chg_ts': 1000, 'category': 'X', 'tags': set(), 'importance': '', 'description': ''}}
 		metrics = self._make_metrics(selected)
-		view_narrow = build_view(selected, metrics, filter_data, 20, 24, 'explicit')
-		view_wide = build_view(selected, metrics, filter_data, 200, 24, 'explicit')
+		view_narrow = build_view(selected,metrics,filter_data,20,24,'explicit')
+		view_wide = build_view(selected,metrics,filter_data,200,24,'explicit')
 		# Narrow should truncate, wide should not
-		self.assertIn('...', view_narrow)
-		self.assertNotIn('...', view_wide)
+		self.assertIn('...',view_narrow)
+		self.assertNotIn('...',view_wide)
 
 	# R21, R27
 	def test_select_tasks_pure(self):
 		state = {1: {'id': 1, 'status': 'open', 'title': 't', 'due_ts': None, 'chg_ts': 0, 'category': 'A', 'tags': set(), 'importance': ''}}
 		filter_data = {'label': 'T', 'categories': {'A'}, 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
-		result1 = select_tasks(state, filter_data)
-		result2 = select_tasks(state, filter_data)
-		self.assertEqual(result1, result2)
+		result1 = select_tasks(state,filter_data)
+		result2 = select_tasks(state,filter_data)
+		self.assertEqual(result1,result2)
 
 	# R21, R27
 	def test_compute_metrics_pure(self):
 		state = {1: {'id': 1, 'status': 'open', 'title': 't', 'due_ts': None, 'chg_ts': 0, 'category': 'A', 'tags': set(), 'importance': ''}}
 		selected = {1: state[1]}
 		filter_data = {'label': 'T', 'categories': {'A'}, 'tags': set(), 'include_bucket': False, 'limits': {'upcoming': 5, 'queue_breakdown': True}}
-		result1 = compute_metrics(state, selected, filter_data)
-		result2 = compute_metrics(state, selected, filter_data)
-		self.assertEqual(result1, result2)
+		result1 = compute_metrics(state,selected,filter_data)
+		result2 = compute_metrics(state,selected,filter_data)
+		self.assertEqual(result1,result2)
 
 class TaskIdDisplayTests(unittest.TestCase):
 	"""R42: the pane shows the task id, and the title is not shortened by it."""
@@ -750,7 +750,7 @@ class TaskIdDisplayTests(unittest.TestCase):
 		filter_data = {'label': 'T', 'categories': set(), 'tags': set(),
 			'include_bucket': True,
 			'limits': {'upcoming': 5, 'queue_breakdown': True}}
-		return build_view(selected, metrics, filter_data, width, 24, 'explicit')
+		return build_view(selected,metrics,filter_data,width,24,'explicit')
 
 	def _lines(self, view):
 		return [l for l in view.splitlines() if l.startswith('▸') or l.startswith(' ·')]
@@ -761,14 +761,14 @@ class TaskIdDisplayTests(unittest.TestCase):
 	# line overflows at any width).
 
 	def test_current_task_line_shows_the_id(self):
-		view = self._view([self._task(42, 'part switching')], 80)
+		view = self._view([self._task(42,'part switching')], 80)
 		self.assertTrue(any(l.startswith('▸ #42 ') for l in self._lines(view)),
 			f"current line must show #42: {self._lines(view)}")
 
 	def test_upcoming_lines_show_the_id(self):
 		# With 4 tasks, 2 go to detail, 2 to upcoming
-		tasks = [self._task(1, 'first'), self._task(42, 'second'), self._task(7, 'third'), self._task(99, 'fourth')]
-		view = self._view(tasks, 80)
+		tasks = [self._task(1,'first'), self._task(42,'second'), self._task(7,'third'), self._task(99,'fourth')]
+		view = self._view(tasks,80)
 		upcoming = [l for l in self._lines(view) if l.startswith(' ·')]
 		self.assertEqual(len(upcoming), 2)
 		for expected in ('#7', '#99'):
@@ -776,15 +776,15 @@ class TaskIdDisplayTests(unittest.TestCase):
 				f"upcoming must show {expected}: {upcoming}")
 
 	def test_task_label_keeps_the_whole_title_when_it_fits(self):
-		label = task_label(self._task(42, 'short'), 40)
-		self.assertEqual(label, '#42 short')
+		label = task_label(self._task(42,'short'), 40)
+		self.assertEqual(label,'#42 short')
 
 	def test_task_label_preserves_title_budget(self):
 		"""Adding the id must not shorten the title. The title gets budget minus
 		the prefix width, so the total is the same as the bare title's budget."""
 		budget = 40
 		task = self._task(1234, 'A' * 100)
-		label = task_label(task, budget)
+		label = task_label(task,budget)
 		self.assertTrue(label.startswith('#1234 '))
 		title_part = label[len('#1234 '):]
 		# The title gets budget minus the prefix width, under the same rule the
@@ -795,29 +795,29 @@ class TaskIdDisplayTests(unittest.TestCase):
 	def test_truncate_never_exceeds_width(self):
 		for width in range(-2, 20):
 			out = truncate('x' * 50, width)
-			self.assertLessEqual(len(out), max(0, width),
+			self.assertLessEqual(len(out), max(0,width),
 				f"truncate(x*50, {width}) returned {len(out)} chars: {out!r}")
 
 	def test_lines_fit_narrow_widths(self):
 		"""Narrow widths degrade sanely — the id survives, the line does not overflow."""
-		tasks = [self._task(1234, 'A title long enough to truncate at narrow widths'),
-				 self._task(2, 'another task so UPCOMING has a row too')]
+		tasks = [self._task(1234,'A title long enough to truncate at narrow widths'),
+				 self._task(2,'another task so UPCOMING has a row too')]
 		for width in (60, 30, 20, 14, 10, 8, 6, 4, 2, 1, 0):
-			for line in self._lines(self._view(tasks, width)):
+			for line in self._lines(self._view(tasks,width)):
 				lead = len(line) - len(line.lstrip("▸ ·"))
 				body = line[lead:]
 				self.assertLessEqual(len(body), max(0, width - lead),
 					f"width={width} body overflowed: {line!r}")
 
 	def test_id_survives_when_the_budget_is_tiny(self):
-		label = task_label(self._task(1234, 'a title'), 3)
+		label = task_label(self._task(1234,'a title'), 3)
 		self.assertTrue(label.startswith('#'), f"the id is the reference, keep it: {label!r}")
 		self.assertLessEqual(len(label), 3)
 
 	def test_ellipsis_marks_the_cut_in_both_detail_lines(self):
 		# With 2 detail tasks, both detail lines should show ellipsis when truncated
 		tasks = [self._task(1, 'A' * 100), self._task(2, 'B' * 100), self._task(3, 'C' * 100)]
-		view = self._view(tasks, 30)
+		view = self._view(tasks,30)
 		# Find detail lines (start with ▸)
 		detail_lines = [l for l in view.splitlines() if l.startswith('▸')]
 		self.assertEqual(len(detail_lines), 2, f"expected 2 detail lines: {detail_lines}")
@@ -833,7 +833,7 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertIn(1, result)
+			self.assertIn(1,result)
 			self.assertEqual(result[1]['category'], '')
 			self.assertEqual(result[1]['tags'], set())
 		finally:
@@ -847,7 +847,7 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertIn(1, result)
+			self.assertIn(1,result)
 			self.assertEqual(result[1]['category'], 'MyProject')
 			self.assertEqual(result[1]['tags'], {'tag1', 'tag2'})
 			self.assertEqual(result[1]['importance'], 'high')
@@ -861,8 +861,8 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertNotIn('notanint', result)
-			self.assertIn(2, result)
+			self.assertNotIn('notanint',result)
+			self.assertIn(2,result)
 		finally:
 			os.unlink(path)
 
@@ -873,8 +873,8 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertNotIn(1, result)
-			self.assertIn(2, result)
+			self.assertNotIn(1,result)
+			self.assertIn(2,result)
 		finally:
 			os.unlink(path)
 
@@ -885,8 +885,8 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertNotIn(1, result)
-			self.assertIn(2, result)
+			self.assertNotIn(1,result)
+			self.assertIn(2,result)
 		finally:
 			os.unlink(path)
 
@@ -897,7 +897,7 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertIn(1, result)
+			self.assertIn(1,result)
 			self.assertEqual(len(result), 1)
 		finally:
 			os.unlink(path)
@@ -909,7 +909,7 @@ class CSVToleranceTests(unittest.TestCase):
 			path = f.name
 		try:
 			result = read_csv(Path(path))
-			self.assertIn(1, result)
+			self.assertIn(1,result)
 			self.assertEqual(len(result), 1)
 		finally:
 			os.unlink(path)
@@ -956,7 +956,7 @@ class TestIsolationGuard(unittest.TestCase):
 		# If it exists from before, that's the human's data — we must not touch it
 		# Our temp tree is separate; this test just documents the invariant
 		data_dir = resolve_data_dir(None, {})
-		self.assertNotEqual(data_dir, real_default)
+		self.assertNotEqual(data_dir,real_default)
 		self.assertTrue(str(data_dir).startswith(_TEST_XDG_DATA_HOME))
 
 # === R28, R29, R30, R30a: height-adaptive layout tests (xtest idiom) ===
@@ -982,7 +982,7 @@ def _make_view(tasks, width=80, height=24):
 		'include_bucket': True,
 		'limits': {'upcoming': 5, 'queue_breakdown': True},
 	}
-	return build_view(selected, metrics, filter_data, width, height, 'explicit')
+	return build_view(selected,metrics,filter_data,width,height,'explicit')
 
 def _detail_lines(view):
 	"""Lines starting with ▸ that are not the '(no open tasks)' placeholder."""
@@ -1014,46 +1014,46 @@ def test_pick_all_when_not_enough_for_two():
 # --- build_view detail count (R28) ---
 
 def test_full_height_shows_two_detail_tasks():
-	view = _make_view(_tasks(4), 80, 24)
+	view = _make_view(_tasks(4), 80,24)
 	xtest.equal(len(_detail_lines(view)), 2)
 
 def test_medium_height_shows_one_detail_task():
-	view = _make_view(_tasks(4), 80, 16)
+	view = _make_view(_tasks(4), 80,16)
 	xtest.equal(len(_detail_lines(view)), 1)
 
 def test_very_limited_height_shows_no_detail_tasks():
-	view = _make_view(_tasks(4), 80, 10)
+	view = _make_view(_tasks(4), 80,10)
 	xtest.equal(len(_detail_lines(view)), 0)
 
 def test_three_tasks_at_full_height_has_two_detail_one_upcoming():
-	view = _make_view(_tasks(3), 80, 24)
+	view = _make_view(_tasks(3), 80,24)
 	xtest.equal(len(_detail_lines(view)), 2)
 	xtest.equal(len(_upcoming_lines(view)), 1)
 
 # --- describe_lines (R30a) ---
 
 def test_describe_lines_short_text_untruncated():
-	xtest.equal(describe_lines("short text", 76, 5), ["short text"])
+	xtest.equal(describe_lines("short text",76,5), ["short text"])
 
 def test_describe_lines_max_lines_zero_returns_empty():
-	xtest.equal(describe_lines("hello", 76, 0), [])
+	xtest.equal(describe_lines("hello",76,0), [])
 
 def test_describe_lines_truncates_with_ellipsis():
 	long_text = " ".join(["word"] * 100) # 499 chars, wraps to many lines at 76
-	lines = describe_lines(long_text, 76, 2)
+	lines = describe_lines(long_text,76,2)
 	xtest.equal(len(lines), 2)
 	xtest.true(lines[-1].endswith("..."),
 		f"last line should end with '…': {lines[-1]!r}")
 
 def test_describe_lines_keeps_first_line_intact():
 	long_text = " ".join(["word"] * 100)
-	lines = describe_lines(long_text, 76, 2)
+	lines = describe_lines(long_text,76,2)
 	xtest.true("..." not in lines[0],
 		f"first line should not be truncated: {lines[0]!r}")
 
 def test_describe_lines_one_line_truncated():
 	# A single word longer than width, max_lines=1 → one line with '...'
-	lines = describe_lines("abcdefghijklmnopqrstuvwxyz" * 10, 20, 1)
+	lines = describe_lines("abcdefghijklmnopqrstuvwxyz" * 10, 20,1)
 	xtest.equal(len(lines), 1)
 	xtest.true(lines[-1].endswith("..."))
 
@@ -1061,13 +1061,13 @@ def test_describe_lines_one_line_truncated():
 
 def test_short_description_not_truncated_at_full_height():
 	desc = "short description here"
-	tasks = [_make_task(1, 'Task 1', desc), _make_task(2, 'Task 2', desc)]
-	view = _make_view(tasks, 80, 24)
+	tasks = [_make_task(1,'Task 1',desc), _make_task(2,'Task 2',desc)]
+	view = _make_view(tasks,80,24)
 	xtest.true("short description here" in view)
 
 def test_long_description_truncated_at_medium_height():
 	long_desc = " ".join(["word"] * 50) # ~249 chars, wraps to ~4 lines at width 76
-	view = _make_view([_make_task(1, 'Task 1', long_desc)], 80, 16)
+	view = _make_view([_make_task(1,'Task 1',long_desc)], 80,16)
 	# budget at height 16: 16 - 12 - 2 = 2 → 2 desc lines, truncated with '...'
 	lines = view.splitlines()
 	desc_lines = [l for l in lines if l.startswith('  ') and 'due:' not in l
@@ -1077,7 +1077,7 @@ def test_long_description_truncated_at_medium_height():
 
 def test_no_description_at_very_limited_height():
 	long_desc = " ".join(["word"] * 50)
-	view = _make_view([_make_task(1, 'Task 1', long_desc)], 80, 10)
+	view = _make_view([_make_task(1,'Task 1',long_desc)], 80,10)
 	# 0 detail tasks → no description shown
 	xtest.equal(len(_detail_lines(view)), 0)
 
@@ -1086,7 +1086,7 @@ def test_no_description_at_very_limited_height():
 def test_pace_and_queue_always_present():
 	# Drop order: pace first, queue second, upcoming third, header last
 	for height in (20, 24, 30, 40):
-		view = _make_view(_tasks(3), 80, height)
+		view = _make_view(_tasks(3), 80,height)
 		lines = view.splitlines()
 		xtest.true('PACE' in lines, f"PACE missing at height {height}")
 		xtest.true(any(l.startswith('QUEUE') for l in lines),
@@ -1095,9 +1095,9 @@ def test_pace_and_queue_always_present():
 def test_view_never_exceeds_height():
 	"""R28a: no pane height may produce more lines than the pane has."""
 	long_desc = " ".join(["word"] * 40)
-	for height in range(1, 61):
+	for height in range(1,61):
 		for width in (20, 80):
-			view = _make_view(_tasks(10, long_desc), width, height)
+			view = _make_view(_tasks(10,long_desc), width,height)
 			count = len(view.splitlines())
 			xtest.true(count <= height,
 				f"height {height}, width {width}: {count} lines")
@@ -1105,13 +1105,13 @@ def test_view_never_exceeds_height():
 def test_short_pane_floor_keeps_header_and_queue_total():
 	"""Drop order: header dropped last - header should remain as long as possible."""
 	for height in (3, 4, 5, 8):
-		view = _make_view(_tasks(3), 80, height)
+		view = _make_view(_tasks(3), 80,height)
 		lines = view.splitlines()
 		xtest.true(any(l.startswith('===') for l in lines),
 			f"header missing at height {height}")
 
 def test_pace_has_day_week_month():
-	view = _make_view(_tasks(1), 80, 24)
+	view = _make_view(_tasks(1), 80,24)
 	lines = view.splitlines()
 	xtest.true(any('Day:' in l for l in lines), "PACE Day missing")
 	xtest.true(any('Week:' in l for l in lines), "PACE Week missing")
@@ -1120,8 +1120,8 @@ def test_pace_has_day_week_month():
 # --- UPCOMING adapts to height (R29) ---
 
 def test_upcoming_rows_increase_with_height():
-	tall = _make_view(_tasks(10), 80, 40)
-	short = _make_view(_tasks(10), 80, 16)
+	tall = _make_view(_tasks(10), 80,40)
+	short = _make_view(_tasks(10), 80,16)
 	xtest.true(len(_upcoming_lines(tall)) >= len(_upcoming_lines(short)),
 		f"tall={len(_upcoming_lines(tall))}, short={len(_upcoming_lines(short))}")
 	xtest.true(len(_upcoming_lines(short)) >= 1,
@@ -1132,14 +1132,14 @@ def test_upcoming_rows_increase_with_height():
 def test_half_height_keeps_upcoming_rows():
 	"""A half-height pane must still show UPCOMING rows, not just its header."""
 	for height in (10, 11, 12, 13):
-		view = _make_view(_tasks(10), 80, height)
+		view = _make_view(_tasks(10), 80,height)
 		xtest.true(len(_upcoming_lines(view)) >= 1,
 			f"height {height} has no UPCOMING row: {view!r}")
 
 def test_pace_is_dropped_before_queue_and_upcoming():
 	"""PACE goes first: a short pane shows QUEUE and UPCOMING without PACE."""
 	for height in (11, 12, 13, 14):
-		lines = _make_view(_tasks(10), 80, height).splitlines()
+		lines = _make_view(_tasks(10), 80,height).splitlines()
 		xtest.true('PACE' not in lines, f"PACE still shown at height {height}")
 		xtest.true(any(l.startswith('QUEUE') for l in lines),
 			f"QUEUE missing at height {height}")
@@ -1147,13 +1147,13 @@ def test_pace_is_dropped_before_queue_and_upcoming():
 			f"UPCOMING rows missing at height {height}")
 
 def test_header_is_the_last_thing_to_go():
-	xtest.equal(_make_view(_tasks(10), 80, 1), '=== Tasks (T) ===')
-	xtest.true(_make_view(_tasks(10), 80, 2).startswith('=== Tasks (T) ==='))
+	xtest.equal(_make_view(_tasks(10), 80,1), '=== Tasks (T) ===')
+	xtest.true(_make_view(_tasks(10), 80,2).startswith('=== Tasks (T) ==='))
 
 def test_upcoming_header_never_appears_without_a_row():
 	"""R29: a section header with no rows under it is dropped, not left bare."""
-	for height in range(1, 9):
-		lines = _make_view(_tasks(10), 80, height).splitlines()
+	for height in range(1,9):
+		lines = _make_view(_tasks(10), 80,height).splitlines()
 		if 'UPCOMING' in lines:
 			xtest.true(len(_upcoming_lines('\n'.join(lines))) >= 1,
 				f"bare UPCOMING header at height {height}: {lines!r}")
@@ -1162,17 +1162,17 @@ def test_view_uses_every_line_it_has():
 	""""Aim to use all available lines": with plenty of tasks, spare lines
 	go to UPCOMING rows instead of staying blank."""
 	for height in (3, 5, 7, 9, 12, 15, 18, 21, 24, 30, 35):
-		view = _make_view(_tasks(30), 80, height)
+		view = _make_view(_tasks(30), 80,height)
 		xtest.equal(len(view.splitlines()), height,
 			f"height {height} used {len(view.splitlines())} lines: {view!r}")
 
 def test_upcoming_none_when_no_remaining_tasks():
-	view = _make_view(_tasks(1), 80, 24)
+	view = _make_view(_tasks(1), 80,24)
 	xtest.true(' · (none)' in view)
 
 def test_every_line_fits_the_width_it_is_given():
 	for width in (20,30,40,60,80):
-		view = _make_view(_tasks(5), width, 24)
+		view = _make_view(_tasks(5), width,24)
 		xtest.true(all(len(line) <= width for line in view.splitlines()),
 			f"a view of {width} columns must not run past {width}: {view!r}")
 

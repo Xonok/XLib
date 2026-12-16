@@ -3,8 +3,8 @@ import os,sys,urllib.error
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0,REPO)
 
 import xtest
 from tools.marduk._ import event
@@ -15,7 +15,7 @@ def _source(**options):
 		{"name": "a", "url": "https://a/"},
 		{"name": "b", "url": "https://b/"},
 	])
-	return site.Site("site", options)
+	return site.Site("site",options)
 
 class Response:
 	def __init__(self, status):
@@ -38,7 +38,7 @@ def _failing(exc):
 def test_a_200_is_ok():
 	conditions = _source().check(1000.0, _opener(200))
 	xtest.equal(conditions[0].state, event.STATE_OK, "a 200 is ok")
-	xtest.equal(conditions[0].key, "site:a", "the key names the source and the site")
+	xtest.equal(conditions[0].key, "site:a","the key names the source and the site")
 	xtest.contains("HTTP 200", conditions[0].detail, "the status code is in the detail")
 	xtest.contains(" ms)", conditions[0].detail, "the elapsed time is in milliseconds")
 
@@ -68,10 +68,10 @@ def test_every_configured_target_gets_a_condition():
 
 def test_a_string_target_gets_an_https_url():
 	source = _source(targets=["a"])
-	xtest.equal(source.targets[0]["url"], "https://a/", "a name is a host on HTTPS")
+	xtest.equal(source.targets[0]["url"], "https://a/","a name is a host on HTTPS")
 
 def test_the_interval_and_stale_after_come_from_the_options():
-	xtest.equal(_source(interval_seconds=30.0).interval(), 30.0, "the interval is the option")
+	xtest.equal(_source(interval_seconds=30.0).interval(), 30.0,"the interval is the option")
 	xtest.equal(_source(interval_seconds=30.0).stale_after(), 180.0,
 		"the stale threshold has a floor")
 	xtest.equal(_source(interval_seconds=120.0).stale_after(), 360.0,
@@ -93,7 +93,7 @@ def test_targets_must_be_a_list():
 		site.Site("site", {"targets": 5})
 	except ValueError:
 		raised = True
-	xtest.true(raised, "a malformed target list is a config error")
+	xtest.true(raised,"a malformed target list is a config error")
 
 def test_a_target_needs_a_name_or_a_url():
 	raised = False
@@ -101,7 +101,7 @@ def test_a_target_needs_a_name_or_a_url():
 		site.Site("site", {"targets": [{}]})
 	except ValueError:
 		raised = True
-	xtest.true(raised, "an empty target is a config error")
+	xtest.true(raised,"an empty target is a config error")
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

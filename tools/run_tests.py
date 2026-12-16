@@ -47,10 +47,10 @@ def main():
 	# `dev/` so the library suites find their library, and the repository root
 	# so `xlib` and `xlib_dev` resolve. A suite may also set this up for
 	# itself; doing it here means one place rather than one per suite.
-	for entry in (os.path.join(ROOT, "dev"), ROOT):
+	for entry in (os.path.join(ROOT,"dev"), ROOT):
 		if entry not in sys.path:
-			sys.path.insert(0, entry)
-	sys.path.insert(0, os.path.join(ROOT, "dev", "xtest"))
+			sys.path.insert(0,entry)
+	sys.path.insert(0, os.path.join(ROOT,"dev","xtest"))
 	import xtest
 
 	chosen = sys.argv[1:]
@@ -67,8 +67,8 @@ def main():
 	for suite in suites:
 		print("")
 		print("=== %s" % suite)
-		folder = os.path.join(ROOT, suite)
-		if os.path.isfile(os.path.join(folder, "test.py")):
+		folder = os.path.join(ROOT,suite)
+		if os.path.isfile(os.path.join(folder,"test.py")):
 			outcome = subprocess.run([sys.executable, "test.py"], cwd = folder).returncode
 		else:
 			outcome = xtest.run([folder])

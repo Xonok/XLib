@@ -18,7 +18,7 @@ def _versioned_files():
 def _pinned_versions():
 	try:
 		pins = importlib.import_module("xlib_pins")
-		return {name: str(version) for name, version in getattr(pins, "PIN", {}).items()}
+		return {name: str(version) for name,version in getattr(pins,"PIN", {}).items()}
 	except ImportError:
 		return {}
 
@@ -26,7 +26,7 @@ def _resolve(name, files):
 	vm = _VERSION_RE.match(f"{name}.py")
 	if vm is not None:
 		version = (int(vm.group(2)), int(vm.group(3)), int(vm.group(4)))
-		for v, _ in files.get(vm.group(1), []):
+		for v,_ in files.get(vm.group(1), []):
 			if v == version:
 				return name
 		return None
@@ -43,7 +43,7 @@ def __getattr__(name):
 	if name.startswith("_"):
 		raise AttributeError(f"module 'xlib' has no attribute '{name}'")
 	files = _versioned_files()
-	versioned = _resolve(name, files)
+	versioned = _resolve(name,files)
 	if versioned is None:
 		raise AttributeError(f"module 'xlib' has no attribute '{name}'")
 	module = importlib.import_module(f"xlib.{versioned}")

@@ -28,7 +28,7 @@ def read_token():
 		parsed = json.loads(value)
 	except (TypeError, ValueError):
 		parsed = value
-	if isinstance(parsed, dict):
+	if isinstance(parsed,dict):
 		for key in ("value", "accessToken", "token"):
 			if key in parsed:
 				parsed = parsed[key]
@@ -61,10 +61,10 @@ def main():
 		"individual": summary.get("individualUsage", {}),
 	}
 	os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
-	with open(OUTPUT, "a", encoding="utf-8") as handle:
+	with open(OUTPUT,"a", encoding="utf-8") as handle:
 		handle.write(json.dumps(record, sort_keys=True) + "\n")
 	individual = record["individual"]
-	plan = individual.get("plan", {}) if isinstance(individual, dict) else {}
+	plan = individual.get("plan", {}) if isinstance(individual,dict) else {}
 	print(
 		f"recorded {record['iso']}: "
 		f"auto={plan.get('autoPercentUsed')}% "

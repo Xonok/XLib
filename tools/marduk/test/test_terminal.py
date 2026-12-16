@@ -4,8 +4,8 @@ from contextlib import redirect_stdout
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0,REPO)
 
 import xtest
 from tools.marduk._ import panel
@@ -28,7 +28,7 @@ def test_the_screen_is_given_back_when_the_body_raises():
 				raise RuntimeError("boom")
 	except RuntimeError:
 		raised = True
-	xtest.true(raised, "the error still reaches the caller")
+	xtest.true(raised,"the error still reaches the caller")
 	xtest.true(out.getvalue().endswith("\033[?25h\033[?1049l"),
 		"an exception does not leave the pane taken")
 

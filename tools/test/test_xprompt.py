@@ -22,11 +22,11 @@ class OptionTests(unittest.TestCase):
 		self.assertEqual(xprompt.coerce_option_value("hello"), "hello")
 
 	def test_parse_args_accepts_new_flags(self):
-		model, segments, config = xprompt.parse_args([
+		model,segments,config = xprompt.parse_args([
 			"m", "--json", "--option", "temperature=0.5", "--option", "seed=7",
 			"--host", "example.com:9000", "prompt text",
 		])
-		self.assertEqual(model, "m")
+		self.assertEqual(model,"m")
 		self.assertTrue(config["json"])
 		self.assertEqual(config["options"], {"temperature": 0.5, "seed": 7})
 		self.assertEqual(config["host"], "example.com:9000")
@@ -37,9 +37,9 @@ class OptionTests(unittest.TestCase):
 		self.assertEqual(cm.exception.code, 2)
 
 	def test_parse_args_think_flags(self):
-		_, _, on = xprompt.parse_args(["m", "--think", "prompt"])
-		_, _, off = xprompt.parse_args(["m", "--no-think", "prompt"])
-		_, _, unset = xprompt.parse_args(["m", "prompt"])
+		_,_,on = xprompt.parse_args(["m", "--think", "prompt"])
+		_,_,off = xprompt.parse_args(["m", "--no-think", "prompt"])
+		_,_,unset = xprompt.parse_args(["m", "prompt"])
 		self.assertTrue(on["think"])
 		self.assertFalse(off["think"])
 		self.assertIsNone(unset["think"])
@@ -68,7 +68,7 @@ class OptionTests(unittest.TestCase):
 
 class PromptFileTests(unittest.TestCase):
 	def test_parse_args_keeps_prompt_file_order(self):
-		_, segments, _ = xprompt.parse_args(["m", "--prompt", "a", "--prompt-file", "f.txt", "--prompt", "b"])
+		_,segments,_ = xprompt.parse_args(["m", "--prompt", "a", "--prompt-file", "f.txt", "--prompt", "b"])
 		self.assertEqual(segments, [("prompt", "a"), ("prompt_file", "f.txt"), ("prompt", "b")])
 
 	def test_prompt_file_content_is_sent_utf8(self):
@@ -79,15 +79,15 @@ class PromptFileTests(unittest.TestCase):
 			def fake_chat(model, messages, *args, **kwargs):
 				captured["messages"] = [dict(m) for m in messages]
 				return {"role": "assistant", "content": "ok", "tool_calls": None, "timings": None}
-			with mock.patch.object(xprompt, "ollama_chat", fake_chat):
+			with mock.patch.object(xprompt,"ollama_chat",fake_chat):
 				with mock.patch("sys.stdout", io.StringIO()):
 					code = xprompt.main(["m", "--prompt-file", str(path)])
-			self.assertEqual(code, 0)
+			self.assertEqual(code,0)
 			self.assertEqual(captured["messages"][-1]["content"], "ünïcode needle")
 
 class HostTests(unittest.TestCase):
 	def test_normalize_host_variants(self):
-		self.assertEqual(xprompt.normalize_host("http://host:port".replace("port", "1234")), ("host", 1234))
+		self.assertEqual(xprompt.normalize_host("http://host:port".replace("port","1234")), ("host", 1234))
 		self.assertEqual(xprompt.normalize_host("host:1234"), ("host", 1234))
 		self.assertEqual(xprompt.normalize_host("barehost"), ("barehost", 11434))
 		self.assertEqual(xprompt.normalize_host("http://host"), ("host", 11434))
@@ -103,15 +103,15 @@ class ModelListingTests(unittest.TestCase):
 			{"name": "m1", "size": 1024, "capabilities": ["completion"], "details": {
 				"parameter_size": "7B", "quantization_level": "Q4_0", "context_length": 4096}},
 		]}
-		with mock.patch.object(xprompt, "fetch_tags", return_value=data):
+		with mock.patch.object(xprompt,"fetch_tags", return_value=data):
 			buf = io.StringIO()
-			with mock.patch("sys.stdout", buf):
+			with mock.patch("sys.stdout",buf):
 				xprompt.list_models()
 			out = buf.getvalue()
-			self.assertIn("m1", out)
-			self.assertIn("7B", out)
-			self.assertIn("Q4_0", out)
-			self.assertIn("4096", out)
+			self.assertIn("m1",out)
+			self.assertIn("7B",out)
+			self.assertIn("Q4_0",out)
+			self.assertIn("4096",out)
 
 	def test_detail_calls_show(self):
 		data = {"models": [
@@ -119,28 +119,28 @@ class ModelListingTests(unittest.TestCase):
 				"parameter_size": "7B", "quantization_level": "Q4_0", "context_length": 4096}},
 		]}
 		show = {"parameters": "num_ctx 2048\nnum_gpu 1\nnum_thread 4\n"}
-		with mock.patch.object(xprompt, "fetch_tags", return_value=data):
-			with mock.patch.object(xprompt, "fetch_show", return_value=show):
+		with mock.patch.object(xprompt,"fetch_tags", return_value=data):
+			with mock.patch.object(xprompt,"fetch_show", return_value=show):
 				buf = io.StringIO()
-				with mock.patch("sys.stdout", buf):
+				with mock.patch("sys.stdout",buf):
 					xprompt.list_models(detail=True)
 				out = buf.getvalue()
-				self.assertIn("2048", out)
-				self.assertIn("1", out)
-				self.assertIn("4", out)
+				self.assertIn("2048",out)
+				self.assertIn("1",out)
+				self.assertIn("4",out)
 
 	def test_implicit_latest_is_hidden_in_listing(self):
 		data = {"models": [
 			{"name": "m1:latest", "size": 1024, "capabilities": ["completion"], "details": {
 				"parameter_size": "7B", "quantization_level": "Q4_0", "context_length": 4096}},
 		]}
-		with mock.patch.object(xprompt, "fetch_tags", return_value=data):
+		with mock.patch.object(xprompt,"fetch_tags", return_value=data):
 			buf = io.StringIO()
-			with mock.patch("sys.stdout", buf):
+			with mock.patch("sys.stdout",buf):
 				xprompt.list_models()
 			out = buf.getvalue()
-			self.assertIn("m1", out)
-			self.assertNotIn(":latest", out)
+			self.assertIn("m1",out)
+			self.assertNotIn(":latest",out)
 
 	def test_detail_still_uses_the_raw_name(self):
 		data = {"models": [
@@ -150,8 +150,8 @@ class ModelListingTests(unittest.TestCase):
 		def fake_show(name, host=None):
 			seen.append(name)
 			return {"parameters": ""}
-		with mock.patch.object(xprompt, "fetch_tags", return_value=data):
-			with mock.patch.object(xprompt, "fetch_show", side_effect=fake_show):
+		with mock.patch.object(xprompt,"fetch_tags", return_value=data):
+			with mock.patch.object(xprompt,"fetch_show", side_effect=fake_show):
 				with mock.patch("sys.stdout", io.StringIO()):
 					xprompt.list_models(detail=True)
 		self.assertEqual(seen, ["m1:latest"])
@@ -161,7 +161,7 @@ class EndToEndJsonTests(unittest.TestCase):
 		class Handler(http.server.BaseHTTPRequestHandler):
 			COUNT = {"n": 0}
 			def do_POST(self):
-				ln = int(self.headers.get("Content-Length", "0"))
+				ln = int(self.headers.get("Content-Length","0"))
 				self.rfile.read(ln)
 				Handler.COUNT["n"] += 1
 				if Handler.COUNT["n"] == 1:
@@ -180,7 +180,7 @@ class EndToEndJsonTests(unittest.TestCase):
 						 "eval_count": 40, "eval_duration": 50, "total_duration": 60},
 					]
 				self.send_response(200)
-				self.send_header("Content-Type", "application/x-ndjson")
+				self.send_header("Content-Type","application/x-ndjson")
 				self.end_headers()
 				for c in chunks:
 					self.wfile.write((json.dumps(c) + "\n").encode())

@@ -30,8 +30,8 @@ def test_output_file_holds_the_report_when_there_are_findings():
 		xtest.equal(result.returncode, 1)
 		xtest.true(out.exists(), "the output file is created")
 		text = out.read_text(encoding = "utf-8")
-		xtest.contains("code.py", text)
-		xtest.contains("trailing", text)
+		xtest.contains("code.py",text)
+		xtest.contains("trailing",text)
 
 def test_output_file_is_empty_when_clean():
 	with tempfile.TemporaryDirectory() as folder:
@@ -44,7 +44,7 @@ def test_output_file_is_empty_when_clean():
 		result = subprocess.run([sys.executable, str(XLINT), str(root), "-o", str(out)],
 			capture_output = True, text = True)
 		xtest.equal(result.returncode, 0)
-		xtest.equal(out.read_text(encoding = "utf-8"), "", "clean run truncates the file to empty")
+		xtest.equal(out.read_text(encoding = "utf-8"), "","clean run truncates the file to empty")
 		xtest.equal(os.path.getsize(out), 0)
 
 def test_output_file_is_created_in_a_missing_parent_directory():

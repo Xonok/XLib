@@ -29,10 +29,10 @@ class BenchVersionTests(unittest.TestCase):
 			(tasks / "f" / "c" / "task.json").write_text("{}")
 			run_py = Path(td) / "run.py"
 			run_py.write_text("# x\n")
-			first = runmod.bench_version(tasks, run_py)
-			self.assertEqual(first, runmod.bench_version(tasks, run_py))
+			first = runmod.bench_version(tasks,run_py)
+			self.assertEqual(first, runmod.bench_version(tasks,run_py))
 			(tasks / "f" / "c" / "task.json").write_text("{\"a\":1}")
-			self.assertNotEqual(first, runmod.bench_version(tasks, run_py))
+			self.assertNotEqual(first, runmod.bench_version(tasks,run_py))
 
 class IncidentCheckerTests(unittest.TestCase):
 	def check(self, text):
@@ -45,46 +45,46 @@ class IncidentCheckerTests(unittest.TestCase):
 			return proc.returncode, json.loads(proc.stdout)
 
 	def test_accepts_paraphrased_duration_and_recovery(self):
-		code, out = self.check("A database outage hit 1,200 users for a two-hour window because of a misconfigured index; service was restored after rolling back the release.")
-		self.assertEqual(code, 0)
+		code,out = self.check("A database outage hit 1,200 users for a two-hour window because of a misconfigured index; service was restored after rolling back the release.")
+		self.assertEqual(code,0)
 		self.assertTrue(out["ok"])
 
 	def test_rejects_missing_recovery_fact(self):
-		code, out = self.check("A database outage hit 1,200 users for a two-hour window because of a misconfigured index.")
-		self.assertEqual(code, 1)
+		code,out = self.check("A database outage hit 1,200 users for a two-hour window because of a misconfigured index.")
+		self.assertEqual(code,1)
 		self.assertFalse(out["ok"])
 
 class LedgerTests(unittest.TestCase):
 	def test_one_row_per_run_and_idempotent(self):
 		with tempfile.TemporaryDirectory() as td:
 			runs = Path(td) / "runs"
-			write_meta(runs, "a", "m1", "format", "f1", 1)
-			write_meta(runs, "b", "m1", "format", "f1", 2)
+			write_meta(runs,"a","m1","format","f1",1)
+			write_meta(runs,"b","m1","format","f1",2)
 			rows = ledger.find_runs(runs)
 			self.assertEqual(len(rows), 2)
 			out1 = Path(td) / "l1.jsonl"
 			out2 = Path(td) / "l2.jsonl"
-			ledger.write_jsonl(rows, out1)
-			ledger.write_jsonl(rows, out2)
+			ledger.write_jsonl(rows,out1)
+			ledger.write_jsonl(rows,out2)
 			self.assertEqual(out1.read_bytes(), out2.read_bytes())
 
 	def test_markdown_groups_and_counts(self):
 		with tempfile.TemporaryDirectory() as td:
 			runs = Path(td) / "runs"
-			write_meta(runs, "a", "m1", "format", "f1", 1, ok=True)
-			write_meta(runs, "b", "m1", "format", "f1", 2, ok=False, contract=False)
+			write_meta(runs,"a","m1","format","f1",1, ok=True)
+			write_meta(runs,"b","m1","format","f1",2, ok=False, contract=False)
 			text = ledger.markdown(ledger.find_runs(runs))
-			self.assertIn("| m1 | format |", text)
-			self.assertIn("| 2 | 1 | 1 |", text)
+			self.assertIn("| m1 | format |",text)
+			self.assertIn("| 2 | 1 | 1 |",text)
 
 	def test_check_reports_state_missing_without_failing(self):
 		with tempfile.TemporaryDirectory() as td:
 			runs = Path(td) / "runs"
-			write_meta(runs, "a", "m1", "format", "f1", 1, final=False)
+			write_meta(runs,"a","m1","format","f1",1, final=False)
 			buf = io.StringIO()
 			with redirect_stdout(buf):
 				code = ledger.check_rows(ledger.find_runs(runs), Path(td) / "tasks")
-			self.assertEqual(code, 0)
+			self.assertEqual(code,0)
 			self.assertIn("state_missing", buf.getvalue())
 
 class MedianTests(unittest.TestCase):

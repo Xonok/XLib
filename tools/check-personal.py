@@ -32,7 +32,7 @@ EPIQ_HOME = os.environ.get("EPIQ_HOME_OVERRIDE") or os.path.expanduser("~/.epiq-
 def report(source: str, lines: list, tokens: list) -> int:
 	"""Print the identifiers found in `lines`; return how many."""
 	hits = 0
-	for index, token in find(lines, tokens):
+	for index,token in find(lines,tokens):
 		print("%s:%d: personal identifier — %s" % (source, index, token))
 		hits += 1
 	return hits
@@ -45,7 +45,7 @@ def pending_logs() -> list:
 	place where a personal identifier can still be caught before it is
 	published.
 	"""
-	return sorted(glob.glob(os.path.join(EPIQ_HOME, "worktrees", "*", ".epiq", "events", "*~pending*.jsonl")))
+	return sorted(glob.glob(os.path.join(EPIQ_HOME,"worktrees","*",".epiq","events","*~pending*.jsonl")))
 
 def check_pending(tokens: list) -> int:
 	hits = 0
@@ -55,7 +55,7 @@ def check_pending(tokens: list) -> int:
 				lines = fh.read().splitlines()
 		except OSError:
 			continue
-		found = report(path, lines, tokens)
+		found = report(path,lines,tokens)
 		if found:
 			print("%s: %d personal identifier(s) in an unpublished board write" % (path, found))
 			print("  edit the write before it is synced: the board is a public branch")
@@ -83,7 +83,7 @@ def main() -> None:
 				print("%s: %s" % (path, exc))
 				hits += 1
 				continue
-			hits += report(path, lines, tokens)
+			hits += report(path,lines,tokens)
 	if hits:
 		print("%d personal identifier(s) found" % hits)
 		raise SystemExit(1)

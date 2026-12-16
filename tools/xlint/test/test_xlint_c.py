@@ -51,4 +51,4 @@ def test_a_missing_final_newline_is_reported():
 	xtest.contains("missing final newline", _messages("int x;"))
 
 def test_a_header_file_is_linted():
-	xtest.contains("empty line at start of file", _messages("\nint x;\n", ".h"))
+	xtest.contains("empty line at start of file", _messages("\nint x;\n",".h"))

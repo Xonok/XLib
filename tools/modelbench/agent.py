@@ -719,7 +719,7 @@ def _outside_sandbox(path,root):
 	try:
 		real_root = os.path.realpath(root)
 		# If path is relative, join to root first so realpath resolves against the sandbox
-		target = path if os.path.isabs(path) else os.path.join(root, path)
+		target = path if os.path.isabs(path) else os.path.join(root,path)
 		real_target = os.path.realpath(target)
 	except (TypeError,ValueError,OSError):
 		# If we can't resolve, treat as suspicious

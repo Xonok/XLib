@@ -28,49 +28,49 @@ def _exclusions(folder, text):
 
 def test_a_middle_globstar_matches_zero_segments():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**/b/\n")
+		rules,root = _exclusions(folder,"a/**/b/\n")
 		xtest.true(xlint.is_ignored(root / "a" / "b" / "code.py", rules),
 			"a/**/b/ excludes a/b/ itself")
 
 def test_a_middle_globstar_matches_one_segment():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**/b/\n")
+		rules,root = _exclusions(folder,"a/**/b/\n")
 		xtest.true(xlint.is_ignored(root / "a" / "x" / "b" / "code.py", rules),
 			"a/**/b/ excludes a/x/b/")
 
 def test_a_middle_globstar_matches_nested_segments():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**/b/\n")
+		rules,root = _exclusions(folder,"a/**/b/\n")
 		xtest.true(xlint.is_ignored(root / "a" / "x" / "y" / "b" / "code.py", rules),
 			"a/**/b/ excludes a/x/y/b/")
 
 def test_a_middle_globstar_does_not_exclude_a_sibling():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**/b/\n")
+		rules,root = _exclusions(folder,"a/**/b/\n")
 		xtest.equal(xlint.is_ignored(root / "a" / "x" / "c" / "code.py", rules), False,
 			"a/**/b/ leaves a/x/c/ alone")
 
 def test_a_leading_globstar_matches_a_directory_at_the_root():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "**/state/\n")
+		rules,root = _exclusions(folder,"**/state/\n")
 		xtest.true(xlint.is_ignored(root / "state" / "model.py", rules),
 			"**/state/ excludes state/")
 
 def test_a_leading_globstar_matches_a_directory_below_one():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "**/state/\n")
+		rules,root = _exclusions(folder,"**/state/\n")
 		xtest.true(xlint.is_ignored(root / "run" / "state" / "model.py", rules),
 			"**/state/ excludes run/state/")
 
 def test_a_trailing_globstar_matches_everything_below_the_directory():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**\n")
+		rules,root = _exclusions(folder,"a/**\n")
 		xtest.true(xlint.is_ignored(root / "a" / "x" / "code.py", rules),
 			"a/** excludes a/x/code.py")
 
 def test_a_trailing_globstar_does_not_reach_a_sibling():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**\n")
+		rules,root = _exclusions(folder,"a/**\n")
 		xtest.equal(xlint.is_ignored(root / "b" / "code.py", rules), False,
 			"a/** leaves b/ alone")
 
@@ -78,14 +78,14 @@ def test_the_retained_run_state_pattern_matches_its_directory_at_any_depth():
 	# The pattern the Agents workspace writes for the retained benchmark output:
 	# `library/ai/models/traces/**/state/`. It used to compile to nothing.
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "library/ai/models/traces/**/state/\n")
+		rules,root = _exclusions(folder,"library/ai/models/traces/**/state/\n")
 		xtest.true(xlint.is_ignored(
 			root / "library" / "ai" / "models" / "traces" / "run-1" / "state" / "model.py",
 			rules), "the pattern excludes a run's retained state")
 
 def test_a_negation_after_a_middle_globstar_re_includes_the_named_directory():
 	with tempfile.TemporaryDirectory() as folder:
-		rules, root = _exclusions(folder, "a/**/b/\n!a/keep/b/\n")
+		rules,root = _exclusions(folder,"a/**/b/\n!a/keep/b/\n")
 		xtest.equal(xlint.is_ignored(root / "a" / "keep" / "b" / "code.py", rules), False,
 			"the later rule puts a/keep/b/ back in scope")
 

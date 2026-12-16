@@ -27,8 +27,8 @@ _PATTERNS = [
 def check(lines):
 	"""The banned git commands in `lines`, as `(line number, message)` pairs."""
 	report = []
-	for index, line in enumerate(lines, start=1):
-		for pattern, name in _PATTERNS:
+	for index,line in enumerate(lines, start=1):
+		for pattern,name in _PATTERNS:
 			if pattern.search(line):
 				report.append((index, f"banned git command ({name}) in tracked file — use git switch / git restore instead"))
 				break

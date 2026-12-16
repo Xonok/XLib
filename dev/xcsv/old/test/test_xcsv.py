@@ -1,21 +1,21 @@
 """Tests for xcsv library (dev version, no prior test coverage)."""
 import unittest,sys,tempfile,os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..','..'))
 from xcsv.xcsv import tokenize,serialize,schema_parse,parse_line,read_line,read_all,write_line,write_line_tokens,write_all,write_entry,write_entries,parse_all,CSVError,ParseError,SchemaError,UnfinishedLineError,IOError as CSVIOError
 
 class TokenizeTests(unittest.TestCase):
 	def test_simple_row(self):
-		result, err = tokenize("a,b,c")
+		result,err = tokenize("a,b,c")
 		self.assertEqual(result, ["a","b","c"])
 		self.assertIsNone(err)
 
 	def test_quoted_fields(self):
-		result, err = tokenize('"hello, world",b')
+		result,err = tokenize('"hello, world",b')
 		self.assertEqual(result, ["hello, world", "b"])
 		self.assertIsNone(err)
 
 	def test_comment_line_returns_none(self):
-		result, err = tokenize("// comment")
+		result,err = tokenize("// comment")
 		self.assertIsNone(result)
 		self.assertIsNone(err)
 
@@ -25,34 +25,34 @@ class TokenizeTests(unittest.TestCase):
 
 class SerializeTests(unittest.TestCase):
 	def test_join_simple(self):
-		line, err = serialize("a", "b", "c")
-		self.assertEqual(line, "a,b,c\n")
+		line,err = serialize("a","b","c")
+		self.assertEqual(line,"a,b,c\n")
 		self.assertIsNone(err)
 
 	def test_quoted_if_comma(self):
-		line, err = serialize("hello, world")
-		self.assertIn('"', line)
+		line,err = serialize("hello, world")
+		self.assertIn('"',line)
 		self.assertIsNone(err)
 
 class SchemaParseTests(unittest.TestCase):
 	def test_dict_default(self):
-		schema, err = schema_parse("name,age")
+		schema,err = schema_parse("name,age")
 		self.assertEqual(schema, {"name":0, "age":1})
 		self.assertIsNone(err)
 
 	def test_as_list(self):
-		result, err = schema_parse("a,b", as_list=True)
+		result,err = schema_parse("a,b", as_list=True)
 		self.assertEqual(result, ["a","b"])
 		self.assertIsNone(err)
 
 class ParseLineTests(unittest.TestCase):
 	def test_happy(self):
-		data, err = parse_line("alice,30", ["name","age"])
+		data,err = parse_line("alice,30", ["name","age"])
 		self.assertEqual(data, {"name":"alice", "age":"30"})
 		self.assertIsNone(err)
 
 	def test_unfinished_allowed(self):
-		data, err = parse_line("alice", ["name","age"], allow_unfinished=True)
+		data,err = parse_line("alice", ["name","age"], allow_unfinished=True)
 		self.assertEqual(data, {"name":"alice", "age":None})
 		self.assertIsNone(err)
 
@@ -74,33 +74,33 @@ class FileOperationTests(unittest.TestCase):
 			pass
 
 	def test_read_line_first(self):
-		tokens, next_off = read_line(self.path, offset=0)
+		tokens,next_off = read_line(self.path, offset=0)
 		self.assertEqual(tokens, ["name","age"])
 
 	def test_read_all(self):
-		results, err = read_all(self.path)
+		results,err = read_all(self.path)
 		self.assertIsNone(err)
 		self.assertTrue(len(results) >= 2)
 
 	def test_write_line_tokens_and_read_back(self):
 		append_path = self.path + ".append"
-		with open(append_path, "w", encoding="utf-8") as f:
+		with open(append_path,"w", encoding="utf-8") as f:
 			f.write("")
-		result, err = write_line_tokens(append_path, ["x","y"])
+		result,err = write_line_tokens(append_path, ["x","y"])
 		self.assertIsNone(err)
-		tokens, _ = read_line(append_path, offset=0)
+		tokens,_ = read_line(append_path, offset=0)
 		self.assertEqual(tokens, ["x","y"])
 		os.unlink(append_path)
 
 class ExceptionsExist(unittest.TestCase):
 	def test_hierarchy(self):
-		self.assertTrue(issubclass(ParseError, CSVError))
-		self.assertTrue(issubclass(SchemaError, CSVError))
+		self.assertTrue(issubclass(ParseError,CSVError))
+		self.assertTrue(issubclass(SchemaError,CSVError))
 
 class SerializerTests(unittest.TestCase):
 	def test_quote_cr(self):
-		line, err = serialize('a\rb', 'c')
-		self.assertIn('"a\rb"', line)
+		line,err = serialize('a\rb','c')
+		self.assertIn('"a\rb"',line)
 		self.assertIsNone(err)
 
 class WriteLineTests(unittest.TestCase):
@@ -108,9 +108,9 @@ class WriteLineTests(unittest.TestCase):
 		with tempfile.NamedTemporaryFile(delete=False) as tf:
 			path = tf.name
 		try:
-			line, err = write_line(path, 'x', 'y')
+			line,err = write_line(path,'x','y')
 			self.assertIsNotNone(line)
-			self.assertIn('x,y', line)
+			self.assertIn('x,y',line)
 			self.assertIsNone(err)
 		finally:
 			os.unlink(path)
@@ -124,7 +124,7 @@ class ParseAllTests(unittest.TestCase):
 			tf.write('3,4,5\n')
 			path = tf.name
 		try:
-			results, err = parse_all(path, ['a','b'], reschema=True)
+			results,err = parse_all(path, ['a','b'], reschema=True)
 			self.assertIsNotNone(err)
 			# Actually reschema updates; just verify runs without crash
 			# After reschema, later rows have new schema; earlier have old.

@@ -35,16 +35,16 @@ def _recv(client,ctx):
 	size = b2 & 0x7F #last 7 bits(we're ignoring the one that says whether there is a mask)
 	if size == 126:
 		size_bytes = request.read_exact(client,2,leftover)
-		size = struct.unpack('>H', size_bytes)[0]
+		size = struct.unpack('>H',size_bytes)[0]
 	elif size == 127:
 		size_bytes = request.read_exact(client,8,leftover)
-		size = struct.unpack('>Q', size_bytes)[0]
+		size = struct.unpack('>Q',size_bytes)[0]
 	
 	mask = request.read_exact(client,4,leftover)
 	data = request.read_exact(client,size,leftover)
 	msg = ""
 	if op == 1 or op == 9:
-		unmasked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+		unmasked = bytes(b ^ mask[i % 4] for i,b in enumerate(data))
 	if op == 1:
 		msg = unmasked.decode("utf-8")
 	if op == 9:
@@ -69,9 +69,9 @@ def send(ctx,msg):
 	if msg_length <= 125:
 		header = bytearray([0x81, msg_length])
 	elif msg_length <= 65535:
-		header = bytearray([0x81, 126]) + struct.pack('>H', msg_length)
+		header = bytearray([0x81, 126]) + struct.pack('>H',msg_length)
 	else:
-		header = bytearray([0x81, 127]) + struct.pack('>Q', msg_length)
+		header = bytearray([0x81, 127]) + struct.pack('>Q',msg_length)
 	response_data = bytearray(header)
 	response_data.extend(response_bytes)
 	ctx["_send"].put(response_data)

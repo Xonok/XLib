@@ -17,7 +17,7 @@ def sys_stderr(msg: str) -> None:
 def _event_dirs():
 	"""Return {project_id: events_dir} for every epiq project state worktree."""
 	dirs = {}
-	for path in sorted(glob.glob(os.path.join(EPIQ_HOME, "worktrees", "*", ".epiq", "events"))):
+	for path in sorted(glob.glob(os.path.join(EPIQ_HOME,"worktrees","*",".epiq","events"))):
 		dirs[os.path.basename(os.path.dirname(os.path.dirname(path)))] = path
 	return dirs
 
@@ -29,17 +29,17 @@ def _project_roots() -> dict:
 	already carries the root; a missing, unreadable or malformed registry just
 	leaves the line as it was.
 	"""
-	path = os.path.join(EPIQ_HOME, "recent-projects.json")
+	path = os.path.join(EPIQ_HOME,"recent-projects.json")
 	try:
 		with open(path) as f:
 			data = json.load(f)
 	except (OSError, ValueError):
 		return {}
-	if not isinstance(data, dict):
+	if not isinstance(data,dict):
 		return {}
 	roots = {}
 	for entry in data.get("projects") or []:
-		if isinstance(entry, dict) and entry.get("projectId") and entry.get("root"):
+		if isinstance(entry,dict) and entry.get("projectId") and entry.get("root"):
 			roots[entry["projectId"]] = entry["root"]
 	return roots
 
@@ -73,7 +73,7 @@ def _kind(event):
 def _event_id(event):
 	"""The event's own id, the first element of its [self, parent] pair."""
 	ids = event.get("id") or []
-	return tuple(ids) if isinstance(ids, list) else (ids,)
+	return tuple(ids) if isinstance(ids,list) else (ids,)
 
 def _target(event):
 	"""The issue or node an event acts on.
@@ -91,7 +91,7 @@ def _target(event):
 def _issue_titles(events_dir: str) -> dict:
 	"""Map issue id to title, reading pending files too — a stranded creation still names its ticket."""
 	titles = {}
-	for path in sorted(glob.glob(os.path.join(events_dir, "*.jsonl"))):
+	for path in sorted(glob.glob(os.path.join(events_dir,"*.jsonl"))):
 		for event in _read_events(path):
 			if _kind(event) != "add.issue":
 				continue
@@ -111,7 +111,7 @@ def _scan_project(events_dir):
 	created = set()
 	referenced = set()
 	pending = []
-	for path in sorted(glob.glob(os.path.join(events_dir, "*.jsonl"))):
+	for path in sorted(glob.glob(os.path.join(events_dir,"*.jsonl"))):
 		name = os.path.basename(path)
 		if name.startswith("."):
 			continue
@@ -141,13 +141,13 @@ def _personal_hits(events_dir: str) -> list:
 	if not tokens:
 		return []
 	hits = []
-	for path in sorted(glob.glob(os.path.join(events_dir, "*~pending*.jsonl"))):
+	for path in sorted(glob.glob(os.path.join(events_dir,"*~pending*.jsonl"))):
 		try:
 			with open(path, encoding="utf-8") as fh:
 				lines = fh.read().splitlines()
 		except OSError:
 			continue
-		for index, token in find(lines, tokens):
+		for index,token in find(lines,tokens):
 			hits.append((path, index, token))
 	return hits
 
@@ -155,7 +155,7 @@ def _age_seconds(path: str) -> int:
 	return max(0, int(time.time() - os.path.getmtime(path)))
 
 def _age(seconds: int) -> str:
-	for size, unit in ((86400, "d"), (3600, "h"), (60, "m")):
+	for size,unit in ((86400, "d"), (3600, "h"), (60, "m")):
 		if seconds >= size:
 			return "%d%s" % (seconds // size, unit)
 	return "%ds" % seconds
@@ -170,8 +170,8 @@ def _pending_report(events_dir: str, committed: set, stale_seconds: int) -> tupl
 	session that had done any board work, and a check that always fails is
 	ignored — which is the failure it exists to prevent.
 	"""
-	stranded, inflight = [], []
-	for path in sorted(glob.glob(os.path.join(events_dir, "*~pending*.jsonl"))):
+	stranded,inflight = [], []
+	for path in sorted(glob.glob(os.path.join(events_dir,"*~pending*.jsonl"))):
 		events = list(_read_events(path))
 		undrained = [e for e in events if _event_id(e) not in committed]
 		if not undrained:
@@ -206,19 +206,19 @@ def cmd_epiq_pending(args: argparse.Namespace) -> None:
 		sys_stderr("no epiq state worktrees under %s" % EPIQ_HOME)
 		raise SystemExit(2)
 	if args.repo:
-		dirs = {pid: d for pid, d in dirs.items()
+		dirs = {pid: d for pid,d in dirs.items()
 			if pid == args.repo or args.repo in d}
 	roots = _project_roots()
 	problems = 0
-	for pid, events_dir in dirs.items():
-		committed, created, referenced, pending = _scan_project(events_dir)
-		stranded, inflight = _pending_report(events_dir, committed, args.stale_seconds)
+	for pid,events_dir in dirs.items():
+		committed,created,referenced,pending = _scan_project(events_dir)
+		stranded,inflight = _pending_report(events_dir,committed, args.stale_seconds)
 		orphans = sorted(referenced - created)
 		personal = _personal_hits(events_dir)
 		if personal:
 			problems += 1
-			print("%s  (%s)" % (_project_label(pid, roots), events_dir))
-			for path, index, token in personal:
+			print("%s  (%s)" % (_project_label(pid,roots), events_dir))
+			for path,index,token in personal:
 				print("  PERSONAL IDENTIFIER: %s:%d — %s" % (path, index, token))
 			print("    these writes are not published yet: edit them before they are synced")
 			print("    the board is committed to a branch in this public repository")
@@ -226,19 +226,19 @@ def cmd_epiq_pending(args: argparse.Namespace) -> None:
 		if not stranded and not orphans and not personal:
 			if inflight:
 				print("%s: no stranded events (%d events in flight, not yet synced)"
-					% (_project_label(pid, roots), sum(r["stranded"] for r in inflight)))
+					% (_project_label(pid,roots), sum(r["stranded"] for r in inflight)))
 				print("  these writes are not durable: run epiq_sync again until this line is gone")
 			elif args.verbose:
-				print("%s: clean" % _project_label(pid, roots))
+				print("%s: clean" % _project_label(pid,roots))
 			continue
 		problems += 1
-		print("%s  (%s)" % (_project_label(pid, roots), events_dir))
+		print("%s  (%s)" % (_project_label(pid,roots), events_dir))
 		titles = _issue_titles(events_dir)
-		_print_rows(stranded, "STRANDED — no running process will drain these:",
+		_print_rows(stranded,"STRANDED — no running process will drain these:",
 			"draining needs a session running as the actor, which the board refuses",
 			titles)
 		_print_rows(inflight, "in flight (under %ds old, counted clean):" % args.stale_seconds,
-			"a live process owns these; run epiq_sync as that actor to commit them", titles)
+			"a live process owns these; run epiq_sync as that actor to commit them",titles)
 		for orphan in orphans:
 			print("  ORPHAN reference: %s is referenced by committed events but never created in one" % orphan)
 			print("    a clone of this state branch cannot resolve it")

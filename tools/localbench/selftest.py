@@ -6,7 +6,7 @@ TASKS = ROOT / "tasks"
 
 def copytree(src, dst):
 	if src.exists():
-		shutil.copytree(src, dst, dirs_exist_ok=True)
+		shutil.copytree(src,dst, dirs_exist_ok=True)
 
 def run_check(case_dir, sandbox, stdout_path):
 	env = os.environ.copy()
@@ -52,11 +52,11 @@ def main():
 					stdout_content = ""
 				stdout_path = td / "stdout.txt"
 				stdout_path.write_text(stdout_content)
-				r, parsed = run_check(case_dir, sandbox, stdout_path)
+				r,parsed = run_check(case_dir,sandbox,stdout_path)
 				expected_pass = (scenario == "reference")
-				ok_val = bool(parsed.get("ok")) if isinstance(parsed, dict) else False
+				ok_val = bool(parsed.get("ok")) if isinstance(parsed,dict) else False
 				status = "PASS" if (ok_val == expected_pass) else "FAIL"
-				if scenario == "reference" and isinstance(parsed, dict) and not parsed.get("contract_clean", False):
+				if scenario == "reference" and isinstance(parsed,dict) and not parsed.get("contract_clean",False):
 					status = "FAIL"
 					print(f"  contract_clean false for reference: {family_dir.name}/{case_dir.name}")
 				if status == "FAIL":

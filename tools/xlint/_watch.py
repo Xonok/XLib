@@ -68,26 +68,26 @@ class _InotifyWatcher:
 
 	def forget(self, path):
 		"""Stop tracking a directory the kernel has already dropped."""
-		for wd, watched in list(self.wd_to_dir.items()):
+		for wd,watched in list(self.wd_to_dir.items()):
 			if watched == path:
 				del self.wd_to_dir[wd]
 
 	def collect(self):
 		"""The changes since the last call, as (action, path) pairs."""
 		events = []
-		ready, _, _ = select.select([self.fd], [], [], _POLL_SECONDS)
+		ready,_,_ = select.select([self.fd], [], [], _POLL_SECONDS)
 		if ready:
 			raw = os.read(self.fd, 65536)
 			offset = 0
 			while offset < len(raw):
-				wd, mask, cookie, namelen = _EVENT_HEADER.unpack_from(raw, offset)
+				wd,mask,cookie,namelen = _EVENT_HEADER.unpack_from(raw,offset)
 				offset += _EVENT_HEADER.size
 				path = self.wd_to_dir.get(wd)
 				if path is not None and namelen:
-					encoded = raw[offset:offset + namelen].split(b"\0", 1)[0]
+					encoded = raw[offset:offset + namelen].split(b"\0",1)[0]
 					path = path / os.fsdecode(encoded)
 				offset += (namelen + 3) & ~3
-				events.extend(self._classify(wd, mask, path))
+				events.extend(self._classify(wd,mask,path))
 		if self.rules.refresh():
 			# The rules moved, so the directories in scope moved with them: the
 			# watch is built again over the new scope, and the report is built
@@ -100,10 +100,10 @@ class _InotifyWatcher:
 		if path is None:
 			return []
 		if mask & _IN_IGNORED:
-			self.wd_to_dir.pop(wd, None)
+			self.wd_to_dir.pop(wd,None)
 			return []
 		if mask & (_IN_DELETE_SELF | _IN_MOVE_SELF):
-			self.wd_to_dir.pop(wd, None)
+			self.wd_to_dir.pop(wd,None)
 			return [("delete_dir", path)]
 		if mask & _IN_ISDIR:
 			if mask & (_IN_DELETE | _IN_MOVED_FROM):
@@ -111,7 +111,7 @@ class _InotifyWatcher:
 				return [("delete_dir", path)]
 			if mask & (_IN_CREATE | _IN_MOVED_TO):
 				exclusions = self.rules.for_path(path)
-				if is_ignored(path, exclusions):
+				if is_ignored(path,exclusions):
 					return []
 				self.add_dir(path)
 				return [("modify", inner) for inner in lint_files([path], exclusions)]
@@ -151,7 +151,7 @@ class _PollWatcher:
 			return [("rules", None)]
 		current = {path: stamp(path) for path in self.rules.files()}
 		events = []
-		for path, value in current.items():
+		for path,value in current.items():
 			if value != self.stamps.get(path):
 				events.append(("modify", path))
 		for path in self.stamps:
@@ -184,7 +184,7 @@ def _watch_cursor():
 			_stdin_fd = sys.stdin.fileno()
 			_old_attrs = termios.tcgetattr(_stdin_fd)
 			_new_attrs = termios.tcgetattr(_stdin_fd)
-			_new_attrs[3] &= ~(termios.ECHO | getattr(termios, "ECHOCTL", 0))
+			_new_attrs[3] &= ~(termios.ECHO | getattr(termios,"ECHOCTL",0))
 			termios.tcsetattr(_stdin_fd, termios.TCSANOW, _new_attrs)
 		except (termios.error, OSError, AttributeError):
 			_stdin_fd = None
@@ -212,7 +212,7 @@ def _finding_text(path, line, message, rule=None):
 	return text
 def _finding_key(finding):
 	"""The report's order, with a file-level finding sorting before line 1."""
-	path, line, rule, message = finding
+	path,line,rule,message = finding
 	return (str(path), -1 if line is None else line, message)
 def _write_output(path, content):
 	"""Atomically write `content` to `path`: temp file in the same directory, then rename."""
@@ -220,13 +220,13 @@ def _write_output(path, content):
 	parent = path.parent
 	if str(parent) and not parent.exists():
 		parent.mkdir(parents=True, exist_ok=True)
-	fd, tmp = tempfile.mkstemp(prefix=".xlint-", dir=str(parent) if str(parent) else ".")
+	fd,tmp = tempfile.mkstemp(prefix=".xlint-", dir=str(parent) if str(parent) else ".")
 	try:
-		with os.fdopen(fd, "w", encoding="utf-8") as handle:
+		with os.fdopen(fd,"w", encoding="utf-8") as handle:
 			handle.write(content)
 			handle.flush()
 			os.fsync(handle.fileno())
-		os.replace(tmp, path)
+		os.replace(tmp,path)
 	except BaseException:
 		try:
 			os.unlink(tmp)
@@ -240,13 +240,13 @@ def draw(snapshot, skipped=(), notices=(), repo=(), error=None, output=None):
 		print(notice)
 	if error is not None:
 		print(f"repo rules: {error}", flush=True)
-	for entry, reason in skipped:
+	for entry,reason in skipped:
 		print(f"{entry}: excluded by {reason} — nothing checked", flush=True)
-	found = [(path, line, rule, msg) for path in snapshot for line, rule, msg in snapshot[path]]
+	found = [(path, line, rule, msg) for path in snapshot for line,rule,msg in snapshot[path]]
 	found.extend(repo)
 	ordered = sorted(found, key=_finding_key)
-	for path, line, rule, msg in ordered:
-		print(_finding_text(path, line, msg, rule), flush=True)
+	for path,line,rule,msg in ordered:
+		print(_finding_text(path,line,msg,rule), flush=True)
 	if found:
 		print(f"{len(found)} problem(s)", flush=True)
 	elif error is not None:
@@ -256,7 +256,7 @@ def draw(snapshot, skipped=(), notices=(), repo=(), error=None, output=None):
 	else:
 		print("clean", flush=True)
 	if output is not None:
-		_write_output(output, "".join(_finding_text(path, line, msg, rule) + "\n" for path, line, rule, msg in ordered))
+		_write_output(output, "".join(_finding_text(path,line,msg,rule) + "\n" for path,line,rule,msg in ordered))
 def _repo_report(rules, files, changed = None):
 	"""The repo findings, or the load/run error that replaced them."""
 	try:
@@ -276,37 +276,37 @@ def watch(rules, args):
 	"""
 	with _watch_cursor():
 		files = rules.files()
-		snapshot = {path: check_file(path, args) for path in files}
-		repo, error = _repo_report(rules, files)
+		snapshot = {path: check_file(path,args) for path in files}
+		repo,error = _repo_report(rules,files)
 		skipped = rules.skipped()
 		watcher = make_watcher(rules)
 		notices = watcher.notices()
-		draw(snapshot, skipped, notices, repo, error, output=getattr(args, 'output', None))
+		draw(snapshot,skipped,notices,repo,error, output=getattr(args,'output',None))
 		while True:
 			changed = {}
 			reloaded = False
-			for action, path in watcher.collect():
+			for action,path in watcher.collect():
 				if action == "rules":
 					reloaded = True
 					break
 				if action == "modify":
 					changed[path] = "modify"
 				else:
-					changed.setdefault(path, action)
+					changed.setdefault(path,action)
 			if reloaded:
-				_apply_disabled_to_args(args, rules)
+				_apply_disabled_to_args(args,rules)
 				files = rules.files()
-				snapshot = {path: check_file(path, args) for path in files}
-				repo, error = _repo_report(rules, files)
+				snapshot = {path: check_file(path,args) for path in files}
+				repo,error = _repo_report(rules,files)
 				skipped = rules.skipped()
 				notices = watcher.notices()
-				draw(snapshot, skipped, notices, repo, error, output=getattr(args, 'output', None))
+				draw(snapshot,skipped,notices,repo,error, output=getattr(args,'output',None))
 				continue
 			dirty = False
-			for path, action in changed.items():
+			for path,action in changed.items():
 				if action == "delete_file":
 					dirty |= path in snapshot
-					snapshot.pop(path, None)
+					snapshot.pop(path,None)
 				elif action == "delete_dir":
 					for watched in list(snapshot):
 						if watched == path or path in watched.parents:
@@ -314,7 +314,7 @@ def watch(rules, args):
 							dirty = True
 				else:
 					dirty = True
-					snapshot[path] = check_file(path, args)
+					snapshot[path] = check_file(path,args)
 			# A directory that could not be watched is a change to the report too:
 			# the notice appears without any file event to carry it there.
 			current_notices = watcher.notices()
@@ -326,7 +326,7 @@ def watch(rules, args):
 				changed_paths = set(changed)
 				delete_dir = False
 				if rules.repo is not None:
-					for path, action in changed.items():
+					for path,action in changed.items():
 						if action == "delete_dir":
 							delete_dir = True
 							repo_changed = True
@@ -342,13 +342,13 @@ def watch(rules, args):
 							break
 				if repo_changed:
 					if delete_dir:
-						repo, error = _repo_report(rules, list(snapshot))
+						repo,error = _repo_report(rules, list(snapshot))
 					else:
-						repo, error = _repo_report(rules, list(snapshot), changed = changed_paths)
+						repo,error = _repo_report(rules, list(snapshot), changed = changed_paths)
 				else:
 					# Repo rules did not need to re-run; drop findings for files that
 					# are no longer in scope so a deletion still clears the report.
 					repo = [item for item in repo if item[0] in snapshot]
-				draw(snapshot, skipped, notices, repo, error, output=getattr(args, 'output', None))
+				draw(snapshot,skipped,notices,repo,error, output=getattr(args,'output',None))
 
 __all__ = ['_InotifyWatcher', '_PollWatcher', 'make_watcher', '_watch_cursor', '_finding_text', '_finding_key', '_write_output', 'draw', '_repo_report', 'watch']

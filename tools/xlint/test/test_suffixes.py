@@ -22,17 +22,17 @@ def _suffixes():
 	return result.returncode, result.stdout
 
 def test_suffixes_lists_every_language_xlint_checks():
-	code, out = _suffixes()
-	xtest.equal(code, 0)
+	code,out = _suffixes()
+	xtest.equal(code,0)
 	suffixes = out.split()
 	for suffix in (".py", ".md", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".html", ".c", ".h", ".sh"):
 		xtest.true(suffix in suffixes, "%s is listed" % suffix)
 
 def test_suffixes_needs_no_path():
 	"""The hook asks before it has staged files to name, from any directory."""
-	code, out = _suffixes()
-	xtest.equal(code, 0)
-	xtest.contains(".py", out)
+	code,out = _suffixes()
+	xtest.equal(code,0)
+	xtest.contains(".py",out)
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

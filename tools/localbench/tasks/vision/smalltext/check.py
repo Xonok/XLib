@@ -5,7 +5,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass

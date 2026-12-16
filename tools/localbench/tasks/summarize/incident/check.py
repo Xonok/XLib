@@ -15,7 +15,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
@@ -28,7 +28,7 @@ def main():
 	words = content.split()
 	wc = len(words)
 	lower = content.lower()
-	missing = [label for label, alternatives in FACTS if not any(a in lower for a in alternatives)]
+	missing = [label for label,alternatives in FACTS if not any(a in lower for a in alternatives)]
 	ok = (wc <= 60 and len(missing) == 0)
 	contract_clean = (not fenced and wc <= 60)
 	reason = "ok" if ok else "mismatch"

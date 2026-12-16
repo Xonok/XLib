@@ -21,7 +21,7 @@ XHTTP_DIR = os.path.dirname(HERE)
 DEV_DIR = os.path.dirname(XHTTP_DIR)
 REPO_ROOT = os.path.dirname(DEV_DIR)
 if REPO_ROOT not in sys.path:
-	sys.path.insert(0, REPO_ROOT)
+	sys.path.insert(0,REPO_ROOT)
 
 import harness
 from xhttp._ import err,websocket
@@ -43,7 +43,7 @@ def compute_accept_key(key: str) -> str:
 
 def mask_payload(payload: bytes, mask: bytes) -> bytes:
 	"""Apply WebSocket masking per RFC 6455 Section 5.3."""
-	return bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+	return bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 
 def build_text_frame(payload: str, mask: bytes = None, fin: bool = True) -> bytes:
 	"""Build a proper WebSocket text frame (opcode 0x1)."""
@@ -62,13 +62,13 @@ def build_text_frame(payload: str, mask: bytes = None, fin: bool = True) -> byte
 	frame = bytearray([b1, b2])
 	
 	if length >= 65536:
-		frame.extend(struct.pack('>Q', length))
+		frame.extend(struct.pack('>Q',length))
 	elif length >= 126:
-		frame.extend(struct.pack('>H', length))
+		frame.extend(struct.pack('>H',length))
 	
 	if mask is not None:
 		frame.extend(mask)
-		frame.extend(mask_payload(payload_bytes, mask))
+		frame.extend(mask_payload(payload_bytes,mask))
 	else:
 		frame.extend(payload_bytes)
 	
@@ -96,10 +96,10 @@ def build_ping_frame(payload: bytes, mask: bytes = None) -> bytes:
 		b2 = length if length < 126 else 126
 	frame = bytearray([b1, b2])
 	if length >= 126:
-		frame.extend(struct.pack('>H', length))
+		frame.extend(struct.pack('>H',length))
 	if mask is not None:
 		frame.extend(mask)
-		frame.extend(mask_payload(payload, mask))
+		frame.extend(mask_payload(payload,mask))
 	else:
 		frame.extend(payload)
 	return bytes(frame)
@@ -114,10 +114,10 @@ def build_pong_frame(payload: bytes, mask: bytes = None) -> bytes:
 		b2 = length if length < 126 else 126
 	frame = bytearray([b1, b2])
 	if length >= 126:
-		frame.extend(struct.pack('>H', length))
+		frame.extend(struct.pack('>H',length))
 	if mask is not None:
 		frame.extend(mask)
-		frame.extend(mask_payload(payload, mask))
+		frame.extend(mask_payload(payload,mask))
 	else:
 		frame.extend(payload)
 	return bytes(frame)
@@ -132,7 +132,7 @@ class TestHandshakeCorrectness(unittest.TestCase):
 	def test_accept_key_computation_matches_rfc(self):
 		"""Sec-WebSocket-Accept must be SHA1(key + magic) base64 encoded."""
 		result = compute_accept_key(TEST_KEY)
-		self.assertEqual(result, EXPECTED_ACCEPT)
+		self.assertEqual(result,EXPECTED_ACCEPT)
 
 	def test_handshake_response_is_101_switching_protocols(self):
 		"""Handshake response must be HTTP 101 with correct headers."""
@@ -276,13 +276,13 @@ class TestSendReceiveBehavior(unittest.TestCase):
 		"""send(None) must raise WSMessageNone."""
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {}, "send_ws": None}
 		with self.assertRaises(err.WSMessageNone):
-			websocket.send(ctx, None)
+			websocket.send(ctx,None)
 
 	def test_send_rejects_non_string(self):
 		"""send() must only accept strings (text frames)."""
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {}, "send_ws": None}
 		with self.assertRaises(err.WSMessageMustBeString):
-			websocket.send(ctx, 42)
+			websocket.send(ctx,42)
 
 class TestSenderThreadLifecycle(unittest.TestCase):
 	"""Tests for sender thread lifecycle management."""

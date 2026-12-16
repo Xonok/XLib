@@ -21,7 +21,7 @@ def _fence_exempt(lines):
 	in_fence = False
 	fence_char = None
 	fence_len = 0
-	for i, line in enumerate(lines, start=1):
+	for i,line in enumerate(lines, start=1):
 		body = line.lstrip()
 		if not body:
 			if in_fence:
@@ -59,11 +59,11 @@ def _markdown_exempt_spans(lines):
 	exempt_set = _frontmatter_exempt(lines)
 	exempt_set.update(_fence_exempt(lines))
 	# Inline code spans: backtick-delimited on a single line
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		if index in exempt_set:
 			continue
-		for match in re.finditer(r"`[^`]*`", line):
-			start, end = match.span()
+		for match in re.finditer(r"`[^`]*`",line):
+			start,end = match.span()
 			exempt.setdefault(index, []).append((start, end))
 	# Convert the set of fully-exempt lines to spans
 	for ln in exempt_set:
@@ -77,7 +77,7 @@ def _blockquote_exempt(lines):
 	not a location reference.
 	"""
 	exempt = set()
-	for i, line in enumerate(lines, start=1):
+	for i,line in enumerate(lines, start=1):
 		stripped = line.lstrip()
 		if stripped.startswith("> "):
 			exempt.add(i)

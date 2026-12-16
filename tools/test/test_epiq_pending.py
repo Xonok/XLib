@@ -5,20 +5,20 @@ import json,os,shutil,subprocess,sys,tempfile,time
 # never runs.
 sys.path.insert(0, os.path.join(
 	os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-	"dev", "xtest"))
+	"dev","xtest"))
 import xtest
 # The tool under test, relative to this file rather than to the working
 # directory: a test that passes from one directory and fails from another is
 # worse than one that never runs.
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-	os.path.abspath(__file__)))), "tools", "epiq-pending.py")
+	os.path.abspath(__file__)))), "tools","epiq-pending.py")
 
 def _event(event_id: str, parent: str, **fields) -> str:
 	return json.dumps({"v": 1, "id": [event_id, parent], **fields})
 
 def _events_dir(root: str, project: str) -> str:
 	"""Create the state-worktree layout epiq-pending reads, and return its events dir."""
-	events = os.path.join(root, "worktrees", project, ".epiq", "events")
+	events = os.path.join(root,"worktrees",project,".epiq","events")
 	os.makedirs(events)
 	return events
 
@@ -28,21 +28,21 @@ def _age_file(path: str, seconds: int = 7200) -> None:
 	os.utime(path, (stamp, stamp))
 
 def _write(path: str, lines: list) -> None:
-	with open(path, "w") as f:
+	with open(path,"w") as f:
 		f.write("\n".join(lines) + "\n")
 
 def _registry(root: str, project: str, repo_root: str) -> None:
 	"""Write the registry the tool reads to name a project by its root."""
-	with open(os.path.join(root, "recent-projects.json"), "w") as f:
+	with open(os.path.join(root,"recent-projects.json"), "w") as f:
 		json.dump({"projects": [{"projectId": project, "root": repo_root}]}, f)
 
 def _clean_project(root: str) -> str:
 	"""A project whose committed log is self-consistent and has no pending file."""
-	events = _events_dir(root, "01CLEAN")
-	_write(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), [
-		_event("e1", "e0", **{"add.issue": {"id": "ISSUE1", "name": "first", "parent": "L"}}),
-		_event("e2", "e1", **{"move.node": {"id": "ISSUE1", "parent": "L"}}),
-		_event("e3", "e2", **{"add.issue.comment": {"id": "COMMENT1", "issue": "ISSUE1", "md": "hi"}}),
+	events = _events_dir(root,"01CLEAN")
+	_write(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), [
+		_event("e1","e0", **{"add.issue": {"id": "ISSUE1", "name": "first", "parent": "L"}}),
+		_event("e2","e1", **{"move.node": {"id": "ISSUE1", "parent": "L"}}),
+		_event("e3","e2", **{"add.issue.comment": {"id": "COMMENT1", "issue": "ISSUE1", "md": "hi"}}),
 	])
 	return events
 
@@ -56,9 +56,9 @@ def test_reports_clean_when_nothing_stranded():
 	root = tempfile.mkdtemp()
 	try:
 		_clean_project(root)
-		code, out = _run(root)
-		xtest.equal(code, 0)
-		xtest.contains("clean", out)
+		code,out = _run(root)
+		xtest.equal(code,0)
+		xtest.contains("clean",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -66,12 +66,12 @@ def test_reports_orphan_when_creation_never_committed():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		with open(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
-			f.write(_event("e4", "e3", **{"move.node": {"id": "ISSUE2", "parent": "L"}}) + "\n")
-		code, out = _run(root)
-		xtest.equal(code, 1)
-		xtest.contains("ISSUE2", out)
-		xtest.contains("ORPHAN", out)
+		with open(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
+			f.write(_event("e4","e3", **{"move.node": {"id": "ISSUE2", "parent": "L"}}) + "\n")
+		code,out = _run(root)
+		xtest.equal(code,1)
+		xtest.contains("ISSUE2",out)
+		xtest.contains("ORPHAN",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -80,16 +80,16 @@ def test_reports_orphan_when_creation_only_pending():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		with open(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
-			f.write(_event("e4", "e3", **{"move.node": {"id": "ISSUE3", "parent": "L"}}) + "\n")
-		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
-		_write(path, [_event("p1", "p0", **{"add.issue": {"id": "ISSUE3", "name": "lost", "parent": "L"}})])
+		with open(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
+			f.write(_event("e4","e3", **{"move.node": {"id": "ISSUE3", "parent": "L"}}) + "\n")
+		path = os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("p1","p0", **{"add.issue": {"id": "ISSUE3", "name": "lost", "parent": "L"}})])
 		_age_file(path)
-		code, out = _run(root)
-		xtest.equal(code, 1)
-		xtest.contains("ISSUE3", out)
-		xtest.contains("1/1 events", out)
-		xtest.contains("STRANDED", out)
+		code,out = _run(root)
+		xtest.equal(code,1)
+		xtest.contains("ISSUE3",out)
+		xtest.contains("1/1 events",out)
+		xtest.contains("STRANDED",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -98,11 +98,11 @@ def test_drained_pending_file_is_not_stranded():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
-		_write(path, [_event("e1", "e0", **{"add.issue": {"id": "ISSUE1", "name": "first", "parent": "L"}})])
+		path = os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("e1","e0", **{"add.issue": {"id": "ISSUE1", "name": "first", "parent": "L"}})])
 		_age_file(path)
-		code, out = _run(root)
-		xtest.equal(code, 0)
+		code,out = _run(root)
+		xtest.equal(code,0)
 		xtest.not_equal("STRANDED" in out, True)
 	finally:
 		shutil.rmtree(root)
@@ -112,10 +112,10 @@ def test_comment_id_is_not_mistaken_for_an_issue():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		with open(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
-			f.write(_event("e4", "e3", **{"add.issue.comment": {"id": "COMMENT2", "issue": "ISSUE1", "md": "x"}}) + "\n")
-		code, out = _run(root)
-		xtest.equal(code, 0)
+		with open(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
+			f.write(_event("e4","e3", **{"add.issue.comment": {"id": "COMMENT2", "issue": "ISSUE1", "md": "x"}}) + "\n")
+		code,out = _run(root)
+		xtest.equal(code,0)
 		xtest.not_equal("COMMENT2" in out, True)
 	finally:
 		shutil.rmtree(root)
@@ -125,13 +125,13 @@ def test_board_and_swimlane_ids_are_not_orphans():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		with open(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
-			f.write(_event("e4", "e3", **{"add.board": {"id": "BOARD1", "name": "b", "parent": "P"}}) + "\n")
-			f.write(_event("e5", "e4", **{"move.node": {"id": "BOARD1", "parent": "P"}}) + "\n")
-			f.write(_event("e6", "e5", **{"add.swimlane": {"id": "LANE1", "name": "l", "parent": "BOARD1"}}) + "\n")
-			f.write(_event("e7", "e6", **{"move.node": {"id": "LANE1", "parent": "BOARD1"}}) + "\n")
-		code, out = _run(root)
-		xtest.equal(code, 0)
+		with open(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
+			f.write(_event("e4","e3", **{"add.board": {"id": "BOARD1", "name": "b", "parent": "P"}}) + "\n")
+			f.write(_event("e5","e4", **{"move.node": {"id": "BOARD1", "parent": "P"}}) + "\n")
+			f.write(_event("e6","e5", **{"add.swimlane": {"id": "LANE1", "name": "l", "parent": "BOARD1"}}) + "\n")
+			f.write(_event("e7","e6", **{"move.node": {"id": "LANE1", "parent": "BOARD1"}}) + "\n")
+		code,out = _run(root)
+		xtest.equal(code,0)
 		xtest.not_equal("ORPHAN" in out, True)
 	finally:
 		shutil.rmtree(root)
@@ -140,10 +140,10 @@ def test_unparseable_line_is_skipped_not_fatal():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		with open(os.path.join(events, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
+		with open(os.path.join(events,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl"), "a") as f:
 			f.write("{not json\n")
-		code, out = _run(root)
-		xtest.equal(code, 0)
+		code,out = _run(root)
+		xtest.equal(code,0)
 	finally:
 		shutil.rmtree(root)
 
@@ -152,12 +152,12 @@ def test_recent_pending_counts_as_in_flight_not_stranded():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		_write(os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl"), [
-			_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}}),
+		_write(os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl"), [
+			_event("p1","p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}}),
 		])
-		code, out = _run(root)
-		xtest.equal(code, 0)
-		xtest.contains("in flight", out)
+		code,out = _run(root)
+		xtest.equal(code,0)
+		xtest.contains("in flight",out)
 		xtest.not_equal("STRANDED" in out, True)
 	finally:
 		shutil.rmtree(root)
@@ -172,13 +172,13 @@ def test_the_in_flight_line_says_to_sync_again():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		_write(os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl"), [
-			_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}}),
+		_write(os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl"), [
+			_event("p1","p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}}),
 		])
-		code, out = _run(root)
-		xtest.equal(code, 0)
-		xtest.contains("not yet synced", out)
-		xtest.contains("run epiq_sync again", out)
+		code,out = _run(root)
+		xtest.equal(code,0)
+		xtest.contains("not yet synced",out)
+		xtest.contains("run epiq_sync again",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -190,8 +190,8 @@ def test_a_clean_project_says_nothing_about_syncing():
 	root = tempfile.mkdtemp()
 	try:
 		_clean_project(root)
-		code, out = _run(root)
-		xtest.equal(code, 0)
+		code,out = _run(root)
+		xtest.equal(code,0)
 		xtest.not_equal("run epiq_sync again" in out, True)
 	finally:
 		shutil.rmtree(root)
@@ -201,14 +201,14 @@ def test_old_pending_is_stranded_and_fails():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
-		_write(path, [_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}})])
+		path = os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("p1","p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}})])
 		old = time.time() - 7200
 		os.utime(path, (old, old))
-		code, out = _run(root)
-		xtest.equal(code, 1)
-		xtest.contains("STRANDED", out)
-		xtest.contains("ISSUE4", out)
+		code,out = _run(root)
+		xtest.equal(code,1)
+		xtest.contains("STRANDED",out)
+		xtest.contains("ISSUE4",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -216,13 +216,13 @@ def test_stale_seconds_is_configurable():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
-		_write(path, [_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "x", "parent": "L"}})])
+		path = os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("p1","p0", **{"add.issue": {"id": "ISSUE4", "name": "x", "parent": "L"}})])
 		old = time.time() - 60
 		os.utime(path, (old, old))
-		code, out = _run(root, "--stale-seconds", "5")
-		xtest.equal(code, 1)
-		xtest.contains("STRANDED", out)
+		code,out = _run(root,"--stale-seconds","5")
+		xtest.equal(code,1)
+		xtest.contains("STRANDED",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -230,17 +230,17 @@ def test_repo_filter_restricts_to_one_project():
 	root = tempfile.mkdtemp()
 	try:
 		_clean_project(root)
-		other = _events_dir(root, "01DIRTY")
-		dirty = os.path.join(other, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl")
-		_write(dirty, [_event("d1", "d0", **{"move.node": {"id": "ISSUE9", "parent": "L"}})])
+		other = _events_dir(root,"01DIRTY")
+		dirty = os.path.join(other,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl")
+		_write(dirty, [_event("d1","d0", **{"move.node": {"id": "ISSUE9", "parent": "L"}})])
 		old = time.time() - 7200
 		os.utime(dirty, (old, old))
-		code, out = _run(root, "--repo", "01CLEAN")
-		xtest.equal(code, 0)
+		code,out = _run(root,"--repo","01CLEAN")
+		xtest.equal(code,0)
 		xtest.not_equal("ISSUE9" in out, True)
-		code, out = _run(root, "--repo", "01DIRTY")
-		xtest.equal(code, 1)
-		xtest.contains("ISSUE9", out)
+		code,out = _run(root,"--repo","01DIRTY")
+		xtest.equal(code,1)
+		xtest.contains("ISSUE9",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -249,14 +249,14 @@ def test_project_root_is_named_next_to_the_id():
 	root = tempfile.mkdtemp()
 	try:
 		events = _clean_project(root)
-		path = os.path.join(events, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
-		_write(path, [_event("p1", "p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}})])
+		path = os.path.join(events,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~pending.jsonl")
+		_write(path, [_event("p1","p0", **{"add.issue": {"id": "ISSUE4", "name": "mine", "parent": "L"}})])
 		_age_file(path)
-		_registry(root, "01CLEAN", "/storage/fixture/clean")
-		code, out = _run(root)
-		xtest.equal(code, 1)
-		xtest.contains("epiq project 01CLEAN", out)
-		xtest.contains("root /storage/fixture/clean", out)
+		_registry(root,"01CLEAN","/storage/fixture/clean")
+		code,out = _run(root)
+		xtest.equal(code,1)
+		xtest.contains("epiq project 01CLEAN",out)
+		xtest.contains("root /storage/fixture/clean",out)
 	finally:
 		shutil.rmtree(root)
 
@@ -265,11 +265,11 @@ def test_malformed_registry_leaves_the_header_alone():
 	root = tempfile.mkdtemp()
 	try:
 		_clean_project(root)
-		with open(os.path.join(root, "recent-projects.json"), "w") as f:
+		with open(os.path.join(root,"recent-projects.json"), "w") as f:
 			f.write("{not json")
-		code, out = _run(root, "--verbose")
-		xtest.equal(code, 0)
-		xtest.contains("epiq project 01CLEAN: clean", out)
+		code,out = _run(root,"--verbose")
+		xtest.equal(code,0)
+		xtest.contains("epiq project 01CLEAN: clean",out)
 	finally:
 		shutil.rmtree(root)
 

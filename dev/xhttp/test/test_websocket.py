@@ -27,7 +27,7 @@ class WebSocketHandshakeTest(unittest.TestCase):
 		key = "dGhlIHNhbXBsZSBub25jZQ=="
 		expected = "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
 		s = harness.ScriptedSocket(b"")
-		result = websocket.handshake(s, key)
+		result = websocket.handshake(s,key)
 		self.assertTrue(result)
 		head = bytes(s.written).partition(b"\r\n\r\n")[0]
 		self.assertIn(b"sec-websocket-accept: " + expected.encode(), head)
@@ -38,19 +38,19 @@ class WebSocketHandshakeTest(unittest.TestCase):
 		and Content-Length: 0.
 		"""
 		s = harness.ScriptedSocket(b"")
-		websocket.handshake(s, "dGhlIHNhbXBsZSBub25jZQ==")
+		websocket.handshake(s,"dGhlIHNhbXBsZSBub25jZQ==")
 		head = bytes(s.written).partition(b"\r\n\r\n")[0]
-		self.assertIn(b"HTTP/1.1 101", head)
-		self.assertIn(b"upgrade: websocket", head)
-		self.assertIn(b"connection: upgrade", head)
-		self.assertIn(b"sec-websocket-accept:", head)
-		self.assertIn(b"content-length: 0", head)
+		self.assertIn(b"HTTP/1.1 101",head)
+		self.assertIn(b"upgrade: websocket",head)
+		self.assertIn(b"connection: upgrade",head)
+		self.assertIn(b"sec-websocket-accept:",head)
+		self.assertIn(b"content-length: 0",head)
 
 	def test_handshake_returns_false_on_write_failure(self):
 		"""If the peer vanishes during handshake, return False cleanly."""
 		s = harness.ExplodingSocket(b"", error=ConnectionResetError)
-		result = websocket.handshake(s, "dGhlIHNhbXBsZSBub25jZQ==")
-		self.assertIs(result, False)
+		result = websocket.handshake(s,"dGhlIHNhbXBsZSBub25jZQ==")
+		self.assertIs(result,False)
 
 class WebSocketFrameTest(unittest.TestCase):
 	"""Frame parsing and sending: the wire protocol."""
@@ -69,7 +69,7 @@ class WebSocketFrameTest(unittest.TestCase):
 		client = self._make_client_with_data(frame)
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {"leftover": bytearray()}, "send_ws": lambda m: None}
 		with self.assertRaises(err.HTTPBodyIncomplete):
-			websocket._recv(client, ctx)
+			websocket._recv(client,ctx)
 
 	def test_recv_text_frame_with_mask(self):
 		"""
@@ -78,13 +78,13 @@ class WebSocketFrameTest(unittest.TestCase):
 		"""
 		mask = b"\x12\x34\x56\x78"
 		payload = b"HELLO"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		frame = b"\x81\x85" + mask + masked
 		client = self._make_client_with_data(frame)
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {"leftover": bytearray()}, "send_ws": lambda m: None}
-		msg, op = websocket._recv(client, ctx)
-		self.assertEqual(msg, "HELLO")
-		self.assertEqual(op, 1)
+		msg,op = websocket._recv(client,ctx)
+		self.assertEqual(msg,"HELLO")
+		self.assertEqual(op,1)
 
 	def test_recv_extended_length_16bit(self):
 		"""Payload length 126-65535 uses 16-bit extended length.
@@ -94,13 +94,13 @@ class WebSocketFrameTest(unittest.TestCase):
 		"""
 		payload = b"x" * 300
 		mask = b"\x12\x34\x56\x78"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		frame = b"\x81\xfe" + b"\x01\x2c" + mask + masked
 		client = self._make_client_with_data(frame)
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {"leftover": bytearray()}, "send_ws": lambda m: None}
-		msg, op = websocket._recv(client, ctx)
+		msg,op = websocket._recv(client,ctx)
 		self.assertEqual(msg, "x" * 300)
-		self.assertEqual(op, 1)
+		self.assertEqual(op,1)
 
 	def test_recv_close_frame(self):
 		"""Close frame (opcode 0x8) is returned as op 8, with no message."""
@@ -121,13 +121,13 @@ class WebSocketFrameTest(unittest.TestCase):
 		"""
 		payload = b"ping-data"
 		mask = b"\x12\x34\x56\x78"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		frame = b"\x89\x89" + mask + masked
 		client = self._make_client_with_data(frame)
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {"leftover": bytearray()}, "send_ws": lambda m: None}
-		msg, op = websocket._recv(client, ctx)
-		self.assertEqual(op, 9)
+		msg,op = websocket._recv(client,ctx)
+		self.assertEqual(op,9)
 		self.assertFalse(send_queue.empty())
 		pong_frame = send_queue.get()
 		self.assertEqual(bytes(pong_frame), b"\x8a\x09ping-data")
@@ -139,7 +139,7 @@ class WebSocketFrameTest(unittest.TestCase):
 		"""
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
-		websocket.send(ctx, "HELLO")
+		websocket.send(ctx,"HELLO")
 		self.assertFalse(send_queue.empty())
 		got = send_queue.get()
 		self.assertEqual(bytes(got), b"\x81\x05HELLO")
@@ -149,7 +149,7 @@ class WebSocketFrameTest(unittest.TestCase):
 		payload = "x" * 300
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
-		websocket.send(ctx, payload)
+		websocket.send(ctx,payload)
 		self.assertFalse(send_queue.empty())
 		got = send_queue.get()
 		self.assertEqual(bytes(got[:4]), b"\x81\x7e\x01\x2c")
@@ -160,7 +160,7 @@ class WebSocketFrameTest(unittest.TestCase):
 		payload = "x" * 70000
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
-		websocket.send(ctx, payload)
+		websocket.send(ctx,payload)
 		self.assertFalse(send_queue.empty())
 		got = send_queue.get()
 		self.assertEqual(bytes(got[:2]), b"\x81\x7f")
@@ -176,11 +176,11 @@ class WebSocketContextTest(unittest.TestCase):
 		send_called = []
 		def send_ws(msg):
 			send_called.append(msg)
-		ctx = websocket.context(req, send_ws)
-		self.assertIn("data", ctx)
-		self.assertIn("_send", ctx)
-		self.assertIn("req", ctx)
-		self.assertIn("send_ws", ctx)
+		ctx = websocket.context(req,send_ws)
+		self.assertIn("data",ctx)
+		self.assertIn("_send",ctx)
+		self.assertIn("req",ctx)
+		self.assertIn("send_ws",ctx)
 		self.assertIs(ctx["req"], req)
 		self.assertIsInstance(ctx["_send"], queue.Queue)
 
@@ -193,15 +193,15 @@ class WebSocketSenderTest(unittest.TestCase):
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
 		# Use websocket.send to properly format frames
-		websocket.send(ctx, "first")
-		websocket.send(ctx, "second")
+		websocket.send(ctx,"first")
+		websocket.send(ctx,"second")
 		send_queue.put(None) # sentinel to stop sender
 
-		websocket.sender(client, ctx)
+		websocket.sender(client,ctx)
 
 		written = bytes(client.written)
-		self.assertIn(b"first", written)
-		self.assertIn(b"second", written)
+		self.assertIn(b"first",written)
+		self.assertIn(b"second",written)
 
 	def test_sender_exits_on_none_sentinel(self):
 		"""None in the queue shuts down the sender cleanly."""
@@ -210,7 +210,7 @@ class WebSocketSenderTest(unittest.TestCase):
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
 		send_queue.put(None)
 
-		websocket.sender(client, ctx)
+		websocket.sender(client,ctx)
 
 	def test_sender_handles_dead_peer(self):
 		"""If the peer vanishes, sender should not crash the process.
@@ -221,7 +221,7 @@ class WebSocketSenderTest(unittest.TestCase):
 		client = harness.ExplodingSocket(b"", error=BrokenPipeError)
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
-		websocket.send(ctx, "hello")
+		websocket.send(ctx,"hello")
 		send_queue.put(None)
 
 		# Suppress stdout/stderr to avoid the sender's traceback printing
@@ -230,7 +230,7 @@ class WebSocketSenderTest(unittest.TestCase):
 		sys.stdout = io.StringIO()
 		sys.stderr = io.StringIO()
 		try:
-			websocket.sender(client, ctx)
+			websocket.sender(client,ctx)
 		finally:
 			sys.stdout = old_stdout
 			sys.stderr = old_stderr
@@ -248,7 +248,7 @@ class WebSocketReceiverTest(unittest.TestCase):
 		"""
 		mask = b"\x12\x34\x56\x78"
 		payload = b"HELLO"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		# Properly masked close frame to terminate the receiver
 		close_frame = b"\x88\x80" + mask
 		frame = b"\x81\x85" + mask + masked + close_frame
@@ -260,7 +260,7 @@ class WebSocketReceiverTest(unittest.TestCase):
 			pass
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {"leftover": bytearray()}, "send_ws": None}
 
-		websocket.receiver(client, ctx, on_message, on_close)
+		websocket.receiver(client,ctx,on_message,on_close)
 
 		self.assertEqual(messages, ["HELLO"])
 
@@ -285,7 +285,7 @@ class WebSocketReceiverTest(unittest.TestCase):
 		ctx = {"data": {}, "_send": send_queue, "req": {"leftover": bytearray()}, "send_ws": None}
 
 		# Returns rather than hanging, because the sentinel is queued.
-		websocket.receiver(client, ctx, on_message, on_close)
+		websocket.receiver(client,ctx,on_message,on_close)
 
 		self.assertEqual(closed,[True])
 		self.assertFalse(send_queue.empty())
@@ -313,7 +313,7 @@ class WebSocketReceiverTest(unittest.TestCase):
 		sys.stdout = io.StringIO()
 		sys.stderr = io.StringIO()
 		try:
-			websocket.receiver(client, ctx, on_message, on_close)
+			websocket.receiver(client,ctx,on_message,on_close)
 		finally:
 			sys.stdout = old_stdout
 			sys.stderr = old_stderr
@@ -336,7 +336,7 @@ class WebSocketReceiverTest(unittest.TestCase):
 			pass
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {"leftover": bytearray()}, "send_ws": None}
 
-		websocket.receiver(client, ctx, on_message, on_close)
+		websocket.receiver(client,ctx,on_message,on_close)
 
 		self.assertEqual(messages, [])
 
@@ -398,7 +398,7 @@ class WebSocketIntegrationTest(unittest.TestCase):
 		"""
 		mask = b"\x12\x34\x56\x78"
 		payload = b"HELLO"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		first_frame = b"\x81\x85" + mask + masked
 		close_frame = b"\x88\x80" + mask
 		raw = self._websocket_upgrade_request() + first_frame + close_frame
@@ -482,7 +482,7 @@ harness.ScriptedSocket(b"POST / HTTP/1.1\r\nHost: x\r\n\r\n"),
 		# Properly masked frame per RFC 6455 (client->server MUST mask)
 		mask = b"\x12\x34\x56\x78"
 		payload = b"HELLO"
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		first_frame = b"\x81\x85" + mask + masked
 		# Add a close frame after the first frame so receiver exits
 		close_frame = b"\x88\x80" + mask
@@ -515,7 +515,7 @@ class WebSocketSendTest(unittest.TestCase):
 		"""send() puts a complete frame in the queue for the sender thread."""
 		send_queue = queue.Queue()
 		ctx = {"data": {}, "_send": send_queue, "req": {}, "send_ws": None}
-		websocket.send(ctx, "hello")
+		websocket.send(ctx,"hello")
 		self.assertFalse(send_queue.empty())
 		got = send_queue.get()
 		self.assertEqual(bytes(got), b"\x81\x05hello")
@@ -524,7 +524,7 @@ class WebSocketSendTest(unittest.TestCase):
 		"""send(None) raises WSMessageNone."""
 		ctx = {"data": {}, "_send": queue.Queue(), "req": {}, "send_ws": None}
 		with self.assertRaises(err.WSMessageNone):
-			websocket.send(ctx, None)
+			websocket.send(ctx,None)
 
 	def test_send_ws_integration(self):
 		"""
@@ -584,7 +584,7 @@ class WebSocketEdgeTest(unittest.TestCase):
 		sys.stdout = io.StringIO()
 		sys.stderr = io.StringIO()
 		try:
-			websocket.receiver(client, ctx, on_message, on_close)
+			websocket.receiver(client,ctx,on_message,on_close)
 		finally:
 			sys.stdout = old_stdout
 			sys.stderr = old_stderr

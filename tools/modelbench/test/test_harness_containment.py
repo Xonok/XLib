@@ -53,7 +53,7 @@ def test_write_inside_sandbox_is_unaffected():
 			transport.harness_stream = saved
 
 		# Normal completion, no containment failure
-		xtest.not_contains("outside_sandbox", raw,
+		xtest.not_contains("outside_sandbox",raw,
 			"a write inside the sandbox does not trigger containment failure")
 		xtest.equal(len(raw["turns"]),2,"the write and finish turns are present")
 
@@ -142,7 +142,7 @@ def test_read_outside_sandbox_does_not_trigger():
 		finally:
 			transport.harness_stream = saved
 
-		xtest.not_contains("outside_sandbox", raw,
+		xtest.not_contains("outside_sandbox",raw,
 			"a read outside the sandbox does not trigger containment failure")
 
 def test_run_outside_sandbox_does_not_trigger():
@@ -168,7 +168,7 @@ def test_run_outside_sandbox_does_not_trigger():
 		finally:
 			transport.harness_stream = saved
 
-		xtest.not_contains("outside_sandbox", raw,
+		xtest.not_contains("outside_sandbox",raw,
 			"a run tool does not trigger containment failure")
 
 def test_multiple_write_tools_all_checked():
@@ -322,7 +322,7 @@ def test_relative_path_inside_sandbox_is_unaffected():
 		finally:
 			transport.harness_stream = saved
 
-		xtest.not_contains("outside_sandbox", raw,
+		xtest.not_contains("outside_sandbox",raw,
 			"relative path inside sandbox does not trigger containment failure")
 
 def test_relative_dotdot_escape_is_caught():

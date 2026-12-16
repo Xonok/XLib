@@ -214,7 +214,7 @@ def _response__send_response(client,code,**headers):
 	sendbuffer.extend(("%s %d %s\r\n" % (protocol,code,msg)).encode("iso-8859-1","strict"))
 	for k,v in headers.items():
 		k = _helper__header_format(k)
-		sendbuffer.extend(("%s: %s\r\n" % (k,v)).encode('iso-8859-1', 'strict'))
+		sendbuffer.extend(("%s: %s\r\n" % (k,v)).encode('iso-8859-1','strict'))
 	sendbuffer.extend(b"\r\n")
 	try:
 		client.sendall(sendbuffer)
@@ -315,16 +315,16 @@ def __websocket__recv(client,ctx):
 	size = b2 & 0x7F #last 7 bits(we're ignoring the one that says whether there is a mask)
 	if size == 126:
 		size_bytes = _request__read_exact(client,2,leftover)
-		size = _websocket__struct.unpack('>H', size_bytes)[0]
+		size = _websocket__struct.unpack('>H',size_bytes)[0]
 	elif size == 127:
 		size_bytes = _request__read_exact(client,8,leftover)
-		size = _websocket__struct.unpack('>Q', size_bytes)[0]
+		size = _websocket__struct.unpack('>Q',size_bytes)[0]
 	
 	mask = _request__read_exact(client,4,leftover)
 	data = _request__read_exact(client,size,leftover)
 	msg = ""
 	if op == 1 or op == 9:
-		unmasked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+		unmasked = bytes(b ^ mask[i % 4] for i,b in enumerate(data))
 	if op == 1:
 		msg = unmasked.decode("utf-8")
 	if op == 9:
@@ -349,9 +349,9 @@ def _websocket__send(ctx,msg):
 	if msg_length <= 125:
 		header = bytearray([0x81, msg_length])
 	elif msg_length <= 65535:
-		header = bytearray([0x81, 126]) + _websocket__struct.pack('>H', msg_length)
+		header = bytearray([0x81, 126]) + _websocket__struct.pack('>H',msg_length)
 	else:
-		header = bytearray([0x81, 127]) + _websocket__struct.pack('>Q', msg_length)
+		header = bytearray([0x81, 127]) + _websocket__struct.pack('>Q',msg_length)
 	response_data = bytearray(header)
 	response_data.extend(response_bytes)
 	ctx["_send"].put(response_data)

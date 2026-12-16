@@ -69,13 +69,13 @@ def read_vocabulary(path: str) -> dict:
 	"""
 	with open(path, encoding="utf-8") as fh:
 		data = json.load(fh)
-	if not isinstance(data, dict):
+	if not isinstance(data,dict):
 		raise ValueError(f"{path}: the vocabulary must be a JSON object with the three "
 			"word lists, not a list")
 	out = {}
 	for key in ("general","deep","glossary"):
 		words = data.get(key) or []
-		if not isinstance(words, list):
+		if not isinstance(words,list):
 			raise ValueError(f"{path}: {key!r} must be a list of words")
 		out[key] = [str(w).lower() for w in words]
 	return out
@@ -111,12 +111,12 @@ def find_split(text: str, general_words: list[str], deep_words: list[str]) -> tu
 	"""
 	marks = labels(text)
 	general_at = None
-	for off, label in marks:
+	for off,label in marks:
 		if any(w in label.lower() for w in general_words):
 			general_at = off
 			break
 	deep_at = None
-	for off, label in marks:
+	for off,label in marks:
 		if general_at is not None and off <= general_at:
 			continue
 		if any(w in label.lower() for w in deep_words):
@@ -130,16 +130,16 @@ def repo_files(roots: list[str]) -> set[str]:
 	for root in roots:
 		if not os.path.isdir(root):
 			continue
-		for base, dirs, files in os.walk(root):
+		for base,dirs,files in os.walk(root):
 			dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "__pycache__")]
 			for name in files:
-				out.add(os.path.relpath(os.path.join(base, name), root))
+				out.add(os.path.relpath(os.path.join(base,name), root))
 	return out
 
 def by_basename(paths: set[str]) -> set[str]:
 	out = set()
 	for p in paths:
-		out.add(p.rsplit("/", 1)[-1])
+		out.add(p.rsplit("/",1)[-1])
 	return out
 
 def check_paths(text: str, roots: list[str], known: set[str], runtime: set[str]) -> tuple[set[str],set[str]]:
@@ -155,10 +155,10 @@ def check_paths(text: str, roots: list[str], known: set[str], runtime: set[str])
 	names = by_basename(all_files) | by_basename(known)
 	cited = set()
 	for m in PATH_RE.findall(text):
-		cited.add(m if isinstance(m, str) else m[0])
+		cited.add(m if isinstance(m,str) else m[0])
 	for m in BARE_RE.findall(text):
 		cited.add(m)
-	resolved, missing = set(), set()
+	resolved,missing = set(), set()
 	for c in cited:
 		c = c.strip(".,;:()[]'\"")
 		if not c:
@@ -166,10 +166,10 @@ def check_paths(text: str, roots: list[str], known: set[str], runtime: set[str])
 		if c in all_files or c in known or c in runtime:
 			resolved.add(c)
 			continue
-		if any(os.path.join(root, c) for root in roots if os.path.isdir(root)):
+		if any(os.path.join(root,c) for root in roots if os.path.isdir(root)):
 			resolved.add(c)
 			continue
-		base = c.rsplit("/", 1)[-1]
+		base = c.rsplit("/",1)[-1]
 		if base in names:
 			resolved.add(c)
 			continue
@@ -193,11 +193,11 @@ def measure(path: str, roots: list[str], known: set[str], runtime: set[str], wor
 	"""
 	text = read_text(path)
 	words = len(text.split())
-	general_at, deep_at = find_split(text, words_cfg["general"], words_cfg["deep"])
+	general_at,deep_at = find_split(text, words_cfg["general"], words_cfg["deep"])
 	deep = text[deep_at:] if deep_at is not None else ""
 	general = text[:deep_at] if deep_at is not None else text
-	resolved, missing = check_paths(text, roots, known, runtime)
-	names = [lbl.lower() for _, lbl in labels(text)]
+	resolved,missing = check_paths(text,roots,known,runtime)
+	names = [lbl.lower() for _,lbl in labels(text)]
 	glossary = [lbl for lbl in names if any(w in lbl for w in words_cfg["glossary"])]
 	return {
 		"file": os.path.basename(path),
@@ -252,7 +252,7 @@ def main() -> None:
 		words_cfg[key].extend(w.lower() for w in getattr(args,flag))
 	rows = []
 	for name in names:
-		rows.append(measure(os.path.join(args.answers, name), args.repo, known, runtime, words_cfg))
+		rows.append(measure(os.path.join(args.answers, name), args.repo, known,runtime,words_cfg))
 	rows.sort(key=lambda r: r["words"], reverse=True)
 	words = sorted(r["words"] for r in rows)
 	summary = {
@@ -263,7 +263,7 @@ def main() -> None:
 	}
 	os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
 	with open(args.out, "w") as fh:
-		json.dump(summary, fh, indent=1)
+		json.dump(summary,fh, indent=1)
 	print(f"{'document':44s} {'words':>6s} {'deepW':>6s} {'deep%':>6s} {'marks':>6s} "
 		"{'cited':>6s} {'miss':>5s} {'gloss':>6s} {'terms+':>7s}")
 	for r in rows:

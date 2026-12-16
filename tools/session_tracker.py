@@ -16,10 +16,10 @@ def save_state(s):
 	SESSION_FILE.write_text(json.dumps(s, indent=2) + "\n")
 
 def is_first_turn():
-	return load_state().get("turn", 0) == 0
+	return load_state().get("turn",0) == 0
 
 def mark_turn():
-	s = load_state(); s["turn"] = s.get("turn", 0) + 1; save_state(s)
+	s = load_state(); s["turn"] = s.get("turn",0) + 1; save_state(s)
 
 def mark_compact():
 	s = load_state(); s["compact_after"] = True; save_state(s)

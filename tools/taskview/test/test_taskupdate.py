@@ -236,15 +236,15 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 
 	def assert_row_has_10_fields(self, row_dict):
 		"""Assert the row has all 10 columns (no short rows)."""
-		self.assertIn("id", row_dict)
-		self.assertIn("status", row_dict)
-		self.assertIn("title", row_dict)
-		self.assertIn("due_ts", row_dict)
-		self.assertIn("chg_ts", row_dict)
-		self.assertIn("category", row_dict)
-		self.assertIn("tags", row_dict)
-		self.assertIn("importance", row_dict)
-		self.assertIn("description", row_dict)
+		self.assertIn("id",row_dict)
+		self.assertIn("status",row_dict)
+		self.assertIn("title",row_dict)
+		self.assertIn("due_ts",row_dict)
+		self.assertIn("chg_ts",row_dict)
+		self.assertIn("category",row_dict)
+		self.assertIn("tags",row_dict)
+		self.assertIn("importance",row_dict)
+		self.assertIn("description",row_dict)
 		# All should be present (even if empty string)
 		self.assertEqual(len(row_dict), 9)
 
@@ -258,8 +258,8 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 		self.run_done(1)
 		latest = self.read_latest(1)
 		self.assertEqual(latest["status"], "done")
-		self.assertEqual(latest["category"], "xlib", "category must survive done")
-		self.assertEqual(latest["tags"], "important,backend", "tags must survive done")
+		self.assertEqual(latest["category"], "xlib","category must survive done")
+		self.assertEqual(latest["tags"], "important,backend","tags must survive done")
 		self.assert_row_has_10_fields(latest)
 
 	def test_cancel_preserves_category_and_tags(self):
@@ -268,8 +268,8 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 		self.run_cancel(1)
 		latest = self.read_latest(1)
 		self.assertEqual(latest["status"], "cancelled")
-		self.assertEqual(latest["category"], "agents", "category must survive cancel")
-		self.assertEqual(latest["tags"], "frontend,ui", "tags must survive cancel")
+		self.assertEqual(latest["category"], "agents","category must survive cancel")
+		self.assertEqual(latest["tags"], "frontend,ui","tags must survive cancel")
 		self.assert_row_has_10_fields(latest)
 
 	def test_update_status_done_preserves_category_and_tags(self):
@@ -278,8 +278,8 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 		self.run_update(1, status="done")
 		latest = self.read_latest(1)
 		self.assertEqual(latest["status"], "done")
-		self.assertEqual(latest["category"], "maintenance", "category must survive update --status done")
-		self.assertEqual(latest["tags"], "server,urgent", "tags must survive update --status done")
+		self.assertEqual(latest["category"], "maintenance","category must survive update --status done")
+		self.assertEqual(latest["tags"], "server,urgent","tags must survive update --status done")
 		self.assert_row_has_10_fields(latest)
 
 	def test_update_due_preserves_category(self):
@@ -287,8 +287,8 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 		self.run_add("Task with due change", category="projects", tags="tag1")
 		self.run_update(1, due="2026-12-31")
 		latest = self.read_latest(1)
-		self.assertEqual(latest["category"], "projects", "category must survive update --due")
-		self.assertEqual(latest["tags"], "tag1", "tags must survive update --due")
+		self.assertEqual(latest["category"], "projects","category must survive update --due")
+		self.assertEqual(latest["tags"], "tag1","tags must survive update --due")
 		self.assert_row_has_10_fields(latest)
 
 	def test_update_title_preserves_category_and_tags(self):
@@ -315,9 +315,9 @@ class TestR32AllNineColumnsWritten(unittest.TestCase):
 		# R29: add with no --category → field written empty, not omitted (8 fields)
 		self.run_add("Uncategorised task")
 		latest = self.read_latest(1)
-		self.assertEqual(latest["category"], "", "empty category must be written as empty string")
-		self.assertEqual(latest["tags"], "", "empty tags must be written as empty string")
-		self.assertEqual(latest["importance"], "", "empty importance must be written as empty string")
+		self.assertEqual(latest["category"], "","empty category must be written as empty string")
+		self.assertEqual(latest["tags"], "","empty tags must be written as empty string")
+		self.assertEqual(latest["importance"], "","empty importance must be written as empty string")
 		self.assert_row_has_10_fields(latest)
 
 	def test_add_with_explicit_empty_category_writes_empty(self):
@@ -416,12 +416,12 @@ class TestR30CSVResolution(unittest.TestCase):
 		csv2 = self.tmp_path / "env.csv"
 		os.environ["TASKVIEW_CSV"] = str(csv2)
 
-		self.run_add(csv1, "Via --csv")
+		self.run_add(csv1,"Via --csv")
 		rows1 = self.read_rows(csv1)
 		rows2 = self.read_rows(csv2)
 
-		self.assertEqual(len(rows1), 1, "Write must go to --csv path")
-		self.assertEqual(len(rows2), 0, "Must not write to $TASKVIEW_CSV when --csv given")
+		self.assertEqual(len(rows1), 1,"Write must go to --csv path")
+		self.assertEqual(len(rows2), 0,"Must not write to $TASKVIEW_CSV when --csv given")
 
 	def test_taskview_csv_env_used_when_no_flag(self):
 		# R30: $TASKVIEW_CSV honoured when --csv absent
@@ -434,8 +434,8 @@ class TestR30CSVResolution(unittest.TestCase):
 		default_csv = Path(_TEST_XDG_DATA_HOME) / 'taskview' / 'tasks.csv'
 		rows_default = self.read_rows(default_csv)
 
-		self.assertEqual(len(rows_env), 1, "R30: $TASKVIEW_CSV should be used when --csv absent")
-		self.assertEqual(len(rows_default), 0, "Must not write to default when $TASKVIEW_CSV set")
+		self.assertEqual(len(rows_env), 1,"R30: $TASKVIEW_CSV should be used when --csv absent")
+		self.assertEqual(len(rows_default), 0,"Must not write to default when $TASKVIEW_CSV set")
 
 	def test_explicit_csv_beats_taskview_csv_env(self):
 		# R30: --csv beats $TASKVIEW_CSV when both set
@@ -443,24 +443,24 @@ class TestR30CSVResolution(unittest.TestCase):
 		csv_env = self.tmp_path / "env.csv"
 		os.environ["TASKVIEW_CSV"] = str(csv_env)
 
-		self.run_add(csv_explicit, "Explicit wins")
+		self.run_add(csv_explicit,"Explicit wins")
 		rows_explicit = self.read_rows(csv_explicit)
 		rows_env = self.read_rows(csv_env)
 
 		self.assertEqual(len(rows_explicit), 1)
-		self.assertEqual(len(rows_env), 0, "--csv must beat $TASKVIEW_CSV")
+		self.assertEqual(len(rows_env), 0,"--csv must beat $TASKVIEW_CSV")
 
 	def test_default_location_not_touched_when_csv_flag_used(self):
 		# R30/R19: With --csv pointing to temp dir, nothing appears in default location
 		csv_temp = self.tmp_path / "temp.csv"
 
-		self.run_add(csv_temp, "Temp only")
+		self.run_add(csv_temp,"Temp only")
 		rows_temp = self.read_rows(csv_temp)
 		default_csv = Path(_TEST_XDG_DATA_HOME) / 'taskview' / 'tasks.csv'
 		rows_default = self.read_rows(default_csv)
 
 		self.assertEqual(len(rows_temp), 1)
-		self.assertEqual(len(rows_default), 0, "Default location must not be touched when --csv given")
+		self.assertEqual(len(rows_default), 0,"Default location must not be touched when --csv given")
 
 	def test_taskview_csv_env_does_not_create_default(self):
 		# R30/R19: Using $TASKVIEW_CSV must not create default location
@@ -472,8 +472,8 @@ class TestR30CSVResolution(unittest.TestCase):
 		default_csv = Path(_TEST_XDG_DATA_HOME) / 'taskview' / 'tasks.csv'
 		rows_default = self.read_rows(default_csv)
 
-		self.assertEqual(len(rows_env), 1, "R30: $TASKVIEW_CSV should be used")
-		self.assertEqual(len(rows_default), 0, "Default must not be created when $TASKVIEW_CSV used")
+		self.assertEqual(len(rows_env), 1,"R30: $TASKVIEW_CSV should be used")
+		self.assertEqual(len(rows_default), 0,"Default must not be created when $TASKVIEW_CSV used")
 
 class TestReadLastId(unittest.TestCase):
 	"""read_last_id derives next id from file's maximum (not reusing ids)."""
@@ -504,7 +504,7 @@ class TestReadLastId(unittest.TestCase):
 			[3, "open", "Task 3", "", "1002", "", "", ""],
 		])
 		last_id = taskupdate.read_last_id(self.csv_path)
-		self.assertEqual(last_id, 5)
+		self.assertEqual(last_id,5)
 
 	def test_read_last_id_ignores_comments_and_header(self):
 		self.write_raw_rows([
@@ -515,7 +515,7 @@ class TestReadLastId(unittest.TestCase):
 			f.write("// This is a comment\n")
 			f.write("id,status,title,due_ts,chg_ts,category,tags,importance\n")
 		last_id = taskupdate.read_last_id(self.csv_path)
-		self.assertEqual(last_id, 10)
+		self.assertEqual(last_id,10)
 
 	def test_read_last_id_handles_gaps_and_out_of_order(self):
 		self.write_raw_rows([
@@ -524,7 +524,7 @@ class TestReadLastId(unittest.TestCase):
 			[200, "open", "Task 200", "", "1002", "", "", ""],
 		])
 		last_id = taskupdate.read_last_id(self.csv_path)
-		self.assertEqual(last_id, 200)
+		self.assertEqual(last_id,200)
 
 	def test_read_last_id_returns_zero_for_empty_file(self):
 		self.csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -533,12 +533,12 @@ class TestReadLastId(unittest.TestCase):
 			f.write("// Schema: id,status,title,due_ts,chg_ts,category,tags,importance\n")
 			f.write("id,status,title,due_ts,chg_ts,category,tags,importance\n")
 		last_id = taskupdate.read_last_id(self.csv_path)
-		self.assertEqual(last_id, 0)
+		self.assertEqual(last_id,0)
 
 	def test_read_last_id_returns_zero_for_missing_file(self):
 		missing = Path(self.tmpdir.name) / "missing.csv"
 		last_id = taskupdate.read_last_id(missing)
-		self.assertEqual(last_id, 0)
+		self.assertEqual(last_id,0)
 
 	def test_add_after_high_id_does_not_reuse(self):
 		# Add task with id=42 directly, then add via taskupdate → should get 43
@@ -563,9 +563,9 @@ class TestReadLastId(unittest.TestCase):
 		# Should have two rows: id=42 and id=43
 		self.assertEqual(len(rows), 2)
 		ids = [int(r[0]) for r in rows]
-		self.assertIn(42, ids)
-		self.assertIn(43, ids)
-		self.assertNotIn(1, ids, "Must not reuse low ids")
+		self.assertIn(42,ids)
+		self.assertIn(43,ids)
+		self.assertNotIn(1,ids,"Must not reuse low ids")
 
 class TestShowCommand(unittest.TestCase):
 	"""EY72YA9: `show <id>` resolves a task reference, and `list` prints id first."""
@@ -582,9 +582,9 @@ class TestShowCommand(unittest.TestCase):
 		import io,contextlib
 		argv = ["taskupdate", "--csv", str(self.csv_path)] + list(args)
 		old_argv = sys.argv
-		old_out, old_err = sys.stdout, sys.stderr
+		old_out,old_err = sys.stdout, sys.stderr
 		sys.argv = argv
-		out, err = io.StringIO(), io.StringIO()
+		out,err = io.StringIO(), io.StringIO()
 		code = 0
 		try:
 			with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -593,9 +593,9 @@ class TestShowCommand(unittest.TestCase):
 			code = e.code or 0
 		finally:
 			sys.argv = old_argv
-			sys.stdout, sys.stderr = old_out, old_err
+			sys.stdout,sys.stderr = old_out, old_err
 		if expect_exit is not None:
-			self.assertEqual(code, expect_exit,
+			self.assertEqual(code,expect_exit,
 				f"argv={argv} expected exit {expect_exit}, got {code}; stderr={err.getvalue()!r}")
 		return out.getvalue(), err.getvalue(), code
 
@@ -606,17 +606,17 @@ class TestShowCommand(unittest.TestCase):
 		self.write_rows(
 			"// tasks.csv\nid,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,part switching,1791277200,1790746026,work,my-app,medium\n")
-		out, _, _ = self.run_cli("show", "1", expect_exit=0)
+		out,_,_ = self.run_cli("show","1", expect_exit=0)
 		for expected in ("#1", "open", "part switching", "work", "my-app", "medium"):
-			self.assertIn(expected, out, f"show must report {expected!r}, got {out!r}")
+			self.assertIn(expected,out, f"show must report {expected!r}, got {out!r}")
 
 	def test_show_on_unknown_id_exits_nonzero_with_clear_message(self):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,only task,,,,,\n")
-		_, err, code = self.run_cli("show", "99")
-		self.assertEqual(code, 1, "an unresolvable id must not exit 0")
-		self.assertIn("99", err, "the message must name the id that was not found")
+		_,err,code = self.run_cli("show","99")
+		self.assertEqual(code,1,"an unresolvable id must not exit 0")
+		self.assertIn("99",err,"the message must name the id that was not found")
 
 	def test_show_on_id_with_mixed_width_history_takes_the_last_row(self):
 		# A legacy 5-field row and a later 8-field row share an id. R33: the short
@@ -625,25 +625,25 @@ class TestShowCommand(unittest.TestCase):
 			"id,status,title,due_ts,chg_ts\n"
 			"7,open,legacy five field row,1791277200,1790746026\n"
 			"7,open,legacy title updated,1791277200,1790746100\n")
-		out, _, _ = self.run_cli("show", "7", expect_exit=0)
-		self.assertIn("legacy title updated", out, f"last row must win, got {out!r}")
-		self.assertNotIn("legacy five field row", out)
+		out,_,_ = self.run_cli("show","7", expect_exit=0)
+		self.assertIn("legacy title updated",out, f"last row must win, got {out!r}")
+		self.assertNotIn("legacy five field row",out)
 
 	def test_show_on_never_widened_row_reports_empty_optional_fields(self):
 		# R33: a row that only ever had 5 fields is uncategorised, not an error.
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts\n"
 			"9,open,only ever five fields,1791277200,1790746026\n")
-		out, _, _ = self.run_cli("show", "9", expect_exit=0)
-		self.assertIn("only ever five fields", out)
-		self.assertIn("(none)", out, f"missing columns must read as empty, got {out!r}")
+		out,_,_ = self.run_cli("show","9", expect_exit=0)
+		self.assertIn("only ever five fields",out)
+		self.assertIn("(none)",out, f"missing columns must read as empty, got {out!r}")
 
 	def test_show_field_prints_one_value_only(self):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,part switching,1791277200,1790746026,work,my-app,medium\n")
-		out, _, _ = self.run_cli("show", "1", "--field", "category", expect_exit=0)
-		self.assertEqual(out.strip(), "work", "--field must print just that value")
+		out,_,_ = self.run_cli("show","1","--field","category", expect_exit=0)
+		self.assertEqual(out.strip(), "work","--field must print just that value")
 
 	def test_show_field_due_ts_prints_the_stored_value(self):
 		# The field names are the CSV columns, so --field gives back what is
@@ -651,23 +651,23 @@ class TestShowCommand(unittest.TestCase):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,t,1791277200,1790746026,work,,medium\n")
-		out, _, _ = self.run_cli("show", "1", "--field", "due_ts", expect_exit=0)
+		out,_,_ = self.run_cli("show","1","--field","due_ts", expect_exit=0)
 		self.assertEqual(out.strip(), "1791277200")
 
 	def test_show_unknown_field_exits_nonzero_and_lists_the_valid_ones(self):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,t,1791277200,1790746026,work,,medium\n")
-		_, err, code = self.run_cli("show", "1", "--field", "nope")
-		self.assertEqual(code, 1)
-		self.assertIn("category", err, "the error should list the valid field names")
+		_,err,code = self.run_cli("show","1","--field","nope")
+		self.assertEqual(code,1)
+		self.assertIn("category",err,"the error should list the valid field names")
 
 	def test_list_prints_id_first(self):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"3,open,third,1791277200,1790746026,XLib,,low\n"
 			"1,open,first,1791277200,1790746026,XLib,,low\n")
-		out, _, _ = self.run_cli("list", expect_exit=0)
+		out,_,_ = self.run_cli("list", expect_exit=0)
 		lines = [l for l in out.strip().splitlines() if l.strip()]
 		self.assertTrue(lines[0].startswith("#1"), f"list must start at the lowest id, got {lines[0]!r}")
 		self.assertTrue(lines[1].startswith("#3"))
@@ -677,22 +677,22 @@ class TestShowCommand(unittest.TestCase):
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,xlib task,1791277200,1790746026,XLib,,low\n"
 			"2,open,work task,1791277200,1790746026,work,,low\n")
-		out, _, _ = self.run_cli("list", "--category", "work", expect_exit=0)
-		self.assertIn("work task", out)
-		self.assertNotIn("xlib task", out)
+		out,_,_ = self.run_cli("list","--category","work", expect_exit=0)
+		self.assertIn("work task",out)
+		self.assertNotIn("xlib task",out)
 
 	def test_list_with_no_matches_exits_nonzero(self):
 		self.write_rows(
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,t,1791277200,1790746026,XLib,,low\n")
-		_, err, code = self.run_cli("list", "--category", "nonexistent")
-		self.assertEqual(code, 1, "an empty result is not a success")
-		self.assertIn("No matching tasks", err)
+		_,err,code = self.run_cli("list","--category","nonexistent")
+		self.assertEqual(code,1,"an empty result is not a success")
+		self.assertIn("No matching tasks",err)
 
 	def test_list_on_missing_csv_exits_nonzero_without_traceback(self):
-		_, err, code = self.run_cli("list")
-		self.assertEqual(code, 1)
-		self.assertNotIn("Traceback", err)
+		_,err,code = self.run_cli("list")
+		self.assertEqual(code,1)
+		self.assertNotIn("Traceback",err)
 
 	def test_show_ignores_comment_and_header_rows(self):
 		self.write_rows(
@@ -700,8 +700,8 @@ class TestShowCommand(unittest.TestCase):
 			"// Schema: id,status,title\n"
 			"id,status,title,due_ts,chg_ts,category,tags,importance\n"
 			"1,open,real task,,,,,\n")
-		out, _, _ = self.run_cli("show", "1", expect_exit=0)
-		self.assertIn("real task", out)
+		out,_,_ = self.run_cli("show","1", expect_exit=0)
+		self.assertIn("real task",out)
 
 class TestIsolationGuard(unittest.TestCase):
 	"""R17, R19, R30: Verify the test suite cannot touch the real data directory."""
@@ -720,7 +720,7 @@ class TestIsolationGuard(unittest.TestCase):
 		from tools.taskview.taskview import resolve_data_dir
 		real_default = Path.home() / '.local' / 'share' / 'taskview'
 		data_dir = resolve_data_dir(None, {})
-		self.assertNotEqual(data_dir, real_default)
+		self.assertNotEqual(data_dir,real_default)
 		self.assertTrue(str(data_dir).startswith(_TEST_XDG_DATA_HOME))
 
 	# R30, R19
@@ -728,7 +728,7 @@ class TestIsolationGuard(unittest.TestCase):
 		# Run an add without --csv, no $TASKVIEW_CSV → should use default under temp XDG_DATA_HOME
 		from tools.taskview.taskview import resolve_data_dir,resolve_csv
 		data_dir = resolve_data_dir(None, {})
-		default_csv = resolve_csv(data_dir, None)
+		default_csv = resolve_csv(data_dir,None)
 		self.assertTrue(str(default_csv).startswith(_TEST_XDG_DATA_HOME))
 
 		# Now actually write via taskupdate CLI
@@ -749,7 +749,7 @@ class TestIsolationGuard(unittest.TestCase):
 				for row in reader:
 					if row and not row[0].startswith("//") and row[0] != "id":
 						rows.append(row)
-		self.assertEqual(len(rows), 1, "Write must go to temp tree default CSV")
+		self.assertEqual(len(rows), 1,"Write must go to temp tree default CSV")
 		self.assertEqual(rows[0][2], "Guard test task")
 
 		# Clean up the default CSV so subsequent tests see a clean state
@@ -788,9 +788,9 @@ class TestMigrate(unittest.TestCase):
 		with contextlib.redirect_stdout(buf):
 			taskupdate.migrate_csv(self.csv_path, apply=False)
 		out = buf.getvalue()
-		self.assertIn("header stale: True", out)
-		self.assertIn("5=1", out)
-		self.assertIn("9=1", out)
+		self.assertIn("header stale: True",out)
+		self.assertIn("5=1",out)
+		self.assertIn("9=1",out)
 
 	def test_apply_normalizes_header_and_rows(self):
 		taskupdate.migrate_csv(self.csv_path, apply=True)

@@ -33,7 +33,7 @@ def imports(statements: list, modpath: str, root: str) -> list:
 	for statement in statements:
 		clause = _clause(statement["text"])
 		if clause is not None:
-			found.append(_entry(clause, statement, modpath, root))
+			found.append(_entry(clause,statement,modpath,root))
 	return found
 
 def _clause(text: str):
@@ -52,17 +52,17 @@ def _clause(text: str):
 
 def _entry(clause: str, statement: dict, modpath: str, root: str) -> dict:
 	"""The one entry an import statement gets."""
-	kind, rest = _HEAD.match(clause).groups()
+	kind,rest = _HEAD.match(clause).groups()
 	if kind == "import":
-		return _entry_of(statement, "module", False, None, [_module(part, modpath, root) for part in rest.split(",")])
-	source, _, names = rest.partition(" import ")
+		return _entry_of(statement,"module",False,None, [_module(part,modpath,root) for part in rest.split(",")])
+	source,_,names = rest.partition(" import ")
 	relative = source.startswith(".")
-	base, module = _resolves(source, modpath)
+	base,module = _resolves(source,modpath)
 	if names.strip() == "*":
-		return _entry_of(statement, "star", relative, source, [_star(base, module, modpath, root, relative)])
-	parts = [_from(base, module, part, modpath, root, relative) for part in _names(names)]
+		return _entry_of(statement,"star",relative,source, [_star(base,module,modpath,root,relative)])
+	parts = [_from(base,module,part,modpath,root,relative) for part in _names(names)]
 	shaped = "module" if parts and all(part["kind"] == "module" for part in parts) else "name"
-	return _entry_of(statement, shaped, relative, source, parts)
+	return _entry_of(statement,shaped,relative,source,parts)
 
 def _entry_of(statement: dict, kind: str, relative: bool, source, targets: list) -> dict:
 	return {"statement": statement, "kind": kind, "relative": relative, "source": source,
@@ -79,15 +79,15 @@ def _module(part: str, modpath: str, root: str) -> dict:
 	case D20 keeps verbatim rather than aliasing — so `dotted` is recorded here
 	and the rebind is written later beside the statement that binds it.
 	"""
-	written, _, alias = part.strip().partition(" as ")
+	written,_,alias = part.strip().partition(" as ")
 	written = written.strip()
 	alias = alias.strip() or None
-	return _target(written, written.split(".")[0], alias, modpath, root, "." in written, False)
+	return _target(written, written.split(".")[0], alias,modpath,root, "." in written, False)
 
 def _star(base: str, module: str, modpath: str, root: str, relative: bool) -> dict:
 	"""The single target of a `from x import *`."""
-	joined = _joined(base, module)
-	found = _here(joined, root, relative, joined)
+	joined = _joined(base,module)
+	found = _here(joined,root,relative,joined)
 	return {"modpath": joined if found is not None else None, "name": module, "alias": None,
 		"binds": module, "dotted": False, "local": found is not None, "prefix": None}
 
@@ -105,12 +105,12 @@ def _from(base: str, module: str, part: str, modpath: str, root: str, relative: 
 	called `helper.count`. An empty module — `from . import api` — names nothing,
 	and the name is the only thing to judge on.
 	"""
-	name, _, alias = part.partition(" as ")
+	name,_,alias = part.partition(" as ")
 	name = name.strip()
 	alias = alias.strip() or None
-	if _found(_joined(base, _joined(module, name)), root) is not None:
-		return _target(_joined(base, _joined(module, name)), name, alias, modpath, root, False, relative)
-	target = _target(_joined(base, module) if module else name, name, alias, modpath, root, False, relative)
+	if _found(_joined(base, _joined(module,name)), root) is not None:
+		return _target(_joined(base, _joined(module,name)), name,alias,modpath,root,False,relative)
+	target = _target(_joined(base,module) if module else name, name,alias,modpath,root,False,relative)
 	target["kind"] = "name"
 	return target
 
@@ -120,12 +120,12 @@ def _target(candidate: str, name: str, alias, modpath: str, root: str, dotted: b
 	A missing absolute import is left in place — it may be a global, and D7 puts
 	detecting that out of scope. A missing relative one cannot be, so it raises.
 	"""
-	found = _here(candidate, root, relative, candidate)
+	found = _here(candidate,root,relative,candidate)
 	namespace = {}
 	if found is not None and found.name == "__init__.py":
 		# D6: importing a folder imports its `__init__.py`, and that contributes
 		# `__init__` as an ordinary path component rather than being a special case.
-		namespace = _namespace(candidate, root)
+		namespace = _namespace(candidate,root)
 		candidate = f"{candidate}.__init__"
 	return {"modpath": candidate if found is not None else None, "name": name, "alias": alias,
 		"binds": alias or name, "written": candidate, "dotted": dotted,
@@ -150,7 +150,7 @@ def _namespace(package: str, root: str) -> dict:
 	`pkg.sub` is the key `sub` and `pkg.sub.deeper` is `sub.deeper`.
 	"""
 	found = {}
-	folder = Path(root) / package.replace(".", "/")
+	folder = Path(root) / package.replace(".","/")
 	for path in sorted(folder.glob("*.py")):
 		if path.stem != "__init__":
 			found[path.stem] = f"{package}.{path.stem}"
@@ -159,10 +159,10 @@ def _namespace(package: str, root: str) -> dict:
 			continue
 		child = f"{package}.{path.name}"
 		found[path.name] = f"{child}.__init__"
-		for name, modpath in _namespace(child, root).items():
+		for name,modpath in _namespace(child,root).items():
 			found[f"{path.name}.{name}"] = modpath
-	overwritten = _overwritten(package, root)
-	return {name: modpath for name, modpath in found.items() if name not in overwritten}
+	overwritten = _overwritten(package,root)
+	return {name: modpath for name,modpath in found.items() if name not in overwritten}
 
 def _overwritten(package: str, root: str) -> set:
 	"""The names a package's `__init__.py` gives a value of its own.
@@ -172,7 +172,7 @@ def _overwritten(package: str, root: str) -> set:
 	is still the module, and the package's own name does not stand for it.
 	"""
 	found = set()
-	path = Path(root) / package.replace(".", "/") / "__init__.py"
+	path = Path(root) / package.replace(".","/") / "__init__.py"
 	try:
 		text = path.read_text(encoding="utf-8")
 	except OSError:
@@ -191,7 +191,7 @@ def _overwritten(package: str, root: str) -> set:
 
 def _here(candidate: str, root: str, relative: bool, what: str):
 	"""The file a modpath names, raising when a relative import found nothing."""
-	found = _found(candidate, root)
+	found = _found(candidate,root)
 	if found is None and relative:
 		raise IMPORT_FILE_NOT_FOUND(f"IMPORT_FILE_NOT_FOUND: {what}")
 	return found
@@ -201,7 +201,7 @@ def _found(candidate: str, root: str):
 	for `__init__.py`, which is an ordinary path component)."""
 	if not candidate:
 		return None
-	base = Path(root) / candidate.replace(".", "/")
+	base = Path(root) / candidate.replace(".","/")
 	for path in (base.with_suffix(".py"), base / "__init__.py"):
 		if path.is_file():
 			return path
@@ -222,7 +222,7 @@ def _resolves(source: str, modpath: str) -> tuple:
 	"""
 	stripped = source.lstrip(".")
 	level = len(source) - len(stripped)
-	parts = modpath.replace("/", ".").split(".")[:-1]
+	parts = modpath.replace("/",".").split(".")[:-1]
 	base = parts[:len(parts) - level + 1] if level else []
 	return ".".join(base), stripped
 

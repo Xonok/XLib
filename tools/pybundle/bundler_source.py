@@ -26,14 +26,14 @@ def statements(text: str) -> list:
 	lines = text.splitlines()
 	start = None
 	for token in _tokens(text):
-		kind, position = token[0], token[2]
+		kind,position = token[0], token[2]
 		if kind == tokenize.NEWLINE:
-			start = _closed(found, lines, start, position[0])
+			start = _closed(found,lines,start, position[0])
 		elif kind == tokenize.NL and start is None:
 			found.append(_entry(lines[position[0] - 1]))
 		elif start is None and kind not in _SKIP:
 			start = position[0] - 1
-	_closed(found, lines, start, len(lines))
+	_closed(found,lines,start, len(lines))
 	return found
 
 def _tokens(text: str):

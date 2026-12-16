@@ -17,7 +17,7 @@ class ValidationError(Exception):
 def format_path(path):
 	out = ""
 	for seg in path:
-		if isinstance(seg, int):
+		if isinstance(seg,int):
 			out += "[%d]" % seg
 		else:
 			out += ("." + seg) if out else seg

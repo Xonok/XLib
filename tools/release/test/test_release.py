@@ -40,7 +40,7 @@ class ReleaseGateTestCase(unittest.TestCase):
 		self.written = self.outdir / f"{self.library}_1_0_0.py"
 		self.original = release.release_path
 		release.release_path = lambda library, version: self.written
-		self.addCleanup(setattr, release, "release_path", self.original)
+		self.addCleanup(setattr,release,"release_path", self.original)
 
 	def write_library(self, text):
 		(self.devdir / f"{self.library}.py").write_text(text, encoding = "utf-8", newline = "")
@@ -48,7 +48,7 @@ class ReleaseGateTestCase(unittest.TestCase):
 	def release_it(self):
 		stderr = io.StringIO()
 		with contextlib.redirect_stderr(stderr):
-			release.release(self.library, "rev", False)
+			release.release(self.library, "rev",False)
 		return stderr.getvalue()
 
 CLEAN = "import time\n\ndef stamp():\n\treturn time.time()\n"
@@ -104,7 +104,7 @@ class TestDirtyBundleIsRefused(ReleaseGateTestCase):
 		self.write_library("value = 1   \n")
 		with contextlib.redirect_stderr(io.StringIO()):
 			with self.assertRaises(ValueError):
-				release.release(self.library, "rev", False)
+				release.release(self.library, "rev",False)
 		self.assertFalse(self.written.exists())
 
 	def test_the_refusal_reaches_the_caller_as_exit_one(self):
@@ -112,7 +112,7 @@ class TestDirtyBundleIsRefused(ReleaseGateTestCase):
 		stderr = io.StringIO()
 		with contextlib.redirect_stderr(stderr):
 			code = self.exit_code()
-		self.assertEqual(code, 1)
+		self.assertEqual(code,1)
 		self.assertIn("not xlint-clean", stderr.getvalue())
 
 	def exit_code(self):
@@ -128,7 +128,7 @@ class TestTheGateRunsXlintOnTheOutput(ReleaseGateTestCase):
 		# verbatim into the bundle, and it is the bundle that is refused.
 		self.write_library("import time, sys\n\ndef stamp():\n\treturn time.time()\n")
 		with self.assertRaises(ValueError) as caught:
-			release.release(self.library, "rev", False)
+			release.release(self.library, "rev",False)
 		self.assertIn("space after comma", str(caught.exception))
 
 	def test_the_probe_file_does_not_survive_the_check(self):

@@ -31,7 +31,7 @@ from datetime import datetime
 def nearest_workspace(base):
 	base = os.path.realpath(base)
 	while True:
-		if os.path.isdir(os.path.join(base, ".agents")):
+		if os.path.isdir(os.path.join(base,".agents")):
 			return base
 		parent = os.path.dirname(base)
 		if parent == base:
@@ -56,7 +56,7 @@ def resolve_person(person_arg):
 	raise SystemExit(1)
 
 def sanitize_person(pid):
-	return pid.strip().replace(" ", "-")
+	return pid.strip().replace(" ","-")
 
 def resolve_file(args):
 	if args.file:
@@ -67,18 +67,18 @@ def resolve_file(args):
 		raise SystemExit(1)
 	person = sanitize_person(resolve_person(args.person))
 	repo = args.repo or os.path.basename(workspace)
-	person_dir = os.path.join(workspace, "personal", person)
+	person_dir = os.path.join(workspace,"personal",person)
 	if repo and repo != os.path.basename(workspace):
-		primary = os.path.join(person_dir, repo, "HISTORY.md")
+		primary = os.path.join(person_dir,repo,"HISTORY.md")
 	else:
-		primary = os.path.join(person_dir, "HISTORY.md")
+		primary = os.path.join(person_dir,"HISTORY.md")
 	if os.path.isfile(primary):
 		return primary
 	# fall back to the other candidate
-	if primary == os.path.join(person_dir, "HISTORY.md"):
-		alt = os.path.join(person_dir, repo, "HISTORY.md")
+	if primary == os.path.join(person_dir,"HISTORY.md"):
+		alt = os.path.join(person_dir,repo,"HISTORY.md")
 	else:
-		alt = os.path.join(person_dir, "HISTORY.md")
+		alt = os.path.join(person_dir,"HISTORY.md")
 	if os.path.isfile(alt):
 		return alt
 	# neither exists: create under the primary location
@@ -148,13 +148,13 @@ def main():
 		sys.stderr.write("history file not found: %s\n" % path)
 		raise SystemExit(1)
 
-	entry = build_entry(tag, body, args.pointer)
+	entry = build_entry(tag,body, args.pointer)
 
 	# Serialize appends across processes with an exclusive lock on the history
 	# file itself. Locking the file being appended to (rather than a separate
 	# lock file) means no lock file is created and left behind on disk, and
 	# avoids the inode races that deleting a separate lock file would introduce.
-	with open(path, "a+") as f:
+	with open(path,"a+") as f:
 		fcntl.flock(f.fileno(), fcntl.LOCK_EX)
 		try:
 			f.seek(0, os.SEEK_END)

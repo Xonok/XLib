@@ -12,8 +12,8 @@ from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, os.path.join(REPO, "tools"))
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0, os.path.join(REPO,"tools"))
 
 import xtest,skynet
 
@@ -42,14 +42,14 @@ def _message(created, output, finish="stop", error=None):
 def _insert(conn, message_id, created, output=5, updated=None, finish="stop", error=None):
 	conn.execute(
 		"INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES (?, 'session', 'assistant', 0, ?, ?, ?)",
-		(message_id, created, created if updated is None else updated, _message(created, output, finish, error)),
+		(message_id, created, created if updated is None else updated, _message(created,output,finish,error)),
 	)
 	conn.commit()
 
 def _update(conn, message_id, created, updated, output, finish="stop", error=None):
 	conn.execute(
 		"UPDATE session_message SET data = ?, time_updated = ? WHERE id = ?",
-		(_message(created, output, finish, error), updated, message_id),
+		(_message(created,output,finish,error), updated, message_id),
 	)
 	conn.commit()
 
@@ -71,22 +71,22 @@ def _database():
 def test_an_unchanged_row_is_not_parsed_again():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 60_000)
 		cache = skynet.StatsCache()
 		first = cache.load(3600)
 		second = cache.load(3600)
-	xtest.equal(len(first), 1, "the window holds the one message")
+	xtest.equal(len(first), 1,"the window holds the one message")
 	xtest.true(first[0] is second[0], "an unchanged row keeps the tuple it was parsed into")
 
 def test_only_the_changed_row_is_parsed_again():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 120_000)
-		_insert(conn, "msg_2", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 120_000)
+		_insert(conn,"msg_2", now_ms - 60_000)
 		cache = skynet.StatsCache()
 		first = cache.load(3600)
 		untouched = next(row for row in first if row[3] == 5)
-		_update(conn, "msg_2", now_ms - 60_000, now_ms - 30_000, 42)
+		_update(conn,"msg_2", now_ms - 60_000, now_ms - 30_000, 42)
 		second = cache.load(3600)
 	xtest.true(any(row is untouched for row in second), "the untouched row was not parsed again")
 	xtest.true(any(row[3] == 42 for row in second), "the changed row carries its new token count")
@@ -94,63 +94,63 @@ def test_only_the_changed_row_is_parsed_again():
 def test_a_new_message_appears():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 60_000)
 		cache = skynet.StatsCache()
-		xtest.equal(len(cache.load(3600)), 1, "the window starts with one message")
-		_insert(conn, "msg_2", now_ms - 30_000, output=7)
+		xtest.equal(len(cache.load(3600)), 1,"the window starts with one message")
+		_insert(conn,"msg_2", now_ms - 30_000, output=7)
 		rows = cache.load(3600)
-	xtest.equal(len(rows), 2, "the second message is in the next window")
+	xtest.equal(len(rows), 2,"the second message is in the next window")
 
 def test_a_deleted_message_disappears():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 120_000)
-		_insert(conn, "msg_2", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 120_000)
+		_insert(conn,"msg_2", now_ms - 60_000)
 		cache = skynet.StatsCache()
 		cache.load(3600)
 		conn.execute("DELETE FROM session_message WHERE id = 'msg_1'")
 		conn.commit()
 		rows = cache.load(3600)
-	xtest.equal(len(rows), 1, "the deleted message is gone from the cache")
+	xtest.equal(len(rows), 1,"the deleted message is gone from the cache")
 
 def test_a_message_that_leaves_the_window_is_dropped():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 60_000)
 		cache = skynet.StatsCache()
-		xtest.equal(len(cache.load(3600)), 1, "the message is inside the window")
+		xtest.equal(len(cache.load(3600)), 1,"the message is inside the window")
 		conn.execute("UPDATE session_message SET time_created = ? WHERE id = 'msg_1'", (now_ms - 7200_000,))
 		conn.commit()
-		xtest.equal(len(cache.load(3600)), 0, "the window slid past the message")
+		xtest.equal(len(cache.load(3600)), 0,"the window slid past the message")
 
 def test_load_stats_returns_the_window_oldest_first():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_new", now_ms - 60_000)
-		_insert(conn, "msg_old", now_ms - 120_000)
-		_insert(conn, "msg_gone", now_ms - 7200_000)
+		_insert(conn,"msg_new", now_ms - 60_000)
+		_insert(conn,"msg_old", now_ms - 120_000)
+		_insert(conn,"msg_gone", now_ms - 7200_000)
 		rows = skynet.load_stats(3600)
-	xtest.equal(len(rows), 2, "only the window's messages are read")
+	xtest.equal(len(rows), 2,"only the window's messages are read")
 	xtest.true(rows[0][1] < rows[1][1], "the rows come oldest first")
 
 def test_the_watch_report_matches_the_one_shot_report():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 120_000, output=10)
-		_insert(conn, "msg_2", now_ms - 60_000, output=20)
+		_insert(conn,"msg_1", now_ms - 120_000, output=10)
+		_insert(conn,"msg_2", now_ms - 60_000, output=20)
 		cache = skynet.StatsCache()
 		now = time.time()
-		one_shot = skynet.build_report(1, now, height=24, width=80)
-		watched = skynet.build_report(1, now, height=24, width=80, cache=cache)
-	xtest.equal(watched, one_shot, "the cached rows render exactly as a fresh read")
+		one_shot = skynet.build_report(1,now, height=24, width=80)
+		watched = skynet.build_report(1,now, height=24, width=80, cache=cache)
+	xtest.equal(watched,one_shot,"the cached rows render exactly as a fresh read")
 
 def test_a_message_still_streaming_is_re_read_outside_the_tail():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 7200_000, finish=None)
+		_insert(conn,"msg_1", now_ms - 7200_000, finish=None)
 		cache = skynet.StatsCache()
 		cache.load(4 * 3600)
-		_update(conn, "msg_1", now_ms - 7200_000, now_ms - 1000, 99, finish=None)
+		_update(conn,"msg_1", now_ms - 7200_000, now_ms - 1000, 99, finish=None)
 		rows = cache.load(4 * 3600)
 	xtest.true(any(row[3] == 99 for row in rows),
 		"a message without a finish is read again even outside the tail")
@@ -158,22 +158,22 @@ def test_a_message_still_streaming_is_re_read_outside_the_tail():
 def test_a_row_count_change_reconciles_at_once():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_old", now_ms - 7200_000)
-		_insert(conn, "msg_new", now_ms - 60_000)
+		_insert(conn,"msg_old", now_ms - 7200_000)
+		_insert(conn,"msg_new", now_ms - 60_000)
 		cache = skynet.StatsCache()
 		cache.load(4 * 3600)
 		conn.execute("DELETE FROM session_message WHERE id = 'msg_old'")
 		conn.commit()
 		rows = cache.load(4 * 3600)
-	xtest.equal(len(rows), 1, "a deletion outside the tail is noticed at once")
+	xtest.equal(len(rows), 1,"a deletion outside the tail is noticed at once")
 
 def test_a_finished_message_written_again_is_caught_by_the_reconcile():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 7200_000)
+		_insert(conn,"msg_1", now_ms - 7200_000)
 		cache = skynet.StatsCache()
 		cache.load(4 * 3600)
-		_update(conn, "msg_1", now_ms - 7200_000, now_ms - 1000, 77)
+		_update(conn,"msg_1", now_ms - 7200_000, now_ms - 1000, 77)
 		saved = skynet._RECONCILE_SECONDS
 		skynet._RECONCILE_SECONDS = 0
 		try:
@@ -186,7 +186,7 @@ def test_a_finished_message_written_again_is_caught_by_the_reconcile():
 def test_a_warm_redraw_does_not_scan_the_whole_window():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 60_000)
+		_insert(conn,"msg_1", now_ms - 60_000)
 		cache = skynet.StatsCache()
 		cache.load(3600)
 		statements = []
@@ -210,25 +210,25 @@ def test_a_warm_redraw_does_not_scan_the_whole_window():
 
 def _comparable(stats):
 	"""A model's sums without the wall-clock field a fresh aggregate seeds itself with."""
-	return {model: {key: value for key, value in sums.items() if key != "first_seen"}
-		for model, sums in stats.items()}
+	return {model: {key: value for key,value in sums.items() if key != "first_seen"}
+		for model,sums in stats.items()}
 
 def test_the_cached_sums_match_a_fresh_aggregate():
 	now_ms = int(time.time() * 1000)
 	with _database() as conn:
-		_insert(conn, "msg_1", now_ms - 180_000, output=10)
-		_insert(conn, "msg_2", now_ms - 120_000, output=20, finish="tool-calls")
-		_insert(conn, "msg_refused", now_ms - 60_000, output=0,
+		_insert(conn,"msg_1", now_ms - 180_000, output=10)
+		_insert(conn,"msg_2", now_ms - 120_000, output=20, finish="tool-calls")
+		_insert(conn,"msg_refused", now_ms - 60_000, output=0,
 			finish=None, error={"type": "aborted", "message": "aborted"})
 		cache = skynet.StatsCache()
 		cache.load(3600)
-		_update(conn, "msg_2", now_ms - 120_000, now_ms - 30_000, 42, finish="tool-calls")
+		_update(conn,"msg_2", now_ms - 120_000, now_ms - 30_000, 42, finish="tool-calls")
 		conn.execute("DELETE FROM session_message WHERE id = 'msg_refused'")
 		conn.commit()
-		_insert(conn, "msg_limited", now_ms - 20_000, output=1,
+		_insert(conn,"msg_limited", now_ms - 20_000, output=1,
 			error={"type": "provider.error", "message": "rate limit reached"})
 		cache.load(3600)
-		_update(conn, "msg_limited", now_ms - 20_000, now_ms - 10_000, 9)
+		_update(conn,"msg_limited", now_ms - 20_000, now_ms - 10_000, 9)
 		rows = cache.load(3600)
 	xtest.equal(_comparable(cache.stats()), _comparable(skynet.aggregate(rows, time.time())),
 		"the folded sums equal a fresh aggregate after updates and deletions")

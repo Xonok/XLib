@@ -85,7 +85,7 @@ def _fullscreen():
 			_stdin_fd = sys.stdin.fileno()
 			_old_attrs = termios.tcgetattr(_stdin_fd)
 			_new_attrs = termios.tcgetattr(_stdin_fd)
-			_new_attrs[3] &= ~(termios.ECHO | getattr(termios, "ECHOCTL", 0))
+			_new_attrs[3] &= ~(termios.ECHO | getattr(termios,"ECHOCTL",0))
 			termios.tcsetattr(_stdin_fd, termios.TCSANOW, _new_attrs)
 		except (termios.error, OSError, AttributeError):
 			_stdin_fd = None
@@ -127,16 +127,16 @@ class _Inotify:
 
 	def read(self, timeout):
 		"""The (mask, path) changes in the next `timeout` seconds, if any."""
-		ready, _, _ = select.select([self.fd], [], [], timeout)
+		ready,_,_ = select.select([self.fd], [], [], timeout)
 		if not ready:
 			return []
 		raw = os.read(self.fd, 65536)
 		events = []
 		offset = 0
 		while offset < len(raw):
-			wd, mask, _, namelen = _EVENT_HEADER.unpack_from(raw, offset)
+			wd,mask,_,namelen = _EVENT_HEADER.unpack_from(raw,offset)
 			offset += _EVENT_HEADER.size
-			name = raw[offset:offset + namelen].split(b"\0", 1)[0]
+			name = raw[offset:offset + namelen].split(b"\0",1)[0]
 			offset += (namelen + 3) & ~3
 			base = self.dirs.get(wd)
 			if base is not None:
@@ -176,8 +176,8 @@ def http_get_json(url, headers=None):
 	default with `403 error code: 1010`.
 	"""
 	request_headers = dict(headers or {})
-	request_headers.setdefault("Accept", "application/json")
-	request_headers.setdefault("User-Agent", USER_AGENT)
+	request_headers.setdefault("Accept","application/json")
+	request_headers.setdefault("User-Agent",USER_AGENT)
 	request = urllib.request.Request(url, headers=request_headers)
 	try:
 		with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
@@ -243,7 +243,7 @@ def read_credentials(db_path=None):
 
 def _parse_time(text):
 	"""An ISO timestamp with an explicit zone; `Z` is `+00:00`."""
-	if not isinstance(text, str):
+	if not isinstance(text,str):
 		raise ValueError("time is not a string")
 	value = text[:-1] + "+00:00" if text.endswith("Z") else text
 	parsed = datetime.datetime.fromisoformat(value)
@@ -266,7 +266,7 @@ def days_left(value=None, now=None):
 	when given a dict it reads the precomputed count or the `end`/`now`
 	fields. Returns an `int` or `None`.
 	"""
-	if isinstance(value, dict):
+	if isinstance(value,dict):
 		if "days_left" in value and value.get("days_left") is not None:
 			return value.get("days_left")
 		if "go" in value:
@@ -274,8 +274,8 @@ def days_left(value=None, now=None):
 		end = value.get("end")
 		if now is None:
 			now = value.get("now")
-		return _days_left(end, now) if now is not None else value.get("days_left")
-	return _days_left(value, now)
+		return _days_left(end,now) if now is not None else value.get("days_left")
+	return _days_left(value,now)
 
 # Aliases for the same quantity, under the names a caller might use.
 days_until_refresh = days_left
@@ -336,7 +336,7 @@ def go_quota(credential, now, fetch):
 		"period_start": access["startsAt"],
 		"limit": limit,
 		"used": used,
-		"days_left": _days_left(end, now),
+		"days_left": _days_left(end,now),
 	}
 
 def openrouter_quota(credential, fetch):
@@ -348,7 +348,7 @@ def openrouter_quota(credential, fetch):
 	except (_HTTPFailure, LookupError, TypeError, ValueError, OSError):
 		return {"state": "unavailable"}
 	try:
-		payload = data["data"] if isinstance(data, dict) and "data" in data else data
+		payload = data["data"] if isinstance(data,dict) and "data" in data else data
 		daily = payload["free_model_daily_requests"]
 		return {"state": "ok", "used": int(daily["used"]), "limit": int(daily["limit"])}
 	except (KeyError, TypeError, ValueError):
@@ -356,7 +356,7 @@ def openrouter_quota(credential, fetch):
 
 def _to_microcents(value):
 	"""A dollar or microcent amount as microcents."""
-	if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+	if isinstance(value,bool) or not isinstance(value, (int, float, str)):
 		return None
 	try:
 		number = float(value)
@@ -378,9 +378,9 @@ def _parse_time_any(value):
 		if value.tzinfo is None:
 			value = value.replace(tzinfo=datetime.timezone.utc)
 		return value
-	if isinstance(value, str):
+	if isinstance(value,str):
 		return _parse_time(value)
-	if isinstance(value, (int, float)) and not isinstance(value, bool):
+	if isinstance(value, (int, float)) and not isinstance(value,bool):
 		# Heuristic: milliseconds vs seconds.
 		number = value / 1000.0 if value > 10_000_000_000 else value
 		return datetime.datetime.fromtimestamp(number, tz=datetime.timezone.utc)
@@ -389,7 +389,7 @@ def _parse_time_any(value):
 def _cursor_config(config=None, state_path=None, **kwargs):
 	"""Merge a cursor configuration from all the places it may come from."""
 	merged = {}
-	if isinstance(config, dict):
+	if isinstance(config,dict):
 		merged.update(config)
 	for key in ("cursor_limit", "other_limit", "period_end", "period_start",
 				"period_days", "period_months", "period_length",
@@ -397,7 +397,7 @@ def _cursor_config(config=None, state_path=None, **kwargs):
 		if key in kwargs and kwargs[key] is not None:
 			merged[key] = kwargs[key]
 	if state_path is not None:
-		stored = _load_day_state(state_path, "cursor")
+		stored = _load_day_state(state_path,"cursor")
 		for field in ("cursor_limit", "other_limit", "period_end", "period_days",
 			"period_months", "period_length", "period_length_days", "period_start"):
 			if field in stored and field not in merged:
@@ -420,33 +420,33 @@ def _cursor_period(config, now):
 		config.get("startsAt"))))
 	if end is None:
 		# Default: the next 16th, the Cursor reset the human named.
-		year, month = now.year, now.month
+		year,month = now.year, now.month
 		day = 16
 		try:
-			end = datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
+			end = datetime.datetime(year,month,day, tzinfo=datetime.timezone.utc)
 		except ValueError:
-			end = datetime.datetime(year, month, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=15)
+			end = datetime.datetime(year,month,1, tzinfo=datetime.timezone.utc) + datetime.timedelta(days=15)
 		if end <= now:
 			if month == 12:
-				end = datetime.datetime(year + 1, 1, 16, tzinfo=datetime.timezone.utc)
+				end = datetime.datetime(year + 1, 1,16, tzinfo=datetime.timezone.utc)
 			else:
 				end = datetime.datetime(year, month + 1, 16, tzinfo=datetime.timezone.utc)
 	if start is None:
-		start = _shift_period(end, -1, days, months)
+		start = _shift_period(end, -1, days,months)
 	# Roll forward while the period has ended.
 	while now >= end:
-		start = _shift_period(start, 1, days, months)
-		end = _shift_period(end, 1, days, months)
+		start = _shift_period(start,1,days,months)
+		end = _shift_period(end,1,days,months)
 	# Roll backward if we overshot (now before the period).
 	while now < start:
-		start = _shift_period(start, -1, days, months)
-		end = _shift_period(end, -1, days, months)
+		start = _shift_period(start, -1, days,months)
+		end = _shift_period(end, -1, days,months)
 	return start, end
 
 def _cursor_days(config):
 	"""The fixed period length in days; 30 unless configured otherwise."""
 	value = config.get("period_days", config.get("period_length_days",
-		config.get("period_length", 30)))
+		config.get("period_length",30)))
 	try:
 		days = int(value)
 	except (TypeError, ValueError):
@@ -472,7 +472,7 @@ def _add_months(value, months):
 	index = value.month - 1 + months
 	year = value.year + index // 12
 	month = index % 12 + 1
-	day = min(value.day, calendar.monthrange(year, month)[1])
+	day = min(value.day, calendar.monthrange(year,month)[1])
 	return value.replace(year=year, month=month, day=day)
 
 def _cursor_used(db_path, start, end):
@@ -491,13 +491,13 @@ def _cursor_used(db_path, start, end):
 			conn.close()
 	except sqlite3.Error:
 		return None
-	for data, time_created in rows:
+	for data,time_created in rows:
 		try:
 			message = json.loads(data)
 		except (TypeError, ValueError):
 			continue
 		model = message.get("model")
-		if not isinstance(model, dict) or model.get("providerID") != "cursor":
+		if not isinstance(model,dict) or model.get("providerID") != "cursor":
 			continue
 		try:
 			created = float(time_created) / 1000.0
@@ -523,11 +523,11 @@ def _cursor_pool_usage(db_path, start, end):
 	end_ts = end.timestamp()
 	cursor_pool = 0.0
 	other_pool = 0.0
-	for created, model_id, cost, tokens in collected:
+	for created,model_id,cost,tokens in collected:
 		if not (start_ts <= created < end_ts):
 			continue
 		cursor_model = _is_cursor_model(model_id)
-		charge = cost if cursor_model else _cursor_charge(cost, tokens)
+		charge = cost if cursor_model else _cursor_charge(cost,tokens)
 		if cursor_model:
 			cursor_pool += charge
 		else:
@@ -556,7 +556,7 @@ def _cursor_collect(db_path):
 			conn.close()
 	except sqlite3.Error:
 		return None
-	for model_id, time_created, cost, input_tokens, output_tokens, reasoning, cache_read, cache_write in rows:
+	for model_id,time_created,cost,input_tokens,output_tokens,reasoning,cache_read,cache_write in rows:
 		try:
 			created = float(time_created) / 1000.0
 		except (TypeError, ValueError):
@@ -565,7 +565,7 @@ def _cursor_collect(db_path):
 			value = float(cost) if cost is not None else 0.0
 		except (TypeError, ValueError):
 			value = 0.0
-		tokens = _token_counts(input_tokens, output_tokens, reasoning, cache_read, cache_write)
+		tokens = _token_counts(input_tokens,output_tokens,reasoning,cache_read,cache_write)
 		collected.append((created, str(model_id or ""), value, tokens))
 	return collected
 
@@ -582,7 +582,7 @@ def _token_counts(input_tokens, output_tokens, reasoning, cache_read, cache_writ
 			counts.append(max(0, int(value or 0)))
 		except (TypeError, ValueError):
 			counts.append(0)
-	input_count, output_count, reasoning_count, cache_read_count, cache_write_count = counts
+	input_count,output_count,reasoning_count,cache_read_count,cache_write_count = counts
 	return (input_count, output_count + reasoning_count, cache_read_count, cache_write_count)
 
 def _is_cursor_model(model_id):
@@ -605,7 +605,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		if isinstance(value, datetime.datetime):
 			if now is None:
 				now = value
-		elif isinstance(value, dict):
+		elif isinstance(value,dict):
 			if config is None and ("cursor_limit" in value or "other_limit" in value
 					or "limit" in value or "period_end" in value
 					or "period_start" in value or "end" in value or "start" in value):
@@ -614,7 +614,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 				db_path = value["db_path"]
 			elif state_path is None and "state_path" in value:
 				state_path = value["state_path"]
-		elif isinstance(value, str):
+		elif isinstance(value,str):
 			if db_path is None:
 				db_path = value
 			elif state_path is None:
@@ -631,8 +631,8 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		config["other_limit"] = other_limit
 	if limit is not None:
 		config = dict(config or {})
-		config.setdefault("cursor_limit", limit)
-		config.setdefault("other_limit", limit)
+		config.setdefault("cursor_limit",limit)
+		config.setdefault("other_limit",limit)
 	if period_end is not None:
 		config = dict(config or {})
 		config["period_end"] = period_end
@@ -651,8 +651,8 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 	if not collected and not merged:
 		# No Cursor messages and no configuration: Cursor is not in use here.
 		return {"state": "absent"}
-	raw_pool_limit = merged.get("cursor_limit", CURSOR_POOL_LIMIT)
-	raw_other_limit = merged.get("other_limit", CURSOR_OTHER_LIMIT)
+	raw_pool_limit = merged.get("cursor_limit",CURSOR_POOL_LIMIT)
+	raw_other_limit = merged.get("other_limit",CURSOR_OTHER_LIMIT)
 	pool_limit = _to_microcents(raw_pool_limit)
 	other_limit = _to_microcents(raw_other_limit)
 	if pool_limit is None:
@@ -661,7 +661,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 	if other_limit is None:
 		raw_other_limit = CURSOR_OTHER_LIMIT
 		other_limit = _to_microcents(raw_other_limit)
-	start, end = _cursor_period(merged, now)
+	start,end = _cursor_period(merged,now)
 	months = _cursor_months(merged)
 	days = int(round((end - start).total_seconds() / 86400))
 	start_ts = start.timestamp()
@@ -675,7 +675,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		hour=0, minute=0, second=0, microsecond=0).timestamp()
 	# The previous period's bounds, used to carry today's pre-reset spend
 	# across a period boundary the way Go carries its meter.
-	prev_start_ts = _shift_period(start, -1, days, months).timestamp()
+	prev_start_ts = _shift_period(start, -1, days,months).timestamp()
 	used_dollars = 0.0
 	day_dollars = 0.0
 	pre_day_dollars = 0.0
@@ -685,10 +685,10 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 	other_pool_dollars = 0.0
 	other_pool_day_dollars = 0.0
 	other_pool_pre_day_dollars = 0.0
-	for created, model_id, cost, tokens in collected:
+	for created,model_id,cost,tokens in collected:
 		if start_ts <= created < end_ts:
 			cursor_model = _is_cursor_model(model_id)
-			charge = cost if cursor_model else _cursor_charge(cost, tokens)
+			charge = cost if cursor_model else _cursor_charge(cost,tokens)
 			today = created >= today_start_ts
 			used_dollars += charge
 			if today:
@@ -705,7 +705,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		# reset so `today` stays continuous instead of dropping to zero.
 		if prev_start_ts <= created < start_ts and created >= utc_midnight_ts:
 			cursor_model = _is_cursor_model(model_id)
-			charge = cost if cursor_model else _cursor_charge(cost, tokens)
+			charge = cost if cursor_model else _cursor_charge(cost,tokens)
 			pre_day_dollars += charge
 			if cursor_model:
 				cursor_pool_pre_day_dollars += charge
@@ -725,11 +725,11 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		"period_start": start.isoformat(),
 		"limit": pool_limit + other_limit,
 		"used": used_micro,
-		"days_left": _days_left(end, now),
+		"days_left": _days_left(end,now),
 		"cursor_used": cursor_pool_micro,
 		"other_used": other_pool_micro,
 	}
-	baseline = update_day_state(state_path, source, now, key="cursor", day_used=day_micro)
+	baseline = update_day_state(state_path,source,now, key="cursor", day_used=day_micro)
 	# Per-pool day baselines, so each pool gets its own pace/today.
 	cursor_pool_source = {
 		"state": "ok",
@@ -739,7 +739,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		"period_start": start.isoformat(),
 		"limit": pool_limit,
 		"used": cursor_pool_micro,
-		"days_left": _days_left(end, now),
+		"days_left": _days_left(end,now),
 	}
 	other_pool_source = {
 		"state": "ok",
@@ -749,15 +749,15 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		"period_start": start.isoformat(),
 		"limit": other_limit,
 		"used": other_pool_micro,
-		"days_left": _days_left(end, now),
+		"days_left": _days_left(end,now),
 	}
-	cursor_pool_baseline = update_day_state(state_path, cursor_pool_source, now, key="cursor_pool", day_used=cursor_pool_day_micro)
-	other_pool_baseline = update_day_state(state_path, other_pool_source, now, key="cursor_other", day_used=other_pool_day_micro)
+	cursor_pool_baseline = update_day_state(state_path,cursor_pool_source,now, key="cursor_pool", day_used=cursor_pool_day_micro)
+	other_pool_baseline = update_day_state(state_path,other_pool_source,now, key="cursor_other", day_used=other_pool_day_micro)
 	if state_path is not None:
 		# Persist the configuration alongside the day state.
 		try:
-			stored = _load_day_state(state_path, "cursor")
-			stored.pop("limit", None)
+			stored = _load_day_state(state_path,"cursor")
+			stored.pop("limit",None)
 			stored["cursor_limit"] = raw_pool_limit
 			stored["other_limit"] = raw_other_limit
 			stored["period_end"] = end.isoformat()
@@ -765,11 +765,11 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 			if months:
 				stored["period_months"] = months
 			else:
-				stored.pop("period_months", None)
+				stored.pop("period_months",None)
 			stored["period_start"] = start.isoformat()
 			stored["cursor_used"] = cursor_pool_micro
 			stored["other_used"] = other_pool_micro
-			_write_day_state(state_path, stored, "cursor")
+			_write_day_state(state_path,stored,"cursor")
 		except (OSError, TypeError, ValueError):
 			pass
 	return {
@@ -782,7 +782,7 @@ def cursor_quota(*args, now=None, db_path=None, config=None, state_path=None, pe
 		"cursor_limit": pool_limit,
 		"other_limit": other_limit,
 		"used": used_micro,
-		"days_left": _days_left(end, now),
+		"days_left": _days_left(end,now),
 		"day_start_used": baseline,
 		"cursor_used": cursor_pool_micro,
 		"other_used": other_pool_micro,
@@ -832,7 +832,7 @@ def compute_pace(go, day_start_used, now):
 			if days_remaining <= 0:
 				days_remaining = 1.0
 			else:
-				days_remaining = max(days_remaining, 1.0)
+				days_remaining = max(days_remaining,1.0)
 			daily_budget = remaining / days_remaining
 			if daily_budget > 0:
 				pace["today"] = (used - day_start_used) / daily_budget * 100
@@ -841,7 +841,7 @@ def compute_pace(go, day_start_used, now):
 
 def _number(value):
 	"""A stored timestamp or meter reading, or `None` when it is not a number."""
-	if isinstance(value, bool) or not isinstance(value, (int, float)):
+	if isinstance(value,bool) or not isinstance(value, (int, float)):
 		return None
 	return value
 
@@ -852,10 +852,10 @@ def _load_day_state(state_path, key="go"):
 			state = json.load(file)
 	except (OSError, TypeError, ValueError):
 		return {}
-	if not isinstance(state, dict):
+	if not isinstance(state,dict):
 		return {}
 	value = state.get(key)
-	return value if isinstance(value, dict) else {}
+	return value if isinstance(value,dict) else {}
 
 def _write_day_state(state_path, go_state, key="go"):
 	"""Replace the state for `key` atomically, preserving the other keys."""
@@ -865,17 +865,17 @@ def _write_day_state(state_path, go_state, key="go"):
 	try:
 		with open(path, encoding="utf-8") as file:
 			loaded = json.load(file)
-		if isinstance(loaded, dict):
+		if isinstance(loaded,dict):
 			existing = loaded
 	except (OSError, TypeError, ValueError):
 		existing = {}
 	existing["version"] = 1
 	existing[key] = go_state
 	temporary = path.with_name(path.name + ".tmp")
-	with open(temporary, "w", encoding="utf-8") as file:
-		json.dump(existing, file, sort_keys=True)
+	with open(temporary,"w", encoding="utf-8") as file:
+		json.dump(existing,file, sort_keys=True)
 		file.write("\n")
-	os.replace(temporary, path)
+	os.replace(temporary,path)
 
 def update_day_state(state_path, go, now, key="go", day_used=None):
 	"""The reading today is measured against, persisted for the next run.
@@ -894,7 +894,7 @@ def update_day_state(state_path, go, now, key="go", day_used=None):
 	"""
 	if go["state"] != "ok":
 		return None
-	stored = _load_day_state(state_path, key)
+	stored = _load_day_state(state_path,key)
 	utc = now.astimezone(datetime.timezone.utc)
 	today = utc.date().isoformat()
 	last_used = _number(stored.get("last_used"))
@@ -926,7 +926,7 @@ def update_day_state(state_path, go, now, key="go", day_used=None):
 			state[field] = stored[field]
 	if state_path is not None:
 		try:
-			_write_day_state(state_path, state, key)
+			_write_day_state(state_path,state,key)
 		except (OSError, TypeError, ValueError):
 			pass
 	return baseline
@@ -941,7 +941,7 @@ def sample_quota(now=None, state_path=None, fetch=None, db_path=None, cursor_con
 		now = datetime.datetime.now().astimezone()
 	read = fetch or http_get_json
 	credentials = read_credentials(db_path)
-	go = go_quota(credentials["go"], now, read)
+	go = go_quota(credentials["go"], now,read)
 	openrouter = openrouter_quota(credentials["openrouter"], read)
 	state_path = state_path or STATE_PATH
 	cursor = cursor_quota(
@@ -950,7 +950,7 @@ def sample_quota(now=None, state_path=None, fetch=None, db_path=None, cursor_con
 		config=cursor_config,
 		state_path=state_path,
 	)
-	go_baseline = update_day_state(state_path, go, now, key="go") if go["state"] == "ok" else None
+	go_baseline = update_day_state(state_path,go,now, key="go") if go["state"] == "ok" else None
 	if cursor.get("state") == "ok":
 		cursor_baseline = cursor.get("day_start_used")
 		pace_source = cursor
@@ -958,20 +958,20 @@ def sample_quota(now=None, state_path=None, fetch=None, db_path=None, cursor_con
 	else:
 		pace_source = go
 		pace_baseline = go_baseline
-	pace = compute_pace(pace_source, pace_baseline, now) if pace_source.get("state") == "ok" else {
+	pace = compute_pace(pace_source,pace_baseline,now) if pace_source.get("state") == "ok" else {
 		"used_percent": None, "overall": None, "today": None, "days_left": None,
 	}
 	# Each source carries its own pace/today for display.
-	go_pace = compute_pace(go, go_baseline, now) if go["state"] == "ok" else None
+	go_pace = compute_pace(go,go_baseline,now) if go["state"] == "ok" else None
 	cursor_pace = compute_pace(cursor, cursor.get("day_start_used"), now) if cursor.get("state") == "ok" else None
 	cursor_pool_source = None
 	other_pool_source = None
 	if cursor.get("state") == "ok":
 		cursor_pool_source = dict(cursor)
-		cursor_pool_source["used"] = cursor.get("cursor_used", cursor.get("used", 0))
+		cursor_pool_source["used"] = cursor.get("cursor_used", cursor.get("used",0))
 		cursor_pool_source["limit"] = cursor.get("cursor_limit")
 		other_pool_source = dict(cursor)
-		other_pool_source["used"] = cursor.get("other_used", 0)
+		other_pool_source["used"] = cursor.get("other_used",0)
 		other_pool_source["limit"] = cursor.get("other_limit")
 	cursor_pool_pace = compute_pace(cursor_pool_source, cursor.get("cursor_day_start_used"), now) if cursor_pool_source is not None else None
 	other_pool_pace = compute_pace(other_pool_source, cursor.get("other_day_start_used"), now) if other_pool_source is not None else None
@@ -1023,8 +1023,8 @@ def _go_variants(quota, source=None, pace=None, abbreviated=True):
 	limit = _dollars(source["limit"], exact=True)
 	if abbreviated:
 		limit = limit[1:]
-	percent = _percent(pace.get("used_percent") if isinstance(pace, dict) else None)
-	days = _days_left_for(quota, source) if quota is not None else source.get("days_left")
+	percent = _percent(pace.get("used_percent") if isinstance(pace,dict) else None)
+	days = _days_left_for(quota,source) if quota is not None else source.get("days_left")
 	suffix = f" ({days}d left)" if days is not None else ""
 	return [
 		f"{label} {used}/{limit} {percent}{suffix}",
@@ -1049,10 +1049,10 @@ def _cursor_variants(quota, source=None, pace=None, abbreviated=True, kind="curs
 	limit = _dollars(source["limit"], exact=True)
 	if abbreviated:
 		limit = limit[1:]
-	percent = _percent(pace.get("used_percent") if isinstance(pace, dict) else None)
+	percent = _percent(pace.get("used_percent") if isinstance(pace,dict) else None)
 	days = source.get("days_left")
 	if days is None and quota is not None:
-		days = _days_left_for(quota, source)
+		days = _days_left_for(quota,source)
 	suffix = f" ({days}d left)" if days is not None else ""
 	return [
 		f"{label} {used}/{limit} {percent}{suffix}",
@@ -1074,7 +1074,7 @@ def _quota_fields(quota, abbreviated):
 		limit = _dollars(go["limit"], exact=True)
 		if abbreviated:
 			limit = limit[1:]
-		days = _days_left_for(quota, go)
+		days = _days_left_for(quota,go)
 		day_suffix = f" ({days}d left)" if days is not None else ""
 		fields.append(f"{label} {used}/{limit} {_percent(pace.get('used_percent'))}{day_suffix}")
 		if pace.get("overall") is not None:
@@ -1121,21 +1121,21 @@ def _source_fields(source, pace, abbreviated, primary, kind):
 		limit = _dollars(source["limit"], exact=True)
 		if abbreviated:
 			limit = limit[1:]
-		if isinstance(pace, dict):
+		if isinstance(pace,dict):
 			used_percent = pace.get("used_percent")
 		else:
 			used_percent = None
 		if used_percent is None and source.get("state") == "ok":
 			source_limit = source.get("limit") or 0
 			if source_limit > 0:
-				used_percent = source.get("used", 0) / source_limit * 100
+				used_percent = source.get("used",0) / source_limit * 100
 		percent = _percent(used_percent)
 		days = source.get("days_left")
 		if days is None:
 			days = _days_left_for({"go": source, "pace": pace or {}}, source) if kind == "go" else None
 		suffix = f" ({days}d left)" if days is not None else ""
 		fields.append(f"{label} {used}/{limit} {percent}{suffix}")
-		if primary and isinstance(pace, dict):
+		if primary and isinstance(pace,dict):
 			if pace.get("overall") is not None:
 				fields.append(f"p {round(pace['overall'])}" if abbreviated else f"pace {round(pace['overall'])}%/d")
 			if pace.get("today") is not None:
@@ -1161,13 +1161,13 @@ def _or_fields(source, abbreviated):
 def _fit_source(title, full, abbr, variants, width):
 	"""Pick the field list that fits, trying full, abbreviated, drops, variants."""
 	if title is not None:
-		if full and len(_quota_text(title, full, width)) <= width:
+		if full and len(_quota_text(title,full,width)) <= width:
 			return full, True
-		if abbr and len(_quota_text(title, abbr, width)) <= width:
+		if abbr and len(_quota_text(title,abbr,width)) <= width:
 			return abbr, True
 		fields = list(abbr)
 		while fields:
-			if len(_quota_text(title, fields, width)) <= width:
+			if len(_quota_text(title,fields,width)) <= width:
 				return fields, True
 			fields.pop()
 		for variant in variants or []:
@@ -1201,7 +1201,7 @@ def quota_line(quota, width, changed_ago=None):
 	counter leaves, so the two never meet.
 	"""
 	title = f"=== {NAME} ==="
-	counter = _counter_line(changed_ago, width)
+	counter = _counter_line(changed_ago,width)
 	if quota is None:
 		lines = [title if len(title) <= width else title[:width]]
 		if counter is not None:
@@ -1221,23 +1221,23 @@ def quota_line(quota, width, changed_ago=None):
 
 	sources = []
 	if go.get("state") != "absent":
-		full = _source_fields(go, go_pace, False, True, "go")
-		abbr = _source_fields(go, go_pace, True, True, "go")
-		variants = _go_variants(quota, go, go_pace, True)
+		full = _source_fields(go,go_pace,False,True,"go")
+		abbr = _source_fields(go,go_pace,True,True,"go")
+		variants = _go_variants(quota,go,go_pace,True)
 		sources.append(("go", full, abbr, variants))
 	if cursor.get("state") == "ok":
 		cursor_pool_source = {
 			"state": "ok",
 			"product": "cursor",
 			"limit": cursor.get("cursor_limit"),
-			"used": cursor.get("cursor_used", 0),
+			"used": cursor.get("cursor_used",0),
 			"days_left": cursor.get("days_left"),
 		}
 		other_pool_source = {
 			"state": "ok",
 			"product": "cursor",
 			"limit": cursor.get("other_limit"),
-			"used": cursor.get("other_used", 0),
+			"used": cursor.get("other_used",0),
 			"days_left": cursor.get("days_left"),
 		}
 		cursor_pool_pace = (quota or {}).get("cursor_pool_pace")
@@ -1247,30 +1247,30 @@ def quota_line(quota, width, changed_ago=None):
 			cursor_pool_pace = compute_pace(cursor_pool_source, cursor.get("cursor_day_start_used"), now)
 		if other_pool_pace is None:
 			other_pool_pace = compute_pace(other_pool_source, cursor.get("other_day_start_used"), now)
-		full = _source_fields(cursor_pool_source, cursor_pool_pace, False, True, "cursor")
-		abbr = _source_fields(cursor_pool_source, cursor_pool_pace, True, True, "cursor")
-		variants = _cursor_variants(quota, cursor_pool_source, cursor_pool_pace, True, "cursor")
+		full = _source_fields(cursor_pool_source,cursor_pool_pace,False,True,"cursor")
+		abbr = _source_fields(cursor_pool_source,cursor_pool_pace,True,True,"cursor")
+		variants = _cursor_variants(quota,cursor_pool_source,cursor_pool_pace,True,"cursor")
 		sources.append(("cursor", full, abbr, variants))
-		full = _source_fields(other_pool_source, other_pool_pace, False, True, "cursor_other")
-		abbr = _source_fields(other_pool_source, other_pool_pace, True, True, "cursor_other")
-		variants = _cursor_variants(quota, other_pool_source, other_pool_pace, True, "cursor_other")
+		full = _source_fields(other_pool_source,other_pool_pace,False,True,"cursor_other")
+		abbr = _source_fields(other_pool_source,other_pool_pace,True,True,"cursor_other")
+		variants = _cursor_variants(quota,other_pool_source,other_pool_pace,True,"cursor_other")
 		sources.append(("cursor_other", full, abbr, variants))
 	elif cursor.get("state") == "unavailable":
 		sources.append(("cursor", ["Cursor ?"], ["C ?"], []))
 	if openrouter.get("state") != "absent":
-		full = _or_fields(openrouter, False)
-		abbr = _or_fields(openrouter, True)
+		full = _or_fields(openrouter,False)
+		abbr = _or_fields(openrouter,True)
 		sources.append(("openrouter", full, abbr, []))
 
 	lines = []
 	title_used = False
 	counter_pending = counter is not None
-	for _kind, full, abbr, variants in sources:
+	for _kind,full,abbr,variants in sources:
 		use_title = not title_used
 		line_width = width - len(counter) - 1 if counter_pending and not use_title else width
-		fields, used_title = _fit_source(title if use_title else None, full, abbr, variants, line_width)
+		fields,used_title = _fit_source(title if use_title else None, full,abbr,variants,line_width)
 		if used_title and fields:
-			lines.append(_quota_text(title, fields, width))
+			lines.append(_quota_text(title,fields,width))
 			title_used = True
 		elif fields:
 			block = " · ".join(fields)
@@ -1400,9 +1400,9 @@ class StatsCache:
 			count = conn.execute(_WINDOW_COUNT_QUERY, (cutoff,)).fetchone()[0]
 			if (self._window_count != count
 					or time.monotonic() - self._reconciled_at >= _RECONCILE_SECONDS):
-				self._reconcile(conn, cutoff)
+				self._reconcile(conn,cutoff)
 			else:
-				self._read_tail(conn, cutoff)
+				self._read_tail(conn,cutoff)
 		finally:
 			conn.close()
 		self._window_count = count
@@ -1422,7 +1422,7 @@ class StatsCache:
 		if stats is None:
 			stats = _stats_entry(time.time())
 			self._by_model[row[0]] = stats
-		_fold_row(stats, row, 1)
+		_fold_row(stats,row,1)
 		if row[_FINISH_INDEX] is None:
 			self._open.add(message_id)
 		if self._oldest is None or row[1] < self._oldest:
@@ -1430,14 +1430,14 @@ class StatsCache:
 
 	def _forget(self, message_id):
 		"""Drop a row from the cache and subtract it from its model's sums."""
-		row = self._rows.pop(message_id, None)
+		row = self._rows.pop(message_id,None)
 		if row is None:
 			return
 		self._open.discard(message_id)
 		stats = self._by_model.get(row[0])
 		if stats is None:
 			return
-		_fold_row(stats, row, -1)
+		_fold_row(stats,row, -1)
 		if _is_refusal(row[8], row[9]) and stats["last_refusal"] == row[1]:
 			remaining = [other[1] for other in self._rows.values()
 				if other[0] == row[0] and _is_refusal(other[8], other[9])]
@@ -1447,7 +1447,7 @@ class StatsCache:
 		"""Forget the rows that have slid out of the window."""
 		if self._oldest is None or self._oldest >= cutoff:
 			return
-		for message_id in [message_id for message_id, row in self._rows.items()
+		for message_id in [message_id for message_id,row in self._rows.items()
 				if row[1] < cutoff]:
 			self._forget(message_id)
 		self._oldest = min((row[1] for row in self._rows.values()), default=None)
@@ -1455,9 +1455,9 @@ class StatsCache:
 	def _reconcile(self, conn, cutoff):
 		"""Re-read the window's change stamps, and forget the rows that are gone."""
 		stamps = dict(conn.execute(_WINDOW_STAMPS_QUERY, (cutoff,)))
-		changed = [message_id for message_id, stamp in stamps.items()
+		changed = [message_id for message_id,stamp in stamps.items()
 			if self._stamps.get(message_id) != stamp]
-		for message_id, stamp, *row in _rows_by_id(conn, changed):
+		for message_id,stamp,*row in _rows_by_id(conn,changed):
 			self._remember(message_id, tuple(row))
 			self._stamps[message_id] = stamp
 		for message_id in [message_id for message_id in self._rows
@@ -1470,10 +1470,10 @@ class StatsCache:
 		"""Re-read the recently created rows and the messages still being written."""
 		since = max(cutoff, (time.time() - _TAIL_SECONDS) * 1000)
 		fetched = conn.execute(_TAIL_ROWS_QUERY, (since,)).fetchall()
-		seen = {message_id for message_id, *_rest in fetched}
+		seen = {message_id for message_id,*_rest in fetched}
 		fetched += _rows_by_id(conn, [message_id for message_id in self._open
 			if message_id not in seen])
-		for message_id, stamp, *row in fetched:
+		for message_id,stamp,*row in fetched:
 			if self._stamps.get(message_id) == stamp:
 				continue
 			self._remember(message_id, tuple(row))
@@ -1496,13 +1496,13 @@ def elapsed_text(seconds):
 	seconds = max(0, int(seconds))
 	if seconds < 60:
 		return f"{seconds}s"
-	minutes, seconds = divmod(seconds, 60)
+	minutes,seconds = divmod(seconds,60)
 	if minutes < 60:
 		return f"{minutes}m{seconds:02d}s"
-	hours, minutes = divmod(minutes, 60)
+	hours,minutes = divmod(minutes,60)
 	if hours < 24:
 		return f"{hours}h{minutes:02d}m"
-	days, hours = divmod(hours, 24)
+	days,hours = divmod(hours,24)
 	return f"{days}d{hours:02d}h"
 
 def _counter_line(changed_ago, width):
@@ -1547,11 +1547,11 @@ def _fold_row(stats, row, sign):
 	maxima are only raised here; the caller lowers them when the row that held
 	the maximum goes away, because the remaining rows are its to know.
 	"""
-	(model, created, token_in, token_out, token_total,
-	 token_reasoning, cache_read, cache_write,
-	 error_type, error_message, finish, session_id) = row
+	(model,created,token_in,token_out,token_total,
+	 token_reasoning,cache_read,cache_write,
+	 error_type,error_message,finish,session_id) = row
 	stats["msgs"] += sign
-	for key, value in (("input", token_in), ("output", token_out),
+	for key,value in (("input", token_in), ("output", token_out),
 			("total", token_total), ("reasoning", token_reasoning),
 			("cache_read", cache_read), ("cache_write", cache_write)):
 		if value is not None:
@@ -1559,7 +1559,7 @@ def _fold_row(stats, row, sign):
 	if sign > 0:
 		stats["first_seen"] = min(stats["first_seen"], created)
 		stats["last_seen"] = max(stats["last_seen"], created)
-	if _is_refusal(error_type, error_message):
+	if _is_refusal(error_type,error_message):
 		stats["refusals"] += sign
 		if sign > 0:
 			stats["last_refusal"] = max(stats["last_refusal"], created)
@@ -1585,7 +1585,7 @@ def aggregate(rows, now):
 		if stats is None:
 			stats = _stats_entry(now)
 			by_model[model] = stats
-		_fold_row(stats, row, 1)
+		_fold_row(stats,row,1)
 	return by_model
 
 def used_models(by_model):
@@ -1697,9 +1697,9 @@ def render_table(by_model, now, show_tokens=True, col_w=None, show_extra=False, 
 		line = f"{fit_cell(model,col_w):<{col_w}}"
 		for name,width in columns:
 			if name == "Chg":
-				line += "  " + f"{fit_cell(elapsed_text((changed_ages or {}).get(model, 0)), width):>{width}}"
+				line += "  " + f"{fit_cell(elapsed_text((changed_ages or {}).get(model,0)), width):>{width}}"
 			else:
-				line += "  " + cell(by_model[model], name, width, now)
+				line += "  " + cell(by_model[model], name,width,now)
 		lines.append(line)
 	if more:
 		lines.append(overflow_note(more))
@@ -1764,12 +1764,12 @@ def stats_view(rows, now, by_model=None):
 	`by_model` is the window's sums when the caller already has them (the
 	watch keeps them current); without one they are aggregated from `rows`.
 	"""
-	window_stats = by_model if by_model is not None else aggregate(rows, now)
+	window_stats = by_model if by_model is not None else aggregate(rows,now)
 	utc_midnight = datetime.datetime.now(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
 	today_cutoff = utc_midnight.timestamp()
 	today_rows = [(m, c, ti, to, tt, tr, cr, cw, s, en, f, sid)
-		for m, c, ti, to, tt, tr, cr, cw, s, en, f, sid in rows if c >= today_cutoff]
-	return aggregate(today_rows, now), window_stats
+		for m,c,ti,to,tt,tr,cr,cw,s,en,f,sid in rows if c >= today_cutoff]
+	return aggregate(today_rows,now), window_stats
 
 def _stat_numbers(stats):
 	"""The numbers a model's row shows, in display order; the ages are left out."""
@@ -1827,7 +1827,7 @@ def update_model_ages(times, keys, now):
 		if name not in keys:
 			del times[name]
 	ages = {}
-	for name, key in keys.items():
+	for name,key in keys.items():
 		seen = times.get(name)
 		if seen is None or seen[0] != key:
 			times[name] = (key, now)
@@ -1854,7 +1854,7 @@ def render_view(today_stats, window_stats, now, height=None, width=None, quota=N
 			width = size.columns
 	today_count = len(used_models(today_stats))
 	window_count = len(used_models(window_stats))
-	quota_text = quota_line(quota, width, changed_ago)
+	quota_text = quota_line(quota,width,changed_ago)
 	header = quota_text
 	overhead = 5 + len(quota_text.splitlines())
 	if height < overhead:
@@ -1863,10 +1863,10 @@ def render_view(today_stats, window_stats, now, height=None, width=None, quota=N
 		# truncated table must never be mistaken for the whole truth.
 		if not today_count and not window_count:
 			return f"{NAME}: no agents active"
-		return f"{NAME}: {plural(today_count, 'model')} today, {plural(window_count, 'model')} in window"
+		return f"{NAME}: {plural(today_count,'model')} today, {plural(window_count,'model')} in window"
 	if not window_stats:
 		return f"{header}\n\nno agents active in window"
-	columns, col_w = fit_columns(width, SHOW_EXTRA, show_change=model_ages is not None)
+	columns,col_w = fit_columns(width,SHOW_EXTRA, show_change=model_ages is not None)
 	today_title = "=== Models (Today) ==="
 	window_title = "=== Models (Window) ==="
 	# A title that no longer fits gives way to the short name; the column
@@ -1875,11 +1875,11 @@ def render_view(today_stats, window_stats, now, height=None, width=None, quota=N
 		today_title = "Today"
 	if len(window_title) > col_w:
 		window_title = "Window"
-	today_allowance, window_allowance = section_allowances(height, today_count, window_count, overhead)
-	today_cap = row_cap(today_count, today_allowance)
-	window_cap = row_cap(window_count, window_allowance)
-	today_text = render_table(today_stats, now, show_tokens=True, col_w=col_w, show_extra=SHOW_EXTRA, max_models=today_cap, title=today_title, columns=columns, changed_ages=model_ages)
-	window_text = render_table(window_stats, now, show_tokens=True, col_w=col_w, show_extra=SHOW_EXTRA, max_models=window_cap, title=window_title, columns=columns, changed_ages=model_ages)
+	today_allowance,window_allowance = section_allowances(height,today_count,window_count,overhead)
+	today_cap = row_cap(today_count,today_allowance)
+	window_cap = row_cap(window_count,window_allowance)
+	today_text = render_table(today_stats,now, show_tokens=True, col_w=col_w, show_extra=SHOW_EXTRA, max_models=today_cap, title=today_title, columns=columns, changed_ages=model_ages)
+	window_text = render_table(window_stats,now, show_tokens=True, col_w=col_w, show_extra=SHOW_EXTRA, max_models=window_cap, title=window_title, columns=columns, changed_ages=model_ages)
 	return (
 		f"{header}\n"
 		f"{today_text}"
@@ -1888,8 +1888,8 @@ def render_view(today_stats, window_stats, now, height=None, width=None, quota=N
 
 def render(rows, now, height=None, width=None, quota=None, by_model=None, changed_ago=None, model_ages=None):
 	"""The whole display from the rows: `stats_view`, then `render_view`."""
-	today_stats, window_stats = stats_view(rows, now, by_model)
-	return render_view(today_stats, window_stats, now, height, width, quota, changed_ago, model_ages)
+	today_stats,window_stats = stats_view(rows,now,by_model)
+	return render_view(today_stats,window_stats,now,height,width,quota,changed_ago,model_ages)
 
 def db_stamp():
 	values = []
@@ -1903,8 +1903,8 @@ def db_stamp():
 def build_report(window_hours, now, height=None, width=None, quota=None, cache=None, changed_ago=None, model_ages=None):
 	"""The whole display; `cache` keeps the watch from re-reading the window each frame."""
 	if cache is None:
-		return render(load_stats(window_hours * 3600), now, height, width, quota, changed_ago=changed_ago, model_ages=model_ages)
-	return render(cache.load(window_hours * 3600), now, height, width, quota, cache.stats(), changed_ago, model_ages)
+		return render(load_stats(window_hours * 3600), now,height,width,quota, changed_ago=changed_ago, model_ages=model_ages)
+	return render(cache.load(window_hours * 3600), now,height,width,quota, cache.stats(), changed_ago,model_ages)
 
 def draw(text):
 	print(_CLEAR_SCREEN, end="")
@@ -1959,11 +1959,11 @@ def watch(window_hours):
 		cache = StatsCache()
 		model_times = {}
 		now = time.time()
-		today_stats, window_stats = stats_view(cache.load(window_hours * 3600), now, cache.stats())
-		key = visible_key(today_stats, window_stats, quota)
+		today_stats,window_stats = stats_view(cache.load(window_hours * 3600), now, cache.stats())
+		key = visible_key(today_stats,window_stats,quota)
 		changed_at = time.monotonic()
-		ages = update_model_ages(model_times, model_keys(today_stats, window_stats), time.monotonic())
-		draw(render_view(today_stats, window_stats, now, None, None, quota, 0.0, ages))
+		ages = update_model_ages(model_times, model_keys(today_stats,window_stats), time.monotonic())
+		draw(render_view(today_stats,window_stats,now,None,None,quota,0.0,ages))
 		# The terminal's size is part of what is watched: a pane that was resized
 		# has to redraw, or the old layout stays and runs off the edge. The age
 		# counter also ticks while nothing else changes, and the pace changes with
@@ -1979,7 +1979,7 @@ def watch(window_hours):
 				remaining_to_midnight = midnight_due - time.monotonic()
 				if 0 < remaining_to_midnight < timeout:
 					timeout = remaining_to_midnight
-				stamp, changed = _db_changed(watcher, stamp, timeout=timeout)
+				stamp,changed = _db_changed(watcher,stamp, timeout=timeout)
 				dirty = dirty or changed
 				monotonic = time.monotonic()
 				refresh_quota = monotonic >= quota_due or monotonic >= midnight_due
@@ -2003,15 +2003,15 @@ def watch(window_hours):
 				# wakes the next frame instead of being missed.
 				stamp = db_stamp()
 				now = time.time()
-				today_stats, window_stats = stats_view(cache.load(window_hours * 3600), now, cache.stats())
-				fresh_key = visible_key(today_stats, window_stats, quota)
+				today_stats,window_stats = stats_view(cache.load(window_hours * 3600), now, cache.stats())
+				fresh_key = visible_key(today_stats,window_stats,quota)
 				if fresh_key != key:
 					# The counter is a reading of this moment: the frame that
 					# shows the change shows it at zero.
 					key = fresh_key
 					changed_at = time.monotonic()
-				ages = update_model_ages(model_times, model_keys(today_stats, window_stats), time.monotonic())
-				draw(render_view(today_stats, window_stats, now, None, None, quota,
+				ages = update_model_ages(model_times, model_keys(today_stats,window_stats), time.monotonic())
+				draw(render_view(today_stats,window_stats,now,None,None,quota,
 					time.monotonic() - changed_at, ages))
 				last_draw = time.monotonic()
 				dirty = False

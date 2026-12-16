@@ -11,8 +11,8 @@ from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0,REPO)
 
 import xtest
 from tools.taskview import taskview
@@ -25,7 +25,7 @@ def test_the_watch_hides_the_cursor_and_uses_the_alternate_screen():
 	text = out.getvalue()
 	xtest.true(text.startswith("\033[?25l\033[?1049h"), "the screen is taken before the first frame")
 	xtest.true(text.endswith("\033[?25h\033[?1049l"), "the cursor and the old screen come back")
-	xtest.contains("a frame", text)
+	xtest.contains("a frame",text)
 
 def test_the_screen_is_given_back_when_the_body_raises():
 	out = io.StringIO()
@@ -36,7 +36,7 @@ def test_the_screen_is_given_back_when_the_body_raises():
 				raise RuntimeError("boom")
 	except RuntimeError:
 		raised = True
-	xtest.true(raised, "the error still reaches the caller")
+	xtest.true(raised,"the error still reaches the caller")
 	xtest.true(out.getvalue().endswith("\033[?25h\033[?1049l"), "an exception does not leave the pane taken")
 
 def test_inotify_reports_a_write_to_a_watched_file():
@@ -53,7 +53,7 @@ def test_inotify_reports_a_write_to_a_watched_file():
 		finally:
 			watcher.close()
 	xtest.true(
-		any(watched == path and mask & (taskview._IN_CLOSE_WRITE | taskview._IN_MODIFY) for mask, watched in events),
+		any(watched == path and mask & (taskview._IN_CLOSE_WRITE | taskview._IN_MODIFY) for mask,watched in events),
 		f"the write was reported: {events}")
 
 def test_polling_is_the_fallback_when_inotify_is_missing():
@@ -65,7 +65,7 @@ def test_polling_is_the_fallback_when_inotify_is_missing():
 			taskview._Inotify()
 		except OSError:
 			raised = True
-		xtest.true(raised, "no inotify means the caller is told to poll")
+		xtest.true(raised,"no inotify means the caller is told to poll")
 	finally:
 		taskview._libc = saved
 

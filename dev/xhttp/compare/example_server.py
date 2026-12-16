@@ -13,7 +13,7 @@ import os,sys,threading,time
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEV_DIR = os.path.dirname(os.path.dirname(HERE))
 if DEV_DIR not in sys.path:
-	sys.path.insert(0, DEV_DIR)
+	sys.path.insert(0,DEV_DIR)
 
 from xhttp import xhttp
 from xhttp.compare.working_websocket import serve_websocket
@@ -32,7 +32,7 @@ def on_ws_open(client, ctx):
 		active_connections.append(ctx)
 	print(f"WebSocket opened. Active connections: {len(active_connections)}")
 	# Send welcome message
-	send_ws_message(ctx, "Welcome! You are connected to the WebSocket server.")
+	send_ws_message(ctx,"Welcome! You are connected to the WebSocket server.")
 
 def on_ws_message(client, ctx, message):
 	"""Called when a message is received from a client."""
@@ -54,7 +54,7 @@ def on_ws_close(client, ctx):
 def send_ws_message(ctx, message):
 	"""Send a message to a specific client."""
 	from xhttp.compare.working_websocket import send
-	send(ctx, message)
+	send(ctx,message)
 
 def broadcast(message, exclude=None):
 	"""Broadcast a message to all connected clients."""
@@ -62,7 +62,7 @@ def broadcast(message, exclude=None):
 	with connections_lock:
 		for ctx in active_connections:
 			if ctx is not exclude:
-				send(ctx, message)
+				send(ctx,message)
 
 # ============================================================================
 # HTTP Request Handler
@@ -97,7 +97,7 @@ def handle_request(req):
 		".ico": {"folder": web_dir, "mime": "image/x-icon", "compress": False},
 	}
 	
-	xhttp.serve_files(req, config)
+	xhttp.serve_files(req,config)
 
 # ============================================================================
 # Server Startup
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 	print("Press Ctrl+C to stop")
 	
 	try:
-		promise = xhttp.serve_forever(addr, handle_request, (), ssl_keys=ssl_keys, new_thread=True)
+		promise = xhttp.serve_forever(addr,handle_request, (), ssl_keys=ssl_keys, new_thread=True)
 		xhttp.await_startup(promise)
 		
 		# Keep main thread alive

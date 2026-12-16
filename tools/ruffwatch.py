@@ -80,13 +80,13 @@ def _run_ruff(files):
 	"""Run ruff on `files`, return (list of finding dicts, ok)."""
 	if not files:
 		return [], True
-	cmd = ["ruff", "check", "--output-format", "json", *map(str, files)]
+	cmd = ["ruff", "check", "--output-format", "json", *map(str,files)]
 	res = subprocess.run(cmd, capture_output=True, text=True)
 	try:
 		data = json.loads(res.stdout) if res.stdout.strip() else []
 	except json.JSONDecodeError:
 		data = []
-	if not isinstance(data, list):
+	if not isinstance(data,list):
 		data = []
 	return data, res.returncode == 0
 
@@ -98,14 +98,14 @@ def _render(findings):
 	# group by file for stable output
 	by_file = {}
 	for f in findings:
-		by_file.setdefault(f.get("filename", "?"), []).append(f)
+		by_file.setdefault(f.get("filename","?"), []).append(f)
 	for fn in sorted(by_file):
-		for f in sorted(by_file[fn], key=lambda x: (x.get("row", 0), x.get("column", 0))):
-			code = f.get("code", "")
-			msg = f.get("message", "")
+		for f in sorted(by_file[fn], key=lambda x: (x.get("row",0), x.get("column",0))):
+			code = f.get("code","")
+			msg = f.get("message","")
 			loc = f.get("location") or {}
-			row = loc.get("row", 0)
-			col = loc.get("column", 0)
+			row = loc.get("row",0)
+			col = loc.get("column",0)
 			print(f"{fn}:{row}:{col}: {code} {msg}".rstrip())
 	print(f"\n{len(findings)} finding(s). Watching for file changes.")
 
@@ -113,7 +113,7 @@ def _watch_dirs(root):
 	"""Recursively list directories under root (excluding heavy/hidden-ish ones)."""
 	skip = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
 	result = []
-	for dirpath, dirnames, _ in os.walk(root):
+	for dirpath,dirnames,_ in os.walk(root):
 		dirnames[:] = [d for d in dirnames if d not in skip and not d.startswith(".git")]
 		result.append(Path(dirpath))
 	return result
@@ -131,7 +131,7 @@ def main():
 	config_sig = _config_stamp(args.paths)
 
 	# initial full run
-	data, _ = _run_ruff(files)
+	data,_ = _run_ruff(files)
 	for f in files:
 		cache[f] = None # placeholder until grouped
 	# group findings by file
@@ -171,7 +171,7 @@ def main():
 			stdin_fd = sys.stdin.fileno()
 			old_attrs = termios.tcgetattr(stdin_fd)
 			new_attrs = termios.tcgetattr(stdin_fd)
-			new_attrs[3] &= ~(termios.ECHO | getattr(termios, "ECHOCTL", 0))
+			new_attrs[3] &= ~(termios.ECHO | getattr(termios,"ECHOCTL",0))
 			termios.tcsetattr(stdin_fd, termios.TCSANOW, new_attrs)
 		except (termios.error, OSError):
 			stdin_fd = None
@@ -203,10 +203,10 @@ def main():
 			# wait for change trigger
 			triggered = False
 			if fd is not None:
-				ready, _, _ = select.select([fd], [], [], args.interval)
+				ready,_,_ = select.select([fd], [], [], args.interval)
 				if ready:
 					try:
-						os.read(fd, 65536)
+						os.read(fd,65536)
 					except OSError:
 						pass
 					triggered = True
@@ -255,7 +255,7 @@ def main():
 				run_files = []
 
 			if run_files:
-				data, _ = _run_ruff(run_files)
+				data,_ = _run_ruff(run_files)
 				by_file = {f: [] for f in run_files}
 				for finding in data:
 					fn = finding.get("filename")

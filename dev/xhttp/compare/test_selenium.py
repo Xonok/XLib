@@ -17,11 +17,11 @@ import os,sys,time,threading,subprocess,signal
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEV_DIR = os.path.dirname(os.path.dirname(HERE))
 if DEV_DIR not in sys.path:
-	sys.path.insert(0, DEV_DIR)
+	sys.path.insert(0,DEV_DIR)
 
 def start_server():
 	"""Start the example server in a subprocess."""
-	server_script = os.path.join(HERE, 'example_server.py')
+	server_script = os.path.join(HERE,'example_server.py')
 	proc = subprocess.Popen(
 		[sys.executable, server_script],
 		stdout=subprocess.PIPE,
@@ -63,7 +63,7 @@ def test_with_chrome():
 		# Navigate to the test page
 		driver.get('http://127.0.0.1:8080/')
 		
-		wait = WebDriverWait(driver, 10)
+		wait = WebDriverWait(driver,10)
 		
 		# Wait for connection status to become "Connected"
 		status_elem = wait.until(
@@ -176,7 +176,7 @@ def test_with_firefox():
 		
 		driver.get('http://127.0.0.1:8080/')
 		
-		wait = WebDriverWait(driver, 10)
+		wait = WebDriverWait(driver,10)
 		
 		# Wait for connection
 		wait.until(
@@ -234,7 +234,7 @@ def main():
 			print(f"Server responding: {response.status}")
 		except Exception as e:
 			print(f"Server not responding: {e}")
-			stdout, stderr = server_proc.communicate(timeout=2)
+			stdout,stderr = server_proc.communicate(timeout=2)
 			print(f"Server stdout: {stdout.decode()}")
 			print(f"Server stderr: {stderr.decode()}")
 			return 1

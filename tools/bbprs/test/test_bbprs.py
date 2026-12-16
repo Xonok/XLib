@@ -50,7 +50,7 @@ NO_CONFIG = "/nonexistent/bbprs.json"
 def load(name: str, account: str = ACCOUNT) -> bbprs.PullRequest:
 	"""Build a PR from a fixture, through the same parse the live tool uses."""
 	full = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
-	return bbprs.parse_pr("a-repo", full, account)
+	return bbprs.parse_pr("a-repo",full,account)
 
 class _env:
 	"""Set environment variables for the length of a block, and put them back."""
@@ -60,18 +60,18 @@ class _env:
 		self.saved = {}
 
 	def __enter__(self):
-		for key, value in self.values.items():
+		for key,value in self.values.items():
 			self.saved[key] = os.environ.get(key)
 			if value is None:
-				os.environ.pop(key, None)
+				os.environ.pop(key,None)
 			else:
 				os.environ[key] = value
 		return self
 
 	def __exit__(self, *_exc):
-		for key, value in self.saved.items():
+		for key,value in self.saved.items():
 			if value is None:
-				os.environ.pop(key, None)
+				os.environ.pop(key,None)
 			else:
 				os.environ[key] = value
 		return False
@@ -105,98 +105,98 @@ def exit_message(fn) -> str:
 
 def test_a_flag_beats_the_environment():
 	with _env(BBPRS_WORKSPACE="from-env", BBPRS_ACCOUNT="from-env"):
-		config = bbprs.resolve_config("from-flag", ["a-repo"], "an-account", NO_CONFIG)
-	xtest.equal(config.workspace, "from-flag", "the flag wins over the environment")
+		config = bbprs.resolve_config("from-flag", ["a-repo"], "an-account",NO_CONFIG)
+	xtest.equal(config.workspace, "from-flag","the flag wins over the environment")
 
 def test_the_environment_is_used_when_no_flag_is_given():
 	with _env(BBPRS_WORKSPACE="from-env", BBPRS_REPOS="a-repo,b-repo", BBPRS_ACCOUNT="an-account"):
-		config = bbprs.resolve_config(None, [], None, NO_CONFIG)
-	xtest.equal(config.workspace, "from-env", "the environment names the workspace")
+		config = bbprs.resolve_config(None, [], None,NO_CONFIG)
+	xtest.equal(config.workspace, "from-env","the environment names the workspace")
 	xtest.equal(config.repos, ["a-repo", "b-repo"], "the environment names the repos")
-	xtest.equal(config.account, "an-account", "the environment names the account")
+	xtest.equal(config.account, "an-account","the environment names the account")
 
 def test_the_configuration_file_is_used_when_nothing_else_says():
 	data = {"workspace": "from-file", "repos": ["a-repo"], "account": "an-account"}
 	with _config_file(data) as path, _env(BBPRS_WORKSPACE=None, BBPRS_REPOS=None, BBPRS_ACCOUNT=None):
-		config = bbprs.resolve_config(None, [], None, path)
-	xtest.equal(config.workspace, "from-file", "the file names the workspace")
+		config = bbprs.resolve_config(None, [], None,path)
+	xtest.equal(config.workspace, "from-file","the file names the workspace")
 	xtest.equal(config.repos, ["a-repo"], "the file names the repos")
-	xtest.equal(config.account, "an-account", "the file names the account")
+	xtest.equal(config.account, "an-account","the file names the account")
 
 def test_the_environment_beats_the_configuration_file():
 	data = {"workspace": "from-file", "repos": ["from-file"], "account": "from-file"}
 	with _config_file(data) as path, _env(BBPRS_WORKSPACE="from-env", BBPRS_REPOS="from-env", BBPRS_ACCOUNT="from-env"):
-		config = bbprs.resolve_config(None, [], None, path)
-	xtest.equal(config.workspace, "from-env", "the environment wins over the file")
-	xtest.equal(config.account, "from-env", "the environment wins over the file")
+		config = bbprs.resolve_config(None, [], None,path)
+	xtest.equal(config.workspace, "from-env","the environment wins over the file")
+	xtest.equal(config.account, "from-env","the environment wins over the file")
 
 def test_the_repos_come_from_a_comma_separated_environment_variable():
 	with _env(BBPRS_REPOS="a-repo, b-repo ,,c-repo"):
-		config = bbprs.resolve_config("a-workspace", [], "an-account", NO_CONFIG)
+		config = bbprs.resolve_config("a-workspace", [], "an-account",NO_CONFIG)
 	xtest.equal(config.repos, ["a-repo", "b-repo", "c-repo"], "the list is split and trimmed")
 
 def test_a_repo_list_in_the_file_may_be_a_string():
 	data = {"workspace": "a-workspace", "repos": "a-repo,b-repo", "account": "an-account"}
 	with _config_file(data) as path, _env(BBPRS_REPOS=None):
-		config = bbprs.resolve_config(None, [], None, path)
+		config = bbprs.resolve_config(None, [], None,path)
 	xtest.equal(config.repos, ["a-repo", "b-repo"], "a string is split the same way")
 
 def test_a_missing_workspace_is_an_error_naming_the_three_ways():
 	with _env(BBPRS_WORKSPACE=None):
-		message = exit_message(lambda: bbprs.resolve_config(None, ["a-repo"], "an-account", NO_CONFIG))
-	xtest.contains("--workspace", message, "the flag is named")
-	xtest.contains("BBPRS_WORKSPACE", message, "the environment variable is named")
-	xtest.contains('"workspace" in', message, "the configuration file key is named")
+		message = exit_message(lambda: bbprs.resolve_config(None, ["a-repo"], "an-account",NO_CONFIG))
+	xtest.contains("--workspace",message,"the flag is named")
+	xtest.contains("BBPRS_WORKSPACE",message,"the environment variable is named")
+	xtest.contains('"workspace" in',message,"the configuration file key is named")
 
 def test_a_missing_repo_list_is_an_error_naming_the_three_ways():
 	with _env(BBPRS_REPOS=None):
-		message = exit_message(lambda: bbprs.resolve_config("a-workspace", [], "an-account", NO_CONFIG))
-	xtest.contains("--repo", message, "the flag is named")
-	xtest.contains("BBPRS_REPOS", message, "the environment variable is named")
-	xtest.contains('"repos" in', message, "the configuration file key is named")
+		message = exit_message(lambda: bbprs.resolve_config("a-workspace", [], "an-account",NO_CONFIG))
+	xtest.contains("--repo",message,"the flag is named")
+	xtest.contains("BBPRS_REPOS",message,"the environment variable is named")
+	xtest.contains('"repos" in',message,"the configuration file key is named")
 
 def test_a_missing_account_is_an_error_naming_the_three_ways():
 	with _env(BBPRS_ACCOUNT=None):
-		message = exit_message(lambda: bbprs.resolve_config("a-workspace", ["a-repo"], None, NO_CONFIG))
-	xtest.contains("--account", message, "the flag is named")
-	xtest.contains("BBPRS_ACCOUNT", message, "the environment variable is named")
-	xtest.contains('"account" in', message, "the configuration file key is named")
+		message = exit_message(lambda: bbprs.resolve_config("a-workspace", ["a-repo"], None,NO_CONFIG))
+	xtest.contains("--account",message,"the flag is named")
+	xtest.contains("BBPRS_ACCOUNT",message,"the environment variable is named")
+	xtest.contains('"account" in',message,"the configuration file key is named")
 
 def test_a_configuration_file_that_is_not_json_is_an_error():
 	with tempfile.TemporaryDirectory() as directory:
-		path = os.path.join(directory, "bbprs.json")
-		with open(path, "w", encoding="utf-8") as fh:
+		path = os.path.join(directory,"bbprs.json")
+		with open(path,"w", encoding="utf-8") as fh:
 			fh.write("{not json")
-		message = exit_message(lambda: bbprs.resolve_config(None, [], None, path))
-	xtest.contains("cannot be read as JSON", message, "the file is named as the problem")
+		message = exit_message(lambda: bbprs.resolve_config(None, [], None,path))
+	xtest.contains("cannot be read as JSON",message,"the file is named as the problem")
 
 def test_the_account_matches_a_participant_by_nickname():
-	pr = load("reviewer_never_participated", "the-account")
-	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved", "the nickname finds the record")
+	pr = load("reviewer_never_participated","the-account")
+	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved","the nickname finds the record")
 
 def test_the_account_matches_a_participant_by_uuid():
-	pr = load("reviewer_never_participated", ACCOUNT_UUID)
-	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved", "the uuid finds the record")
+	pr = load("reviewer_never_participated",ACCOUNT_UUID)
+	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved","the uuid finds the record")
 
 def test_the_account_matches_a_participant_by_account_id():
-	pr = load("reviewer_never_participated", ACCOUNT_ID)
-	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved", "the account id finds the record")
+	pr = load("reviewer_never_participated",ACCOUNT_ID)
+	xtest.equal(pr.my_participation(), "REVIEWER/NOT approved","the account id finds the record")
 
 def test_an_account_that_matches_nobody_is_not_involved():
-	pr = load("reviewer_never_participated", "somebody-else")
-	xtest.equal(pr.is_mine, False, "a stranger's PR is not yours")
-	xtest.equal(pr.my_participation(), None, "and you are not in it")
+	pr = load("reviewer_never_participated","somebody-else")
+	xtest.equal(pr.is_mine, False,"a stranger's PR is not yours")
+	xtest.equal(pr.my_participation(), None,"and you are not in it")
 
 def test_an_account_that_matched_nobody_is_reported():
 	prs = [load("reviewer_never_participated")]
-	xtest.equal(bbprs.account_seen(prs, ACCOUNT), True, "the account is in the data")
-	xtest.equal(bbprs.account_seen(prs, "somebody-else"), False, "a stranger is not")
+	xtest.equal(bbprs.account_seen(prs,ACCOUNT), True,"the account is in the data")
+	xtest.equal(bbprs.account_seen(prs,"somebody-else"), False,"a stranger is not")
 
 def test_the_report_says_which_workspace_and_account_it_ran_as():
 	config = bbprs.Config(workspace="a-workspace", repos=["a-repo"], account="an-account")
-	out = bbprs.render_report([], 0, config)
-	xtest.contains("workspace: a-workspace", out, "the workspace is named")
-	xtest.contains("account: an-account", out, "the account is named")
+	out = bbprs.render_report([], 0,config)
+	xtest.contains("workspace: a-workspace",out,"the workspace is named")
+	xtest.contains("account: an-account",out,"the account is named")
 
 def test_changes_requested_reads_as_such_not_as_not_approved():
 	# The regression case. The old code sent both of these down one branch,
@@ -278,21 +278,21 @@ def test_a_string_null_does_not_register_as_a_review():
 	xtest.equal(pr.blocks_the_human(), True)
 
 def test_check_exits_zero_when_only_changes_requested():
-	prs = bbprs.relevant([load("changes_requested")], False, False)
+	prs = bbprs.relevant([load("changes_requested")], False,False)
 	xtest.equal(any(p.blocks_the_human() for p in prs), False)
 
 def test_check_exits_one_when_a_reviewer_is_untouched():
-	prs = bbprs.relevant([load("reviewer_never_participated")], False, False)
+	prs = bbprs.relevant([load("reviewer_never_participated")], False,False)
 	xtest.equal(any(p.blocks_the_human() for p in prs), True)
 
 def test_check_exits_one_when_changes_requested_rides_alongside_a_real_blocker():
 	# The fix must not turn --check into a permanent 0: one genuine blocker
 	# in the set still has to reach the reviewer.
-	prs = bbprs.relevant([load("changes_requested"), load("reviewer_never_participated")], False, False)
+	prs = bbprs.relevant([load("changes_requested"), load("reviewer_never_participated")], False,False)
 	xtest.equal(any(p.blocks_the_human() for p in prs), True)
 
 def test_check_exits_zero_when_nothing_is_waiting():
-	prs = bbprs.relevant([load("approved"), load("human_absent"), load("colleague_draft")], False, False)
+	prs = bbprs.relevant([load("approved"), load("human_absent"), load("colleague_draft")], False,False)
 	xtest.equal(any(p.blocks_the_human() for p in prs), False)
 
 def test_changes_requested_is_not_flagged_blocked():

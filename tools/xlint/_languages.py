@@ -64,17 +64,17 @@ def _py_checks():
 	from ._python import _python_string_lines,_python_docstring_lines
 
 	return [
-		_Check("no_leading_blank", "leading-blank", "leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
-		_Check("no_double_blank", "double-blank", "double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
-		_Check("no_space_indent", "space-indent", "space-indent", lambda lines, text, path, tracked: check_space_indent_exempt(text, _python_string_lines(text))),
-		_Check("no_trailing", "trailing", "trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
-		_Check("no_def_one_line", "def-one-line", "def-one-line", lambda lines, text, path, tracked: check_def_one_line(text)),
-		_Check("no_def_comment", "def-comment", "def-comment", lambda lines, text, path, tracked: check_def_comment(text)),
-		_Check("no_final_newline", "final-newline", "final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
-		_Check("no_imports", "imports", "imports", lambda lines, text, path, tracked: check_imports(text)),
-		_Check("no_comma_space", "comma-space", "comma-space", lambda lines, text, path, tracked: check_comma_space(text)),
-		_Check("no_double_space", "double-space", "double-space", lambda lines, text, path, tracked: check_double_space(text, True)),
-		_Check("no_absolute_paths", "absolute-paths", "absolute-paths", lambda lines, text, path, tracked: check_absolute_paths(text, _python_string_lines(text) - _python_docstring_lines(text), path) if tracked else [], tracked_only=True),
+		_Check("no_leading_blank","leading-blank","leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
+		_Check("no_double_blank","double-blank","double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
+		_Check("no_space_indent","space-indent","space-indent", lambda lines, text, path, tracked: check_space_indent_exempt(text, _python_string_lines(text))),
+		_Check("no_trailing","trailing","trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
+		_Check("no_def_one_line","def-one-line","def-one-line", lambda lines, text, path, tracked: check_def_one_line(text)),
+		_Check("no_def_comment","def-comment","def-comment", lambda lines, text, path, tracked: check_def_comment(text)),
+		_Check("no_final_newline","final-newline","final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
+		_Check("no_imports","imports","imports", lambda lines, text, path, tracked: check_imports(text)),
+		_Check("no_comma_space","comma-space","comma-space", lambda lines, text, path, tracked: check_comma_space(text)),
+		_Check("no_double_space","double-space","double-space", lambda lines, text, path, tracked: check_double_space(text,True)),
+		_Check("no_absolute_paths","absolute-paths","absolute-paths", lambda lines, text, path, tracked: check_absolute_paths(text, _python_string_lines(text) - _python_docstring_lines(text), path) if tracked else [], tracked_only=True),
 	]
 
 def _md_checks():
@@ -95,13 +95,13 @@ def _md_checks():
 		return exempt
 
 	return [
-		_Check("no_leading_blank", "leading-blank", "leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
-		_Check("no_double_blank", "double-blank", "double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
-		_Check("no_absolute_paths", "absolute-paths", "absolute-paths", lambda lines, text, path, tracked: check_absolute_paths(text, _abs_exempt(text), path) if tracked else [], tracked_only=True),
-		_Check("no_space_indent", "space-indent", "space-indent", lambda lines, text, path, tracked: check_space_indent_exempt(text, _space_exempt(text))),
-		_Check("no_trailing", "trailing", "trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text, True)),
-		_Check("no_final_newline", "final-newline", "final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
-		_Check("no_double_space", "double-space", "double-space", lambda lines, text, path, tracked: check_double_space(text, False)),
+		_Check("no_leading_blank","leading-blank","leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
+		_Check("no_double_blank","double-blank","double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
+		_Check("no_absolute_paths","absolute-paths","absolute-paths", lambda lines, text, path, tracked: check_absolute_paths(text, _abs_exempt(text), path) if tracked else [], tracked_only=True),
+		_Check("no_space_indent","space-indent","space-indent", lambda lines, text, path, tracked: check_space_indent_exempt(text, _space_exempt(text))),
+		_Check("no_trailing","trailing","trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text,True)),
+		_Check("no_final_newline","final-newline","final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
+		_Check("no_double_space","double-space","double-space", lambda lines, text, path, tracked: check_double_space(text,False)),
 	]
 
 def _js_checks():
@@ -111,12 +111,12 @@ def _js_checks():
 	from ._js import _js_exempt_lines
 
 	return [
-		_Check("no_leading_blank", "leading-blank", "leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
-		_Check("no_js_double_blank", "js-double-blank", "js-double-blank", lambda lines, text, path, tracked: check_js_double_blank(text)),
-		_Check("no_js_space_indent", "js-space-indent", "js-space-indent", lambda lines, text, path, tracked: check_js_space_indent(text, _js_exempt_lines(text))),
-		_Check("no_js_trailing", "js-trailing", "js-trailing", lambda lines, text, path, tracked: check_js_trailing_whitespace(text)),
-		_Check("no_js_final_newline", "js-final-newline", "js-final-newline", lambda lines, text, path, tracked: check_js_trailing_blank(text) + check_js_final_newline(lines)),
-		_Check("no_compact_control", "compact-control", "compact-control", lambda lines, text, path, tracked: check_compact_control(text)),
+		_Check("no_leading_blank","leading-blank","leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
+		_Check("no_js_double_blank","js-double-blank","js-double-blank", lambda lines, text, path, tracked: check_js_double_blank(text)),
+		_Check("no_js_space_indent","js-space-indent","js-space-indent", lambda lines, text, path, tracked: check_js_space_indent(text, _js_exempt_lines(text))),
+		_Check("no_js_trailing","js-trailing","js-trailing", lambda lines, text, path, tracked: check_js_trailing_whitespace(text)),
+		_Check("no_js_final_newline","js-final-newline","js-final-newline", lambda lines, text, path, tracked: check_js_trailing_blank(text) + check_js_final_newline(lines)),
+		_Check("no_compact_control","compact-control","compact-control", lambda lines, text, path, tracked: check_compact_control(text)),
 	]
 
 def _html_checks():
@@ -125,14 +125,14 @@ def _html_checks():
 	from . import _html
 
 	return [
-		_Check("no_leading_blank", "leading-blank", "leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
-		_Check("no_html_double_blank", "html-double-blank", "html-double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
-		_Check("no_html_space_indent", "html-space-indent", "html-space-indent", lambda lines, text, path, tracked: check_space_indent(text)),
-		_Check("no_html_trailing", "html-trailing", "html-trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
-		_Check("no_html_final_newline", "html-final-newline", "html-final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
-		_Check("no_html_unclosed", "html-unclosed", "html-unclosed", lambda lines, text, path, tracked: _html.check_html(text)["unclosed"]),
-		_Check("no_html_bad_closer", "html-bad-closer", "html-bad-closer", lambda lines, text, path, tracked: _html.check_html(text)["bad_closer"]),
-		_Check("no_html_depth", "html-depth", "html-depth", lambda lines, text, path, tracked: _html.check_html(text)["depth"]),
+		_Check("no_leading_blank","leading-blank","leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
+		_Check("no_html_double_blank","html-double-blank","html-double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
+		_Check("no_html_space_indent","html-space-indent","html-space-indent", lambda lines, text, path, tracked: check_space_indent(text)),
+		_Check("no_html_trailing","html-trailing","html-trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
+		_Check("no_html_final_newline","html-final-newline","html-final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
+		_Check("no_html_unclosed","html-unclosed","html-unclosed", lambda lines, text, path, tracked: _html.check_html(text)["unclosed"]),
+		_Check("no_html_bad_closer","html-bad-closer","html-bad-closer", lambda lines, text, path, tracked: _html.check_html(text)["bad_closer"]),
+		_Check("no_html_depth","html-depth","html-depth", lambda lines, text, path, tracked: _html.check_html(text)["depth"]),
 	]
 
 def _c_checks():
@@ -141,12 +141,12 @@ def _c_checks():
 		check_compact_control)
 
 	return [
-		_Check("no_leading_blank", "leading-blank", "leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
-		_Check("no_double_blank", "double-blank", "double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
-		_Check("no_space_indent", "space-indent", "space-indent", lambda lines, text, path, tracked: check_space_indent(text)),
-		_Check("no_trailing", "trailing", "trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
-		_Check("no_final_newline", "final-newline", "final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
-		_Check("no_compact_control", "compact-control", "compact-control", lambda lines, text, path, tracked: check_compact_control(text)),
+		_Check("no_leading_blank","leading-blank","leading-blank", lambda lines, text, path, tracked: check_leading_blank(text)),
+		_Check("no_double_blank","double-blank","double-blank", lambda lines, text, path, tracked: check_double_blank(text)),
+		_Check("no_space_indent","space-indent","space-indent", lambda lines, text, path, tracked: check_space_indent(text)),
+		_Check("no_trailing","trailing","trailing", lambda lines, text, path, tracked: check_trailing_whitespace(text)),
+		_Check("no_final_newline","final-newline","final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
+		_Check("no_compact_control","compact-control","compact-control", lambda lines, text, path, tracked: check_compact_control(text)),
 	]
 
 def build_language_checks():

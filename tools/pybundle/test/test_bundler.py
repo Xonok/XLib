@@ -44,7 +44,7 @@ class BundleTestCase(unittest.TestCase):
 		self.root = Path(tmpdir.name)
 
 	def write_files(self, files, root=None):
-		for name, text in files.items():
+		for name,text in files.items():
 			path = (self.root if root is None else root) / name
 			path.parent.mkdir(parents=True, exist_ok=True)
 			# newline="" so a fixture writes the bytes it says, on any platform.
@@ -76,7 +76,7 @@ class BundleTestCase(unittest.TestCase):
 		"""
 		sink = self.bundle(files, entry=entry, root=root)
 		namespace = {}
-		exec(compile(sink.getvalue(), "<bundle>", "exec"), namespace)
+		exec(compile(sink.getvalue(), "<bundle>","exec"), namespace)
 		return namespace
 
 class TestInliningR1(BundleTestCase):
@@ -128,12 +128,12 @@ class TestInliningR1(BundleTestCase):
 		# D22's `pass` clause, which settles what F18 left open: the import is
 		# removed and the one-line compound body keeps its statement.
 		text = self.bundle({"server.py": "if False:\n\timport helper\n", "helper.py": "count = 1\n"}).getvalue()
-		self.assertIn("\tpass", text)
+		self.assertIn("\tpass",text)
 
 	def test_indented_non_local_import_stays_indented(self):
 		# R1.5 — the hoisting in the edge cases applies to what gets inlined.
 		text = self.bundle({"server.py": "if False:\n\timport os\n"}).getvalue()
-		self.assertIn("\timport os", text)
+		self.assertIn("\timport os",text)
 
 	def test_second_reference_to_a_module_is_dropped(self):
 		# R1.6
@@ -150,7 +150,7 @@ class TestInliningR1(BundleTestCase):
 			"first.py": "import shared\n",
 			"shared.py": "count = 1\n",
 		}).getvalue()
-		self.assertNotIn("import shared", text)
+		self.assertNotIn("import shared",text)
 
 	def test_circular_import_raises_nothing(self):
 		# Edge cases, circular imports.
@@ -183,11 +183,11 @@ class TestOutputCommentsR2(BundleTestCase):
 
 	def test_end_comment_is_the_start_comment_with_a_bang(self):
 		text = self.bundle({"server.py": "import sub.helper\n", "sub/helper.py": "count = 1\n"}).getvalue()
-		self.assertIn("##! /sub/helper.py", text)
+		self.assertIn("##! /sub/helper.py",text)
 
 	def test_the_root_file_gets_the_same_comment_pair_as_everything_else(self):
 		text = self.bundle({"server.py": "count = 1\n"}).getvalue()
-		self.assertIn("##! server.py", text)
+		self.assertIn("##! server.py",text)
 
 	def test_init_file_contributes_its_own_name_as_a_path_component(self):
 		# D6, Q7 — no special case for `__init__.py`.
@@ -199,7 +199,7 @@ class TestOutputCommentsR2(BundleTestCase):
 
 	def test_init_file_globals_are_prefixed_with_its_own_component(self):
 		text = self.bundle({"server.py": "import sub\n", "sub/__init__.py": "count = 1\n"}).getvalue()
-		self.assertIn("sub____init__count = 1", text)
+		self.assertIn("sub____init__count = 1",text)
 
 class TestTranslationR3(BundleTestCase):
 	"""R3: globals are prefixed, the root's own definitions are not."""
@@ -209,14 +209,14 @@ class TestTranslationR3(BundleTestCase):
 			"server.py": "import helper\n",
 			"helper.py": "def run():\n\treturn 1\n",
 		}).getvalue()
-		self.assertIn("def helper__run():", text)
+		self.assertIn("def helper__run():",text)
 
 	def test_a_reference_through_a_module_name_becomes_the_prefixed_global(self):
 		text = self.bundle({
 			"server.py": "import helper\nvalue = helper.run\n",
 			"helper.py": "def run():\n\treturn 1\n",
 		}).getvalue()
-		self.assertIn("value = helper__run", text)
+		self.assertIn("value = helper__run",text)
 
 	def test_a_relative_import_reference_uses_the_full_modpath_prefix(self):
 		# R3's worked example: `from . import api` in py/command/map.py, where a
@@ -226,11 +226,11 @@ class TestTranslationR3(BundleTestCase):
 			"py/command/map.py": "from . import api\nvalue = api.run\n",
 			"py/command/api.py": "def run():\n\treturn 1\n",
 		}).getvalue()
-		self.assertIn("value = py__command__api__run", text)
+		self.assertIn("value = py__command__api__run",text)
 
 	def test_root_own_definitions_are_not_translated(self):
 		text = self.bundle({"server.py": "def run():\n\treturn 1\n"}).getvalue()
-		self.assertIn("def run():", text)
+		self.assertIn("def run():",text)
 
 	def test_a_sibling_in_the_root_folder_is_translated_even_beside_the_root(self):
 		# R3 and D3 — the exception is per file identity, not per location.
@@ -238,11 +238,11 @@ class TestTranslationR3(BundleTestCase):
 			"server.py": "import helper\n",
 			"helper.py": "def run():\n\treturn 1\n",
 		}).getvalue()
-		self.assertIn("def helper__run():", text)
+		self.assertIn("def helper__run():",text)
 
 	def test_private_global_keeps_its_underscores_in_front_of_the_prefix(self):
 		text = self.bundle({"server.py": "import helper\n", "helper.py": "_count = 1\n"}).getvalue()
-		self.assertIn("_helper__count = 1", text)
+		self.assertIn("_helper__count = 1",text)
 
 	def test_an_aliased_import_reaches_the_same_renamed_global(self):
 		# D6 — `y.count` and `x.count` land in the same place.
@@ -250,7 +250,7 @@ class TestTranslationR3(BundleTestCase):
 			"server.py": "import helper as h\nvalue = h.run\n",
 			"helper.py": "def run():\n\treturn 1\n",
 		}).getvalue()
-		self.assertIn("value = helper__run", text)
+		self.assertIn("value = helper__run",text)
 
 class TestScopeR4(BundleTestCase):
 	"""R4 and D2: a name bound inside a block blocks translation within it.
@@ -271,64 +271,64 @@ class TestScopeR4(BundleTestCase):
 
 	def test_function_local_assignment_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\tcount = 2\n\treturn count\n")
-		self.assertNotIn("return helper__count", text)
+		self.assertNotIn("return helper__count",text)
 
 	def test_function_parameter_blocks_the_rename(self):
 		text = self.bundle_with("def run(count):\n\treturn count\n")
-		self.assertNotIn("return helper__count", text)
+		self.assertNotIn("return helper__count",text)
 
 	def test_augmented_assignment_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\tcount += 1\n")
-		self.assertNotIn("helper__count += 1", text)
+		self.assertNotIn("helper__count += 1",text)
 
 	def test_annotated_assignment_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\tcount: int = 1\n")
-		self.assertNotIn("helper__count: int", text)
+		self.assertNotIn("helper__count: int",text)
 
 	def test_for_target_blocks_the_rename(self):
 		text = self.bundle_with("def run(items):\n\tfor count in items:\n\t\tpass\n")
-		self.assertNotIn("for helper__count", text)
+		self.assertNotIn("for helper__count",text)
 
 	def test_with_as_target_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\twith open('f') as count:\n\t\tpass\n")
-		self.assertNotIn("as helper__count", text)
+		self.assertNotIn("as helper__count",text)
 
 	def test_except_as_target_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\ttry:\n\t\tpass\n\texcept Exception as count:\n\t\tpass\n")
-		self.assertNotIn("as helper__count", text)
+		self.assertNotIn("as helper__count",text)
 
 	def test_walrus_target_blocks_the_rename(self):
 		text = self.bundle_with("def run():\n\tif (count := 1) > 0:\n\t\tpass\n")
-		self.assertNotIn("helper__count := 1", text)
+		self.assertNotIn("helper__count := 1",text)
 
 	def test_nested_function_inherits_the_outer_block(self):
 		# D2 — nested blocks stack.
 		text = self.bundle_with("def outer():\n\tcount = 2\n\tdef inner():\n\t\treturn count\n")
-		self.assertNotIn("return helper__count", text)
+		self.assertNotIn("return helper__count",text)
 
 	def test_class_body_name_blocks_the_rename(self):
 		# Q17 — a class body follows the same rule as a function.
 		text = self.bundle_with("class Box:\n\tcount = 2\n")
-		self.assertNotIn("helper__count = 2", text)
+		self.assertNotIn("helper__count = 2",text)
 
 	def test_class_name_is_translated_as_a_module_global(self):
 		text = self.bundle_with("class Box:\n\tcount = 2\n")
-		self.assertIn("class helper__Box:", text)
+		self.assertIn("class helper__Box:",text)
 
 	def test_global_name_is_translated_with_the_file_prefix(self):
 		# R4 — a `global` name refers to module level, so it renames and does not
 		# block a rename.
 		text = self.bundle_with("def run():\n\tglobal count\n\tcount = 2\n")
-		self.assertIn("helper__count = 2", text)
+		self.assertIn("helper__count = 2",text)
 
 	def test_global_statement_names_are_translated_too(self):
 		text = self.bundle_with("def run():\n\tglobal count\n\tcount = 2\n")
-		self.assertIn("global helper__count", text)
+		self.assertIn("global helper__count",text)
 
 	def test_nonlocal_name_is_neither_translated_nor_blocked(self):
 		# R4 — a `nonlocal` name belongs to an enclosing function.
 		text = self.bundle_with("def outer():\n\tcount = 2\n\tdef inner():\n\t\tnonlocal count\n\t\treturn count\n")
-		self.assertNotIn("return helper__count", text)
+		self.assertNotIn("return helper__count",text)
 
 class TestStatementsNotLinesD1(BundleTestCase):
 	"""D1: a statement is a logical line, not a physical one."""
@@ -338,14 +338,14 @@ class TestStatementsNotLinesD1(BundleTestCase):
 			"server.py": "import helper\nvalue = helper.run\n",
 			"helper.py": "count = 1\ndef run():\n\tcfg = {\n\t\t\"count\": 2,\n\t}\n\treturn count\n",
 		}).getvalue()
-		self.assertIn("return helper__count", text)
+		self.assertIn("return helper__count",text)
 
 	def test_a_multiline_string_containing_a_def_does_not_open_a_block(self):
 		text = self.bundle({
 			"server.py": "import helper\nvalue = helper.run\n",
 			"helper.py": "count = 1\ndef run():\n\tdoc = \"\"\"\n\tdef count():\n\t\tpass\n\t\"\"\"\n\treturn count\n",
 		}).getvalue()
-		self.assertIn("return helper__count", text)
+		self.assertIn("return helper__count",text)
 
 	def test_crlf_source_is_bundled_and_translated(self):
 		# style/common.md — a library that reads lines needs a CRLF fixture.
@@ -353,7 +353,7 @@ class TestStatementsNotLinesD1(BundleTestCase):
 			"server.py": "import helper\r\nvalue = helper.run\r\n",
 			"helper.py": "count = 1\r\ndef run():\r\n\treturn count\r\n",
 		}).getvalue()
-		self.assertIn("value = helper__run", text)
+		self.assertIn("value = helper__run",text)
 
 class TestBlocksTrackedByTokensD21(BundleTestCase):
 	"""D21: a block is closed by a DEDENT token, not by an indent string that
@@ -377,12 +377,12 @@ class TestBlocksTrackedByTokensD21(BundleTestCase):
 	}
 
 	def test_a_binding_under_a_dedented_block_stays_inside_its_function(self):
-		text, _ = self.bundle_and_stderr(self.TREE)
-		self.assertIn("\tvalue = 1", text)
+		text,_ = self.bundle_and_stderr(self.TREE)
+		self.assertIn("\tvalue = 1",text)
 
 	def test_a_name_bound_by_that_binding_is_not_read_as_the_module_global(self):
-		text, _ = self.bundle_and_stderr(self.TREE)
-		self.assertNotIn("return helper__value", text)
+		text,_ = self.bundle_and_stderr(self.TREE)
+		self.assertNotIn("return helper__value",text)
 
 class TestOutputDestinationR5(BundleTestCase):
 	"""R5: the sink is anything file-like, and the bytes are the same either way."""
@@ -392,19 +392,19 @@ class TestOutputDestinationR5(BundleTestCase):
 	def test_a_file_sink_produces_the_same_bytes_as_a_buffer(self):
 		buffer_text = self.bundle(self.TREE).getvalue()
 		out_path = self.root / "bundle.py"
-		with open(out_path, "w", encoding="utf-8") as out:
+		with open(out_path,"w", encoding="utf-8") as out:
 			self.bundle(self.TREE, out=out)
 		self.assertEqual(out_path.read_text(encoding="utf-8"), buffer_text)
 
 	def test_a_real_pipe_produces_the_same_bytes_as_a_buffer(self):
 		# YEBP3QB — a real pipe, not a stand-in for one.
 		buffer_text = self.bundle(self.TREE).getvalue()
-		read_fd, write_fd = os.pipe()
-		with open(write_fd, "w", encoding="utf-8") as out:
+		read_fd,write_fd = os.pipe()
+		with open(write_fd,"w", encoding="utf-8") as out:
 			self.bundle(self.TREE, out=out)
 		with open(read_fd, encoding="utf-8") as reader:
 			pipe_text = reader.read()
-		self.assertEqual(pipe_text, buffer_text)
+		self.assertEqual(pipe_text,buffer_text)
 
 	def test_a_buffer_the_bundler_was_given_is_not_closed(self):
 		out = io.StringIO()
@@ -413,7 +413,7 @@ class TestOutputDestinationR5(BundleTestCase):
 
 	def test_a_file_the_bundler_was_given_is_not_closed(self):
 		out_path = self.root / "bundle.py"
-		with open(out_path, "w", encoding="utf-8") as out:
+		with open(out_path,"w", encoding="utf-8") as out:
 			self.bundle({"server.py": "count = 1\n"}, out=out)
 			self.assertFalse(out.closed)
 
@@ -426,7 +426,7 @@ class TestOutputDestinationR5(BundleTestCase):
 		with self.assertRaises(Exception) as from_buffer:
 			self.bundle(dict(files), out=io.StringIO())
 		out_path = self.root / "bundle.py"
-		with open(out_path, "w", encoding="utf-8") as out:
+		with open(out_path,"w", encoding="utf-8") as out:
 			with self.assertRaises(Exception) as from_file:
 				self.bundle(dict(files), out=out)
 		self.assertEqual(str(from_buffer.exception), str(from_file.exception))
@@ -457,13 +457,13 @@ class TestInlineD11(BundleTestCase):
 	def test_inline_adds_the_modpath_to_seen(self):
 		seen = set()
 		self.write_files({"server.py": "count = 1\n"})
-		inline("server", str(self.root), io.StringIO(), seen, "server")
-		self.assertIn("server", seen)
+		inline("server", str(self.root), io.StringIO(), seen,"server")
+		self.assertIn("server",seen)
 
 	def test_inline_returns_the_global_names_the_file_defines(self):
 		self.write_files({"server.py": "count = 1\n"})
 		returned = inline("server", str(self.root), io.StringIO(), {"server"}, "server")
-		self.assertIn("count", returned)
+		self.assertIn("count",returned)
 
 class TestErrors(BundleTestCase):
 	"""The two errors the spec still lists: IMPORT_FILE_NOT_FOUND and
@@ -478,7 +478,7 @@ class TestErrors(BundleTestCase):
 	def test_a_missing_absolute_import_is_left_in_place(self):
 		# Errors — suspected globals do not raise.
 		text = self.bundle({"server.py": "import definitely_not_local\n"}).getvalue()
-		self.assertIn("import definitely_not_local", text)
+		self.assertIn("import definitely_not_local",text)
 
 	def test_a_relative_import_of_a_missing_module_raises_in_the_root_too(self):
 		# D30 retired RELATIVE_IMPORT_IN_ROOT, so the root now reaches the check
@@ -492,8 +492,8 @@ class TestErrors(BundleTestCase):
 		# their prefixed globals.
 		text = self.bundle({"server.py": "from . import helper\nvalue = helper.count\n",
 			"helper.py": "count = 1\n"}).getvalue()
-		self.assertIn("helper__count = 1", text)
-		self.assertIn("value = helper__count", text)
+		self.assertIn("helper__count = 1",text)
+		self.assertIn("value = helper__count",text)
 
 	def test_a_relative_import_in_a_non_root_file_does_not_raise(self):
 		# D15 — the check is `modpath == entry`, so an ordinary module may still
@@ -515,7 +515,7 @@ class TestImportStatementsRemovedD8(BundleTestCase):
 
 	def test_an_entirely_local_import_statement_is_removed(self):
 		text = self.bundle({"server.py": "import helper\n", "helper.py": "count = 1\n"}).getvalue()
-		self.assertNotIn("import helper", text)
+		self.assertNotIn("import helper",text)
 
 	def test_a_mixed_import_statement_keeps_the_non_local_half(self):
 		text = self.bundle({
@@ -523,7 +523,7 @@ class TestImportStatementsRemovedD8(BundleTestCase):
 			"sub/client.py": "import helper, os\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("import os as sub__client__os", text)
+		self.assertIn("import os as sub__client__os",text)
 
 	def test_a_mixed_import_statement_loses_the_local_half(self):
 		text = self.bundle({
@@ -531,7 +531,7 @@ class TestImportStatementsRemovedD8(BundleTestCase):
 			"sub/client.py": "import helper, os\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertNotIn("import helper", text)
+		self.assertNotIn("import helper",text)
 
 	def test_a_mixed_statement_keeps_the_remaining_targets_in_source_order(self):
 		# D32 puts each aliased target on its own line, so the order is read off
@@ -542,12 +542,12 @@ class TestImportStatementsRemovedD8(BundleTestCase):
 			"helper.py": "count = 1\n",
 		}).getvalue()
 		self.assertLess(text.index("import os as sub__client__os"), text.index("import sys as sub__client__sys"))
-		self.assertNotIn("import os as sub__client__os,", text)
+		self.assertNotIn("import os as sub__client__os,",text)
 
 	def test_a_non_local_import_statement_is_never_removed(self):
 		# R1.5 — the local case above does not become a rule about every import.
 		text = self.bundle({"server.py": "import os\n"}).getvalue()
-		self.assertIn("import os", text)
+		self.assertIn("import os",text)
 
 	def test_an_indented_name_import_rebinds_at_that_indentation(self):
 		# D20 with D22's `pass` clause: the statement is gone and the rebind
@@ -557,7 +557,7 @@ class TestImportStatementsRemovedD8(BundleTestCase):
 			"sub/client.py": "if False:\n\tfrom helper import count\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("\tsub__client__count = helper__count", text)
+		self.assertIn("\tsub__client__count = helper__count",text)
 
 class TestNameImportsD20(BundleTestCase):
 	"""D20's first two rows: a name imported into a file is that file's own
@@ -582,12 +582,12 @@ class TestNameImportsD20(BundleTestCase):
 
 	def test_a_local_name_import_emits_a_rebinding(self):
 		text = self.bundle(self.NAME_IMPORT).getvalue()
-		self.assertIn("sub__client__count = helper__count", text)
+		self.assertIn("sub__client__count = helper__count",text)
 
 	def test_a_local_name_import_removes_its_statement(self):
 		# D8 — the module was inlined, so the statement goes with it.
 		text = self.bundle(self.NAME_IMPORT).getvalue()
-		self.assertNotIn("from helper import", text)
+		self.assertNotIn("from helper import",text)
 
 	def test_a_name_imported_into_a_file_is_reached_through_that_files_own_name(self):
 		# D20 — the use points at the importing file's binding, not at the
@@ -598,7 +598,7 @@ class TestNameImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import count\nvalue = count\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("value = sub__client__count", text)
+		self.assertIn("value = sub__client__count",text)
 
 	def test_the_rebinding_follows_the_block_that_defines_what_it_reads(self):
 		# D20 — a rebind travels with its import, because the right-hand name may
@@ -615,7 +615,7 @@ class TestNameImportsD20(BundleTestCase):
 	def test_a_rebinding_left_hand_side_is_not_prefixed_again(self):
 		# D20's exemption — without it the LHS is prefixed a second time.
 		text = self.bundle(self.NAME_IMPORT).getvalue()
-		self.assertNotIn("sub__client__sub__client__count", text)
+		self.assertNotIn("sub__client__sub__client__count",text)
 
 	def test_two_files_importing_the_same_name_both_rebind_it(self):
 		# R1.6 with D20 — the second reference drops the block, and the rebind goes
@@ -635,7 +635,7 @@ class TestNameImportsD20(BundleTestCase):
 			"server.py": "from helper import count\nvalue = count\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("count = helper__count", text)
+		self.assertIn("count = helper__count",text)
 
 	def test_a_root_name_import_keeps_its_own_name_where_it_is_used(self):
 		# The opposite of the withdrawn `test_a_root_name_import_rewrites_the_use`,
@@ -645,7 +645,7 @@ class TestNameImportsD20(BundleTestCase):
 			"server.py": "from helper import count\nvalue = count\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("value = count", text)
+		self.assertIn("value = count",text)
 
 	def test_a_name_the_module_did_not_define_reaches_the_callees_own_import(self):
 		# D20 — `Path` is helper's non-local import, so it reached helper's block
@@ -655,7 +655,7 @@ class TestNameImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import Path\n",
 			"helper.py": "from pathlib import Path\n",
 		}).getvalue()
-		self.assertIn("sub__client__Path = helper__Path", text)
+		self.assertIn("sub__client__Path = helper__Path",text)
 
 	def test_a_non_local_name_import_is_aliased_to_the_importing_files_prefix(self):
 		# D20's second row — rewritten in place, no second statement.
@@ -663,22 +663,22 @@ class TestNameImportsD20(BundleTestCase):
 			"server.py": "import sub.client\n",
 			"sub/client.py": "from pathlib import join\n",
 		}).getvalue()
-		self.assertIn("from pathlib import join as sub__client__join", text)
+		self.assertIn("from pathlib import join as sub__client__join",text)
 
 	def test_a_non_local_name_import_rewrites_its_use_to_the_alias(self):
 		text = self.bundle({
 			"server.py": "import sub.client\n",
 			"sub/client.py": "from pathlib import join\nvalue = join(\"a\")\n",
 		}).getvalue()
-		self.assertIn("value = sub__client__join(\"a\")", text)
+		self.assertIn("value = sub__client__join(\"a\")",text)
 
 	def test_a_name_import_at_function_scope_rebinds_where_it_was_written(self):
 		text = self.bundle(self.FUNCTION_SCOPE).getvalue()
-		self.assertIn("\tsub__client__count = helper__count", text)
+		self.assertIn("\tsub__client__count = helper__count",text)
 
 	def test_a_name_import_at_function_scope_rewrites_its_use_inside_the_function(self):
 		text = self.bundle(self.FUNCTION_SCOPE).getvalue()
-		self.assertIn("return sub__client__count", text)
+		self.assertIn("return sub__client__count",text)
 
 	def test_a_name_import_at_function_scope_stays_function_local(self):
 		# D20's verified table — the bundle gives 1 and the name is local, which
@@ -696,11 +696,11 @@ class TestStarImportsD20(BundleTestCase):
 
 	def test_a_local_star_import_removes_the_star_statement(self):
 		text = self.bundle(self.STAR).getvalue()
-		self.assertNotIn("import *", text)
+		self.assertNotIn("import *",text)
 
 	def test_a_local_star_import_rebinds_a_defined_global(self):
 		text = self.bundle(self.STAR).getvalue()
-		self.assertIn("sub__client__count = helper__count", text)
+		self.assertIn("sub__client__count = helper__count",text)
 
 	def test_a_local_star_import_rebinds_a_defined_function(self):
 		text = self.bundle({
@@ -708,7 +708,7 @@ class TestStarImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import *\n",
 			"helper.py": "count = 1\ndef run():\n\tpass\n",
 		}).getvalue()
-		self.assertIn("sub__client__run = helper__run", text)
+		self.assertIn("sub__client__run = helper__run",text)
 
 	def test_a_local_star_import_does_not_rebind_a_name_the_module_imported(self):
 		# D20's surviving divergence — a star import carries the module's defined
@@ -718,7 +718,7 @@ class TestStarImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import *\n",
 			"helper.py": "from pathlib import Path\ncount = 1\n",
 		}).getvalue()
-		self.assertNotIn("sub__client__Path =", text)
+		self.assertNotIn("sub__client__Path =",text)
 
 	def test_an_explicit_import_still_reaches_a_name_the_module_imported(self):
 		# The other half of that divergence — only a star import is limited.
@@ -727,7 +727,7 @@ class TestStarImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import Path\n",
 			"helper.py": "from pathlib import Path\n",
 		}).getvalue()
-		self.assertIn("sub__client__Path = helper__Path", text)
+		self.assertIn("sub__client__Path = helper__Path",text)
 
 	def test_a_star_imported_name_is_used_through_the_importing_file(self):
 		text = self.bundle({
@@ -735,7 +735,7 @@ class TestStarImportsD20(BundleTestCase):
 			"sub/client.py": "from helper import *\nvalue = count\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("value = sub__client__count", text)
+		self.assertIn("value = sub__client__count",text)
 
 	def test_a_star_import_followed_by_a_shadowing_definition_gives_the_shadow(self):
 		# D20's first verified case — the rebind is a statement, so a later
@@ -751,11 +751,11 @@ class TestStarImportsD20(BundleTestCase):
 		# D9's treatment, which D20 keeps — its bound names are not knowable, so
 		# there is nothing to alias and nothing to rebind.
 		text = self.bundle({"server.py": "from os import *\n"}).getvalue()
-		self.assertIn("from os import *", text)
+		self.assertIn("from os import *",text)
 
 	def test_a_star_import_of_a_non_local_module_warns(self):
 		# D9, and D24's one surviving collision source.
-		_, stderr_text = self.bundle_and_stderr({"server.py": "from os import *\n"})
+		_,stderr_text = self.bundle_and_stderr({"server.py": "from os import *\n"})
 		self.assertTrue(stderr_text)
 
 class TestNonLocalModuleImportsD20(BundleTestCase):
@@ -774,22 +774,22 @@ class TestNonLocalModuleImportsD20(BundleTestCase):
 			"server.py": "import sub.client\n",
 			"sub/client.py": "import math\n",
 		}).getvalue()
-		self.assertIn("import math as sub__client__math", text)
+		self.assertIn("import math as sub__client__math",text)
 
 	def test_a_use_of_a_non_local_module_import_goes_through_the_alias(self):
 		text = self.bundle({
 			"server.py": "import sub.client\n",
 			"sub/client.py": "import math\nvalue = math.pi\n",
 		}).getvalue()
-		self.assertIn("value = sub__client__math.pi", text)
+		self.assertIn("value = sub__client__math.pi",text)
 
 	def test_a_dotted_import_keeps_its_statement(self):
 		text = self.bundle(self.DOTTED).getvalue()
-		self.assertIn("import email.utils", text)
+		self.assertIn("import email.utils",text)
 
 	def test_a_dotted_import_adds_a_rebind_for_the_name_python_actually_binds(self):
 		text = self.bundle(self.DOTTED).getvalue()
-		self.assertIn("sub__client__email = email", text)
+		self.assertIn("sub__client__email = email",text)
 
 	def test_the_dotted_rebind_follows_the_statement_that_binds_it(self):
 		# Collected at the top of the block, the rebind would read `email` before
@@ -805,14 +805,14 @@ class TestNonLocalModuleImportsD20(BundleTestCase):
 			"server.py": "import sub.client\n",
 			"sub/client.py": "import email.utils\nparsed = email.utils.parseaddr(\"a\")\n",
 		}).getvalue()
-		self.assertIn("sub__client__email.utils.parseaddr", text)
+		self.assertIn("sub__client__email.utils.parseaddr",text)
 
 	def test_a_use_of_the_dotted_imports_own_parent_is_reachable(self):
 		text = self.bundle({
 			"server.py": "import sub.client\n",
 			"sub/client.py": "import email.utils\nmessage = email.message_from_string(\"a\")\n",
 		}).getvalue()
-		self.assertIn("sub__client__email.message_from_string", text)
+		self.assertIn("sub__client__email.message_from_string",text)
 
 	def test_an_aliased_dotted_import_is_aliased_rather_than_kept(self):
 		# D20's condition is general, not a carve-out for dotted statements:
@@ -822,7 +822,7 @@ class TestNonLocalModuleImportsD20(BundleTestCase):
 			"server.py": "import sub.client\n",
 			"sub/client.py": "import email.utils as eu\n",
 		}).getvalue()
-		self.assertIn("import email.utils as sub__client__eu", text)
+		self.assertIn("import email.utils as sub__client__eu",text)
 
 class TestEmittedOutputIsLintCleanD32(BundleTestCase):
 	"""D32: a bundle must be xlint-clean, and the obligation is the bunder's own
@@ -857,23 +857,23 @@ class TestEmittedOutputIsLintCleanD32(BundleTestCase):
 		its bundle can be compared, since the two never share a path."""
 		found = subprocess.run([sys.executable, str(ROOT / "tools" / "xlint" / "xlint.py"), str(path)],
 			capture_output = True, text = True)
-		return sorted(line.split(": ", 1)[-1] for line in found.stdout.splitlines() if ": " in line)
+		return sorted(line.split(": ",1)[-1] for line in found.stdout.splitlines() if ": " in line)
 
 	def test_the_fixtures_themselves_are_lint_clean(self):
 		# Not an obligation on the bundler — D36 says it adds no findings and has
 		# no opinion about the input's own. This is here so that a finding in the
 		# bundle below can only be the bundler's.
-		for name, text in self.TREE.items():
+		for name,text in self.TREE.items():
 			self.write_files({name: text})
-			_, said = self._linted(self.root / name)
-			self.assertEqual(said, "clean", f"{name} is not lint clean")
+			_,said = self._linted(self.root / name)
+			self.assertEqual(said,"clean", f"{name} is not lint clean")
 
 	def test_the_bundle_is_lint_clean(self):
 		self.write_files(self.TREE)
 		path = self.root / "bundle.py"
 		path.write_text(self.bundle(self.TREE).getvalue(), encoding = "utf-8", newline = "")
-		code, said = self._linted(path)
-		self.assertEqual(said, "clean")
+		code,said = self._linted(path)
+		self.assertEqual(said,"clean")
 
 	def test_a_pre_existing_violation_is_passed_through_and_not_special_cased(self):
 		# D36: the bundler adds no findings, and a finding the input already had
@@ -888,32 +888,32 @@ class TestEmittedOutputIsLintCleanD32(BundleTestCase):
 	def test_the_bundle_parses(self):
 		# The shape the lint test cannot see: a statement emitted at the wrong
 		# indentation is still perfectly valid *text*, and fails at compile.
-		compile(self.bundle(self.TREE).getvalue(), "<bundle>", "exec")
+		compile(self.bundle(self.TREE).getvalue(), "<bundle>","exec")
 
 	def test_an_emitted_import_carries_no_space_after_a_comma(self):
 		text = self.bundle({"server.py": "import sub.client\n",
 			"sub/client.py": "import os,sys\n"}).getvalue()
-		self.assertNotIn(", as", text)
-		self.assertNotIn("import os as sub__client__os,", text)
+		self.assertNotIn(", as",text)
+		self.assertNotIn("import os as sub__client__os,",text)
 
 	def test_an_indented_non_local_name_import_keeps_its_indentation(self):
 		# Found while implementing D32: the statement came out at column 0, so the
 		# bundle did not parse.
 		text = self.bundle({"server.py": "import sub.client\n",
 			"sub/client.py": "def run():\n\tfrom pathlib import join\n\treturn join(\"a\")\n"}).getvalue()
-		self.assertIn("\tfrom pathlib import join as sub__client__join", text)
+		self.assertIn("\tfrom pathlib import join as sub__client__join",text)
 
 	def test_a_removed_import_between_two_blanks_leaves_no_double_blank(self):
 		text = self.bundle({"server.py": "\"doc\"\n\nimport helper\n\nvalue = 1\n",
 			"helper.py": "count = 1\n"}).getvalue()
-		self.assertNotIn("\n\n\n", text)
+		self.assertNotIn("\n\n\n",text)
 
 	def test_a_double_blank_the_source_wrote_is_carried(self):
 		# The other half of D32's rule: a blank pair the bundler did not create is
 		# the source's own finding, and normalising it would be the bundler
 		# claiming a style the source never owed.
 		text = self.bundle({"server.py": "value = 1\n\n\nother = 2\n"}).getvalue()
-		self.assertIn("\n\n\n", text)
+		self.assertIn("\n\n\n",text)
 
 class TestNothingMovesD33(BundleTestCase):
 	"""D33: where the bundled name is the name the source used, no alias and no
@@ -922,21 +922,21 @@ class TestNothingMovesD33(BundleTestCase):
 
 	def test_a_non_local_import_in_the_root_is_left_alone(self):
 		text = self.bundle({"server.py": "import time,sys\n"}).getvalue()
-		self.assertIn("import time,sys", text)
-		self.assertNotIn("import time as time", text)
+		self.assertIn("import time,sys",text)
+		self.assertNotIn("import time as time",text)
 
 	def test_a_non_local_name_import_in_the_root_keeps_its_as_clause(self):
 		# The reason the statement is taken verbatim rather than rebuilt: a
 		# rebuilt one would drop the alias the source spelled and the name would
 		# then be undefined.
 		text = self.bundle({"server.py": "from pathlib import join as j\nvalue = j(\"a\")\n"}).getvalue()
-		self.assertIn("from pathlib import join as j", text)
-		self.assertNotIn("join as j as j", text)
+		self.assertIn("from pathlib import join as j",text)
+		self.assertNotIn("join as j as j",text)
 
 	def test_a_dotted_import_in_the_root_adds_no_rebind(self):
 		text = self.bundle({"server.py": "import email.utils\nparsed = email.utils.parseaddr(\"a\")\n"}).getvalue()
-		self.assertIn("import email.utils", text)
-		self.assertNotIn("email = email", text)
+		self.assertIn("import email.utils",text)
+		self.assertNotIn("email = email",text)
 
 	def test_a_non_root_file_still_gets_its_alias_and_its_rebind(self):
 		# The negative case, and the one that matters: a suite covering only the
@@ -944,13 +944,13 @@ class TestNothingMovesD33(BundleTestCase):
 		# emitted at all.
 		text = self.bundle({"server.py": "import sub.client\n",
 			"sub/client.py": "import math\nvalue = math.pi\n"}).getvalue()
-		self.assertIn("import math as sub__client__math", text)
-		self.assertIn("value = sub__client__math.pi", text)
+		self.assertIn("import math as sub__client__math",text)
+		self.assertIn("value = sub__client__math.pi",text)
 
 	def test_a_dotted_import_in_a_non_root_file_still_adds_its_rebind(self):
 		text = self.bundle({"server.py": "import sub.client\n",
 			"sub/client.py": "import email.utils\n"}).getvalue()
-		self.assertIn("sub__client__email = email", text)
+		self.assertIn("sub__client__email = email",text)
 
 class TestDiagnosticsGoToStderrD14(BundleTestCase):
 	"""D14: every diagnostic reaches stderr, and none reaches the sink."""
@@ -962,7 +962,7 @@ class TestDiagnosticsGoToStderrD14(BundleTestCase):
 	}
 
 	def test_a_dropped_second_reference_writes_a_message_to_stderr(self):
-		_, stderr_text = self.bundle_and_stderr(self.TREE)
+		_,stderr_text = self.bundle_and_stderr(self.TREE)
 		self.assertTrue(stderr_text)
 
 	def test_a_dropped_second_reference_writes_nothing_to_stdout(self):
@@ -974,8 +974,8 @@ class TestDiagnosticsGoToStderrD14(BundleTestCase):
 		self.assertEqual(stdout.getvalue(), "")
 
 	def test_a_file_with_no_diagnostics_writes_nothing_to_stderr(self):
-		_, stderr_text = self.bundle_and_stderr({"server.py": "count = 1\n"})
-		self.assertEqual(stderr_text, "")
+		_,stderr_text = self.bundle_and_stderr({"server.py": "count = 1\n"})
+		self.assertEqual(stderr_text,"")
 
 class TestIndentationWarningD23(BundleTestCase):
 	"""D23: the fourth diagnostic. It anchors on the root file, reports one entry
@@ -997,7 +997,7 @@ class TestIndentationWarningD23(BundleTestCase):
 		# the anchor. A root with nothing indented would not do: D23's fallback
 		# anchor is the first file that *has* indentation, which would be this
 		# very file, and it would then agree with itself.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n    value = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n\tvalue = 1\n",
 		})
@@ -1007,102 +1007,102 @@ class TestIndentationWarningD23(BundleTestCase):
 		# The anchor is the root's convention, so tabs are not the wrong one.
 		# The root has to carry the tab convention for that to mean anything; see
 		# the test above for why a root with no indentation cannot stand in.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n\tvalue = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n    value = 1\n",
 		})
 		self.assertTrue(stderr_text)
 
 	def test_a_file_whose_indentation_matches_the_root_is_not_reported(self):
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n\tvalue = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n\tvalue = 2\n",
 		})
-		self.assertEqual(stderr_text, "")
+		self.assertEqual(stderr_text,"")
 
 	def test_a_line_carrying_both_indentation_types_is_reported(self):
 		# The offending file's only indented line starts with the anchor's tab and
 		# goes on to carry spaces, so a first-character check would miss it.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n\tvalue = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n\t    value = 2\n",
 		})
 		self.assertTrue(stderr_text)
 
 	def test_a_whitespace_only_line_of_the_other_type_is_ignored(self):
-		_, stderr_text = self.bundle_and_stderr({"server.py": "def run():\n    value = 1\n\t\n"})
-		self.assertEqual(stderr_text, "")
+		_,stderr_text = self.bundle_and_stderr({"server.py": "def run():\n    value = 1\n\t\n"})
+		self.assertEqual(stderr_text,"")
 
 	def test_a_multiline_string_interior_of_the_other_type_is_ignored(self):
 		# Every code line here is space-indented to match the root; the tab lines
 		# are inside the string, which is one token.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n    value = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n    doc = \"\"\"\n\tinside = 1\n\t\"\"\"\n    return doc\n",
 		})
-		self.assertEqual(stderr_text, "")
+		self.assertEqual(stderr_text,"")
 
 	def test_a_bracket_continuation_line_of_the_other_type_is_ignored(self):
 		# D1 reaches here: a statement is a logical line, so the scan sees the
 		# opening `cfg = {` and its indentation, not the continuation lines under
 		# it — six of which in this repo would otherwise trip the rule.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "import sub.client\n",
 			"sub/client.py": "def run():\n    cfg = {\n\t\t\"a\": 1,\n\t}\n    return cfg\n",
 		})
-		self.assertEqual(stderr_text, "")
+		self.assertEqual(stderr_text,"")
 
 	def test_the_report_names_the_first_offending_line(self):
-		_, stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
-		self.assertIn("first_offender", stderr_text)
+		_,stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
+		self.assertIn("first_offender",stderr_text)
 
 	def test_the_report_does_not_name_a_later_offending_line(self):
-		_, stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
-		self.assertNotIn("second_offender", stderr_text)
+		_,stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
+		self.assertNotIn("second_offender",stderr_text)
 
 	def test_a_file_with_two_offending_lines_is_reported_once(self):
 		# "One entry per offending file, naming that file's first offending line."
-		_, stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
+		_,stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
 		self.assertEqual(stderr_text.count("first_offender"), 1)
 
 	def test_the_report_carries_the_offending_files_path(self):
 		# D29 — the path is written the way the start comments write it, so R2's
 		# rule applies and the directory component carries a leading `/`.
-		_, stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
-		self.assertIn("/sub/client.py", stderr_text)
+		_,stderr_text = self.bundle_and_stderr(self.TWO_OFFENDERS)
+		self.assertIn("/sub/client.py",stderr_text)
 
 	def test_the_report_carries_the_first_offending_lines_number(self):
 		# D29 — the third element. The offending line is line 12 and "12" appears
 		# nowhere else in an entry: not in the path, not in the line's own text.
 		# The padding is ten comment lines, which D23 ignores as non-code while
 		# they still take up line numbers.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "def run():\n    value = 1\nimport sub.client\n",
 			"sub/client.py": "# one\n# two\n# three\n# four\n# five\n# six\n# seven\n"
 				"# eight\n# nine\n# ten\ndef run():\n\tvalue = 1\n",
 		})
-		self.assertIn("12", stderr_text)
+		self.assertIn("12",stderr_text)
 
 	def test_a_mixed_convention_tree_is_bundled_anyway(self):
 		# D23's "never refuse" — and the file that gets reported is in this bundle,
 		# so the warning and the bundle are both there.
-		sink, _ = self.bundle_and_stderr({
+		sink,_ = self.bundle_and_stderr({
 			"server.py": "import sub.client\n",
 			"sub/client.py": "def run():\n\tvalue = 1\n",
 		})
-		self.assertIn("## server.py", sink)
+		self.assertIn("## server.py",sink)
 
 	def test_a_root_without_indentation_reports_nothing_when_the_files_agree(self):
 		# Nothing in the root is indented, so the convention comes from the first
 		# file that is — and here the only such file agrees with the other.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "count = 1\nimport sub.client\n",
 			"sub/client.py": "def run():\n\tvalue = 2\n",
 		})
-		self.assertEqual(stderr_text, "")
+		self.assertEqual(stderr_text,"")
 
 	def test_a_root_without_indentation_still_reports_files_that_disagree(self):
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "count = 1\nimport sub.client\n",
 			"sub/client.py": "import sub.other\ndef run():\n\tvalue = 2\n",
 			"sub/other.py": "def run():\n    value = 3\n",
@@ -1115,7 +1115,7 @@ class TestBareModuleReferencesD17(BundleTestCase):
 
 	def test_a_bare_module_reference_is_carried_into_the_bundle_unchanged(self):
 		text = self.bundle({"server.py": "import helper\nvalue = helper\n", "helper.py": "count = 1\n"}).getvalue()
-		self.assertIn("value = helper", text)
+		self.assertIn("value = helper",text)
 
 	def test_a_bare_module_reference_is_not_detected(self):
 		# Detection would have raised, as it does for RELATIVE_IMPORT_IN_ROOT.
@@ -1125,7 +1125,7 @@ class TestBareModuleReferencesD17(BundleTestCase):
 			"server.py": "import helper.sub\nvalue = helper\n",
 			"helper/sub.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("value = helper", text)
+		self.assertIn("value = helper",text)
 
 class TestNameCollisionsD24(BundleTestCase):
 	"""D24: three of D19's four collision sources are prevented by the alias rule
@@ -1139,7 +1139,7 @@ class TestNameCollisionsD24(BundleTestCase):
 			"first.py": "import cmath as m\nvalue = m\n",
 			"second.py": "import math as m\nvalue = m\n",
 		}).getvalue()
-		self.assertIn("import cmath as first__m", text)
+		self.assertIn("import cmath as first__m",text)
 
 	def test_the_same_name_aliased_in_the_second_file_takes_its_own_prefix(self):
 		# D19's second source — two files binding `m`, which the alias rule turns
@@ -1149,17 +1149,17 @@ class TestNameCollisionsD24(BundleTestCase):
 			"first.py": "import cmath as m\nvalue = m\n",
 			"second.py": "import math as m\nvalue = m\n",
 		}).getvalue()
-		self.assertIn("import math as second__m", text)
+		self.assertIn("import math as second__m",text)
 
 	def test_a_collision_between_two_aliased_imports_is_not_warned_about(self):
 		# D24 — most collisions are now prevented, so there is less to warn about
 		# rather than more, and D19's declined warning stays declined either way.
-		_, stderr_text = self.bundle_and_stderr({
+		_,stderr_text = self.bundle_and_stderr({
 			"server.py": "import first\nimport second\n",
 			"first.py": "import math as m\nvalue = m\n",
 			"second.py": "import cmath as m\nvalue = m\n",
 		})
-		self.assertEqual(stderr_text, "")
+		self.assertEqual(stderr_text,"")
 
 	def test_a_root_level_rebinding_is_unprefixed_beside_another_files_prefix(self):
 		# D24's third source — the root's rebind is the only unprefixed name the
@@ -1169,7 +1169,7 @@ class TestNameCollisionsD24(BundleTestCase):
 			"helper.py": "count = 1\n",
 			"sub/client.py": "import math\n",
 		}).getvalue()
-		self.assertIn("count = helper__count", text)
+		self.assertIn("count = helper__count",text)
 
 class TestNonNameTextSurvivesR7(BundleTestCase):
 	"""R7: comments, blank lines and spacing are carried through untouched."""
@@ -1179,18 +1179,18 @@ class TestNonNameTextSurvivesR7(BundleTestCase):
 			"server.py": "import helper\n# keep me\n",
 			"helper.py": "count = 1\n",
 		}).getvalue()
-		self.assertIn("# keep me", text)
+		self.assertIn("# keep me",text)
 
 	def test_a_blank_line_inside_a_file_is_carried_into_the_bundle(self):
 		text = self.bundle({
 			"server.py": "import helper\n",
 			"helper.py": "count = 1\n\nrun = 2\n",
 		}).getvalue()
-		self.assertIn("\n\n", text)
+		self.assertIn("\n\n",text)
 
 	def test_indentation_of_a_kept_statement_is_unchanged(self):
 		text = self.bundle({"server.py": "if True:\n\tcount = 1\n"}).getvalue()
-		self.assertIn("\n\tcount = 1", text)
+		self.assertIn("\n\tcount = 1",text)
 
 if __name__ == "__main__":
 	unittest.main()

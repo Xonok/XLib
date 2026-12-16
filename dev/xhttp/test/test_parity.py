@@ -79,7 +79,7 @@ class ParityTest(unittest.TestCase):
 		# Must have at least these required parameters; additional ones (e.g. promise) are OK
 		required = ["addr","handler","ssl_keys","new_thread"]
 		for req in required:
-			self.assertIn(req, params, f"serve_forever missing required parameter {req}: {params}")
+			self.assertIn(req,params, f"serve_forever missing required parameter {req}: {params}")
 
 	# --- server.py: request state ----------------------------------------
 
@@ -231,9 +231,9 @@ class ParityTest(unittest.TestCase):
 		sig = inspect.signature(serve)
 		params = list(sig.parameters)
 		# A real implementation would need at least client, code, path, config
-		self.assertIn("client", params)
-		self.assertIn("path", params)
-		self.assertIn("config", params)
+		self.assertIn("client",params)
+		self.assertIn("path",params)
+		self.assertIn("config",params)
 
 	def test_json_body_reachable_from_a_post(self):
 		"""
@@ -272,18 +272,18 @@ class ParityTest(unittest.TestCase):
 		"""
 		# Verify send_response can emit the required headers
 		s = harness.ScriptedSocket(b"")
-		xhttp.send_response(s, 101,
+		xhttp.send_response(s,101,
 			upgrade="websocket",
 			connection="upgrade",
 			sec_websocket_accept="testkey==",
 			content_length=0
 		)
 		head = bytes(s.written).partition(b"\r\n\r\n")[0]
-		self.assertIn(b"HTTP/1.1 101", head)
-		self.assertIn(b"upgrade: websocket", head)
-		self.assertIn(b"connection: upgrade", head)
-		self.assertIn(b"sec-websocket-accept: testkey==", head)
-		self.assertIn(b"content-length: 0", head)
+		self.assertIn(b"HTTP/1.1 101",head)
+		self.assertIn(b"upgrade: websocket",head)
+		self.assertIn(b"connection: upgrade",head)
+		self.assertIn(b"sec-websocket-accept: testkey==",head)
+		self.assertIn(b"content-length: 0",head)
 
 	def test_handshake_headers_are_hyphenated_on_the_wire(self):
 		"""
@@ -364,14 +364,14 @@ class ParityTest(unittest.TestCase):
 		except OSError:
 			self.skipTest("config/files.json not readable from here")
 		sample = config[".html"]
-		self.assertIsInstance(sample, dict)
-		self.assertIn("folder", sample)
-		self.assertIn("mime", sample)
-		self.assertIn("compress", sample)
-		self.assertIn("cache", sample)
+		self.assertIsInstance(sample,dict)
+		self.assertIn("folder",sample)
+		self.assertIn("mime",sample)
+		self.assertIn("compress",sample)
+		self.assertIn("cache",sample)
 # Verify config_valid accepts this shape
 		from dev.xhttp._ import helper
-		ok, err = helper.config_valid(config)
+		ok,err = helper.config_valid(config)
 		self.assertTrue(ok, f"config_valid rejected valid files.json: {err}")
 
 	@harness.decision
@@ -398,9 +398,9 @@ class ParityTest(unittest.TestCase):
 		sig = inspect.signature(serve)
 		params = list(sig.parameters)
 		# A real implementation would need at least client, code, path, config
-		self.assertIn("client", params)
-		self.assertIn("path", params)
-		self.assertIn("config", params)
+		self.assertIn("client",params)
+		self.assertIn("path",params)
+		self.assertIn("config",params)
 
 class ParitySummaryTest(unittest.TestCase):
 	"""

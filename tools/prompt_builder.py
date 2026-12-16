@@ -17,8 +17,8 @@ def main():
 	args = parser.parse_args()
 	tracker = SCRIPT_DIR / "session_tracker.py"
 	state_before = json.loads(subprocess.run([sys.executable, str(tracker), "state"], capture_output=True, text=True).stdout or "{}")
-	is_first = state_before.get("turn", 0) == 0
-	after_compact = state_before.get("compact_after", False)
+	is_first = state_before.get("turn",0) == 0
+	after_compact = state_before.get("compact_after",False)
 	if after_compact:
 		tools_block = run_cache("first-turn")
 		subprocess.run([sys.executable, str(tracker), "clear-compact"], capture_output=True)

@@ -32,7 +32,7 @@ def send_response(client,code,**headers):
 	sendbuffer.extend(("%s %d %s\r\n" % (protocol,code,msg)).encode("iso-8859-1","strict"))
 	for k,v in headers.items():
 		k = helper.header_format(k)
-		sendbuffer.extend(("%s: %s\r\n" % (k,v)).encode('iso-8859-1', 'strict'))
+		sendbuffer.extend(("%s: %s\r\n" % (k,v)).encode('iso-8859-1','strict'))
 	sendbuffer.extend(b"\r\n")
 	try:
 		client.sendall(sendbuffer)

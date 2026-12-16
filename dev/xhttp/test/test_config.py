@@ -17,77 +17,77 @@ class ConfigValidTest(unittest.TestCase):
 			".css": {"folder": "www", "mime": "text/css", "compress": True},
 			".js": {"folder": "www", "mime": "application/javascript", "compress": True},
 		}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertTrue(valid)
 		self.assertIsNone(err)
 
 	def test_non_dict_config_rejected(self):
 		"""Non-dictionary config is rejected."""
 		for invalid in [None, "string", 123, [], ["a", "b"]]:
-			valid, err = xhttp.config_valid(invalid)
+			valid,err = xhttp.config_valid(invalid)
 			self.assertFalse(valid)
-			self.assertEqual(err, "Config must be a dictionary")
+			self.assertEqual(err,"Config must be a dictionary")
 
 	def test_key_must_start_with_dot(self):
 		"""Config keys must start with a dot (file extension)."""
 		config = {"html": {"folder": "", "mime": "text/html", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Each config entry must have a key that starts with a dot, because the keys are file formats.")
+		self.assertEqual(err,"Each config entry must have a key that starts with a dot, because the keys are file formats.")
 
 	def test_missing_folder_key_rejected(self):
 		"""Each entry must have 'folder' key."""
 		config = {".html": {"mime": "text/html", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Each config entry must contain these keys: folder, mime, compress")
+		self.assertEqual(err,"Each config entry must contain these keys: folder, mime, compress")
 
 	def test_missing_mime_key_rejected(self):
 		"""Each entry must have 'mime' key."""
 		config = {".html": {"folder": "www", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Each config entry must contain these keys: folder, mime, compress")
+		self.assertEqual(err,"Each config entry must contain these keys: folder, mime, compress")
 
 	def test_missing_compress_key_rejected(self):
 		"""Each entry must have 'compress' key."""
 		config = {".html": {"folder": "www", "mime": "text/html"}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Each config entry must contain these keys: folder, mime, compress")
+		self.assertEqual(err,"Each config entry must contain these keys: folder, mime, compress")
 
 	def test_folder_must_be_string(self):
 		"""'folder' value must be a string."""
 		config = {".html": {"folder": 123, "mime": "text/html", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Key 'folder' must be a string.")
+		self.assertEqual(err,"Key 'folder' must be a string.")
 
 	def test_mime_must_be_string(self):
 		"""'mime' value must be a string."""
 		config = {".html": {"folder": "www", "mime": 123, "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Key 'mime' must be a string.")
+		self.assertEqual(err,"Key 'mime' must be a string.")
 
 	def test_compress_must_be_bool(self):
 		"""'compress' value must be a boolean."""
 		config = {".html": {"folder": "www", "mime": "text/html", "compress": "yes"}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertFalse(valid)
-		self.assertEqual(err, "Key 'compress' must be a bool.")
+		self.assertEqual(err,"Key 'compress' must be a bool.")
 
 	def test_empty_config_is_valid(self):
 		"""Empty config dict is valid (no file types configured)."""
 		config = {}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertTrue(valid)
 		self.assertIsNone(err)
 
 	def test_folder_can_be_empty_string(self):
 		"""'folder' can be empty string (means current directory)."""
 		config = {".html": {"folder": "", "mime": "text/html", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		self.assertTrue(valid)
 		self.assertIsNone(err)
 
@@ -95,7 +95,7 @@ class ConfigValidTest(unittest.TestCase):
 		"""Both True and False are valid for compress."""
 		for val in [True, False]:
 			config = {".html": {"folder": "www", "mime": "text/html", "compress": val}}
-			valid, err = xhttp.config_valid(config)
+			valid,err = xhttp.config_valid(config)
 			self.assertTrue(valid, f"compress={val} should be valid")
 			self.assertIsNone(err)
 class ConfigValidEdgeTest(unittest.TestCase):
@@ -117,14 +117,14 @@ class ConfigValidEdgeTest(unittest.TestCase):
 				"custom": "value"
 			}
 		}
-		valid, err = xhttp.config_valid(config)
-		self.assertTrue(valid, "Extra keys should be allowed")
+		valid,err = xhttp.config_valid(config)
+		self.assertTrue(valid,"Extra keys should be allowed")
 
 	@harness.edge
 	def test_unicode_keys_and_values(self):
 		"""Unicode in keys and values is handled."""
 		config = {"日本語": {"folder": "www", "mime": "text/html", "compress": False}}
-		valid, err = xhttp.config_valid(config)
+		valid,err = xhttp.config_valid(config)
 		# Key doesn't start with dot, should fail
 		self.assertFalse(valid)
 if __name__ == "__main__":

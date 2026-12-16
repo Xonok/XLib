@@ -204,8 +204,8 @@ def load_definitions():
 	return {}
 
 def save_definitions(defs):
-	with open(DEFINITIONS_FILE, "w") as f:
-		json.dump(defs, f, indent=2)
+	with open(DEFINITIONS_FILE,"w") as f:
+		json.dump(defs,f, indent=2)
 		f.write("\n")
 
 def load_ids():
@@ -215,8 +215,8 @@ def load_ids():
 	return {}
 
 def save_ids(ids):
-	with open(IDS_FILE, "w") as f:
-		json.dump(ids, f, indent=2)
+	with open(IDS_FILE,"w") as f:
+		json.dump(ids,f, indent=2)
 		f.write("\n")
 
 def cmd_init(args):
@@ -226,7 +226,7 @@ def cmd_init(args):
 	save_ids(ids)
 	save_definitions(defs)
 	print("Initialized schema cache:")
-	for name, id_ in ids.items():
+	for name,id_ in ids.items():
 		print(f"  {name} -> {id_}")
 	print(f"\nDefinitions saved to {DEFINITIONS_FILE}")
 	print(f"IDs saved to {IDS_FILE}")
@@ -296,7 +296,7 @@ def cmd_verify(args):
 	
 	if mismatched:
 		print("SCHEMA MISMATCH - definitions have changed:")
-		for name, old, new in mismatched:
+		for name,old,new in mismatched:
 			print(f"  {name}: {old} -> {new}")
 		print("\nRun 'init' to regenerate cache.")
 		sys.exit(1)

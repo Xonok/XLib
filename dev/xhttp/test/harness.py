@@ -278,7 +278,7 @@ class LiveServer:
 		try:
 			while True:
 				try:
-					client, client_addr = self._listen_sock.accept()
+					client,client_addr = self._listen_sock.accept()
 					client.settimeout(60)
 					_thread.start_new_thread(
 						xhttp.wrap_handler,
@@ -324,13 +324,13 @@ class LiveServer:
 		return self.request(("\r\n".join(lines) + "\r\n\r\n").encode(), timeout)
 
 	def post_json(self, payload, target = "/", headers = (), timeout = 3.0):
-		if isinstance(payload, str):
+		if isinstance(payload,str):
 			payload = payload.encode()
 		lines = ["POST %s HTTP/1.1" % target, "Host: 127.0.0.1", "Content-Length: %d" % len(payload)]
 		lines.extend(headers)
 		lines.append("Content-Type: application/json")
 		raw = ("\r\n".join(lines) + "\r\n\r\n").encode() + payload
-		return self.request(raw, timeout)
+		return self.request(raw,timeout)
 
 	def stop(self):
 		if self._listen_sock:

@@ -3,36 +3,36 @@ import json,os,sys,tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0,REPO)
 
 import xtest
 from tools.marduk._ import config
 
 def _write(folder, data):
-	path = os.path.join(folder, "config.json")
-	with open(path, "w", encoding="utf-8") as file:
-		json.dump(data, file)
+	path = os.path.join(folder,"config.json")
+	with open(path,"w", encoding="utf-8") as file:
+		json.dump(data,file)
 	return path
 
 def _config(folder, data):
-	return config.Config(_write(folder, data))
+	return config.Config(_write(folder,data))
 
 def test_the_defaults_when_the_config_is_empty():
 	with tempfile.TemporaryDirectory() as folder:
 		conf = _config(folder, {})
 		xtest.equal(conf.sources, [], "no sources configured")
-		xtest.equal(conf.news_retention_days, 7.0, "seven days is the default")
-		xtest.equal(conf.error, "", "an empty config is valid")
+		xtest.equal(conf.news_retention_days, 7.0,"seven days is the default")
+		xtest.equal(conf.error, "","an empty config is valid")
 
 def test_a_source_entry_keeps_its_kind_id_and_options():
 	with tempfile.TemporaryDirectory() as folder:
 		conf = _config(folder, {"sources": [{"kind": "site", "interval_seconds": 30,
 			"targets": [{"name": "a", "url": "https://a/"}]}]})
 		source = conf.sources[0]
-		xtest.equal(source["kind"], "site", "the kind is kept")
-		xtest.equal(source["id"], "site", "the id defaults to the kind")
-		xtest.equal(source["interval_seconds"], 30, "the kind's options are kept")
+		xtest.equal(source["kind"], "site","the kind is kept")
+		xtest.equal(source["id"], "site","the id defaults to the kind")
+		xtest.equal(source["interval_seconds"], 30,"the kind's options are kept")
 
 def test_two_instances_of_one_kind_can_coexist():
 	with tempfile.TemporaryDirectory() as folder:
@@ -72,25 +72,25 @@ def test_an_unknown_top_level_key_is_an_error():
 
 def test_a_missing_config_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
-		conf = config.Config(os.path.join(folder, "absent.json"))
+		conf = config.Config(os.path.join(folder,"absent.json"))
 		xtest.contains("no config at", conf.error, "the missing file is named")
 		xtest.equal(conf.sources, [], "no sources come from no config")
 
 def test_malformed_json_is_an_error():
 	with tempfile.TemporaryDirectory() as folder:
-		path = os.path.join(folder, "config.json")
-		with open(path, "w", encoding="utf-8") as file:
+		path = os.path.join(folder,"config.json")
+		with open(path,"w", encoding="utf-8") as file:
 			file.write("not json")
 		conf = config.Config(path)
 		xtest.true(conf.error, "the parse failure is reported")
 
 def test_the_state_path_and_retention_can_be_overridden():
 	with tempfile.TemporaryDirectory() as folder:
-		conf = _config(folder, {"state_path": os.path.join(folder, "state.json"),
+		conf = _config(folder, {"state_path": os.path.join(folder,"state.json"),
 			"news_retention_days": 2})
-		xtest.equal(str(conf.state_path), os.path.join(folder, "state.json"),
+		xtest.equal(str(conf.state_path), os.path.join(folder,"state.json"),
 			"the config's state path wins")
-		xtest.equal(conf.news_retention_days, 2.0, "the retention is the config's")
+		xtest.equal(conf.news_retention_days, 2.0,"the retention is the config's")
 
 if __name__ == "__main__":
 	sys.exit(xtest.run(__file__))

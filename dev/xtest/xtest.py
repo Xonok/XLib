@@ -72,7 +72,7 @@ def not_contains(item, container, message = None):
 		raise AssertionError(_with(message, f"{item!r} in {_short(container)}"))
 
 def kind(value, kind_, message = None):
-	if not isinstance(value, kind_):
+	if not isinstance(value,kind_):
 		msg = _with(message, f"expected {kind_.__name__}, got {type(value).__name__}")
 		raise AssertionError(msg)
 
@@ -91,28 +91,28 @@ class TestCase:
 		pass
 
 	def equal(self, a, b, message = None):
-		equal(a, b, message)
+		equal(a,b,message)
 
 	def not_equal(self, a, b, message = None):
-		not_equal(a, b, message)
+		not_equal(a,b,message)
 
 	def same(self, a, b, message = None):
-		same(a, b, message)
+		same(a,b,message)
 
 	def true(self, x, message = None):
-		true(x, message)
+		true(x,message)
 
 	def raises(self, exc, fn, message = None):
-		raises(exc, fn, message)
+		raises(exc,fn,message)
 
 	def contains(self, item, container, message = None):
-		contains(item, container, message)
+		contains(item,container,message)
 
 	def not_contains(self, item, container, message = None):
-		not_contains(item, container, message)
+		not_contains(item,container,message)
 
 	def kind(self, value, kind_, message = None):
-		kind(value, kind_, message)
+		kind(value,kind_,message)
 
 _registry = []
 
@@ -144,7 +144,7 @@ def _test_methods(cls):
 	for name in sorted(dir(cls)):
 		if not name.startswith("test_"):
 			continue
-		attr = getattr(cls, name, None)
+		attr = getattr(cls,name,None)
 		if callable(attr):
 			out.append(name)
 	return out
@@ -165,15 +165,15 @@ class _Outcome(unittest.TestResult):
 		self.outcomes.append(("pass", _label(test), None))
 
 	def addFailure(self, test, err):
-		super().addFailure(test, err)
-		self.outcomes.append(("fail", _label(test), self._exc_info_to_string(err, test)))
+		super().addFailure(test,err)
+		self.outcomes.append(("fail", _label(test), self._exc_info_to_string(err,test)))
 
 	def addError(self, test, err):
-		super().addError(test, err)
-		self.outcomes.append(("fail", _label(test), self._exc_info_to_string(err, test)))
+		super().addError(test,err)
+		self.outcomes.append(("fail", _label(test), self._exc_info_to_string(err,test)))
 
 	def addSkip(self, test, reason):
-		super().addSkip(test, reason)
+		super().addSkip(test,reason)
 		self.outcomes.append(("skip", _label(test), reason))
 
 def _label(test):
@@ -202,20 +202,20 @@ class _Group:
 		for name in sorted(dir(self.mod)):
 			if not name.startswith("test_"):
 				continue
-			obj = getattr(self.mod, name, None)
-			if not callable(obj) or getattr(obj, "__module__", own) != own:
+			obj = getattr(self.mod, name,None)
+			if not callable(obj) or getattr(obj,"__module__",own) != own:
 				continue
 			if _requires_arguments(obj):
 				self.broken.append((f"{own}.{name}", "a test function must take no arguments"))
 				continue
 			self.plain.append((f"{own}.{name}", obj))
 		for name in sorted(dir(self.mod)):
-			obj = getattr(self.mod, name, None)
-			if not isinstance(obj, type):
+			obj = getattr(self.mod, name,None)
+			if not isinstance(obj,type):
 				continue
-			if not (issubclass(obj, TestCase) or issubclass(obj, unittest.TestCase)):
+			if not (issubclass(obj,TestCase) or issubclass(obj, unittest.TestCase)):
 				continue
-			if getattr(obj, "__module__", own) != own:
+			if getattr(obj,"__module__",own) != own:
 				continue
 			for method in _test_methods(obj):
 				if issubclass(obj, unittest.TestCase):
@@ -226,12 +226,12 @@ class _Group:
 	def run(self):
 		"""The outcomes of this group's tests, in order."""
 		out = []
-		for label, message in self.broken:
+		for label,message in self.broken:
 			out.append(("fail", label, message))
-		for label, fn in self.plain:
-			out.append(self._run_function(label, fn))
-		for label, cls, method in self.xtest_cases:
-			out.append(self._run_xtest_case(label, cls, method))
+		for label,fn in self.plain:
+			out.append(self._run_function(label,fn))
+		for label,cls,method in self.xtest_cases:
+			out.append(self._run_xtest_case(label,cls,method))
 		if self.unittest_cases:
 			out.extend(self._run_unittest())
 		return out
@@ -247,7 +247,7 @@ class _Group:
 		instance = cls()
 		try:
 			instance.setUp()
-			getattr(instance, method)()
+			getattr(instance,method)()
 		except Exception:
 			return ("fail", label, traceback.format_exc())
 		finally:
@@ -266,7 +266,7 @@ class _Group:
 		find its fixtures, which is why the loader registers it.
 		"""
 		suite = unittest.TestSuite()
-		for label, cls, method in self.unittest_cases:
+		for label,cls,method in self.unittest_cases:
 			suite.addTest(cls(method))
 		result = _Outcome()
 		suite.run(result)
@@ -287,18 +287,18 @@ def _load_file(path):
 	full = os.path.abspath(path)
 	directory = os.path.dirname(full)
 	name = os.path.basename(full)[:-3]
-	spec = importlib.util.spec_from_file_location(name, full)
+	spec = importlib.util.spec_from_file_location(name,full)
 	mod = importlib.util.module_from_spec(spec)
 	here = os.path.dirname(os.path.abspath(__file__))
 	for entry in (here, directory):
 		if entry not in sys.path:
-			sys.path.insert(0, entry)
+			sys.path.insert(0,entry)
 	sys.modules["xtest"] = sys.modules[__name__]
 	sys.modules[name] = mod
 	try:
 		spec.loader.exec_module(mod)
 	except BaseException:
-		sys.modules.pop(name, None)
+		sys.modules.pop(name,None)
 		raise
 	finally:
 		if directory in sys.path:
@@ -310,7 +310,7 @@ def _files_for(target):
 	directory."""
 	path = str(target)
 	if os.path.isdir(path):
-		return [os.path.join(path, name) for name in sorted(os.listdir(path))
+		return [os.path.join(path,name) for name in sorted(os.listdir(path))
 			if name.startswith("test_") and name.endswith(".py")]
 	if os.path.isfile(path):
 		return [path]
@@ -324,7 +324,7 @@ def _groups_for(target):
 		for path in _files_for(one):
 			before = len(_registry)
 			mod = _load_file(path)
-			group = _Group(path, mod)
+			group = _Group(path,mod)
 			# A file may register tests by decorating them, and a decorated
 			# function need not be named `test_*` — the decorator is the
 			# statement of intent. The registry is global, so the ones this
@@ -352,7 +352,7 @@ def run(target=None, verbose = False):
 		groups = _groups_for(target)
 	passed = failed = skipped = 0
 	for group in groups:
-		for outcome, label, detail in group.run():
+		for outcome,label,detail in group.run():
 			if outcome == "pass":
 				passed += 1
 				print(f"pass {label}")
@@ -389,7 +389,7 @@ def main(argv=None):
 	import argparse
 	parser = argparse.ArgumentParser(prog = "xtest", description = "Run test suites.")
 	parser.add_argument("targets", nargs = "*", help = "files or directories to run")
-	parser.add_argument("-v", "--verbose", action = "store_true", help = "print each failure's traceback")
+	parser.add_argument("-v","--verbose", action = "store_true", help = "print each failure's traceback")
 	args = parser.parse_args(argv)
 	return run(args.targets or None, args.verbose)
 

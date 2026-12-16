@@ -43,11 +43,11 @@ def load_vocab(path: Path | None = None) -> dict | None:
 			data = yaml.safe_load(f) or {}
 	except (OSError, yaml.YAMLError) as e:
 		raise VocabError(f"cannot read {path}: {e}") from e
-	if not isinstance(data, dict):
+	if not isinstance(data,dict):
 		raise VocabError(f"malformed vocabulary in {path}: expected a mapping")
 	categories = data.get("categories") or []
 	tags = data.get("tags") or []
-	if not isinstance(categories, list) or not isinstance(tags, list):
+	if not isinstance(categories,list) or not isinstance(tags,list):
 		raise VocabError(f"malformed vocabulary in {path}: categories and tags must be lists")
 	return {
 		"path": path,
@@ -57,7 +57,7 @@ def load_vocab(path: Path | None = None) -> dict | None:
 
 def normalise_value(text: str) -> str:
 	"""House spelling: lowercase, with `_` standing in for a `-` or a space."""
-	return str(text).strip().lower().replace("-", "_").replace(" ", "_")
+	return str(text).strip().lower().replace("-","_").replace(" ","_")
 
 def normalise_tags(tags: str) -> str:
 	"""Comma-separated tags in house spelling, de-duplicated, order preserved."""

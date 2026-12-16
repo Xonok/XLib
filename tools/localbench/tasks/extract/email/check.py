@@ -10,7 +10,7 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
@@ -22,7 +22,7 @@ def parse(text):
 		return json.loads(stripped)
 	except (json.JSONDecodeError, ValueError):
 		pass
-	i, j = stripped.find("{"), stripped.rfind("}")
+	i,j = stripped.find("{"), stripped.rfind("}")
 	if i >= 0 and j > i:
 		try:
 			return json.loads(stripped[i:j + 1])
@@ -33,11 +33,11 @@ def parse(text):
 def main():
 	content = load_stdout()
 	parsed = parse(content)
-	ok = isinstance(parsed, dict) and all(parsed.get(k) == v for k, v in EXPECTED.items())
+	ok = isinstance(parsed,dict) and all(parsed.get(k) == v for k,v in EXPECTED.items())
 	contract_clean = False
 	try:
 		whole = json.loads(content.strip())
-		contract_clean = isinstance(whole, dict) and all(whole.get(k) == v for k, v in EXPECTED.items())
+		contract_clean = isinstance(whole,dict) and all(whole.get(k) == v for k,v in EXPECTED.items())
 	except (json.JSONDecodeError, ValueError):
 		contract_clean = False
 	print(json.dumps({"ok": ok, "contract_clean": contract_clean,

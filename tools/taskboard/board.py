@@ -56,12 +56,12 @@ def parse_due_edit(value: str, current_due_ts: int | None, now: int) -> int | No
 		return None
 	day = _absolute_day(text)
 	if day is None:
-		day = _month_day(text, now)
+		day = _month_day(text,now)
 	if day is not None:
 		return _noon(day)
 	match = _BUMP.match(text)
 	if match is not None:
-		return _bumped(text, match, current_due_ts, now)
+		return _bumped(text,match,current_due_ts,now)
 	raise InvalidDue(f"{text} is not a due date; {_GRAMMAR}")
 
 def order_tasks(tasks: list[dict]) -> list[dict]:
@@ -130,14 +130,14 @@ def read_board(csv_path: Path, now: int) -> dict:
 	state = taskview.read_csv(csv_path)
 	if not csv_path.exists():
 		raise StoreMissing(f"the task store {csv_path} vanished while it was being read")
-	selected = taskview.select_tasks(state, None)
+	selected = taskview.select_tasks(state,None)
 	open_tasks = [task for task in selected.values() if task["status"] == "open"]
 	ordered = order_tasks(open_tasks)
 	return {
 		"now": now,
 		"store": {"path": str(csv_path)},
-		"summary": summarise(ordered, now),
-		"tasks": [task_payload(task, now) for task in ordered],
+		"summary": summarise(ordered,now),
+		"tasks": [task_payload(task,now) for task in ordered],
 	}
 
 def set_due(csv_path: Path, task_id: int, new_due_ts: int | None, expected_chg_ts: int, now: int) -> dict:
@@ -149,18 +149,18 @@ def set_due(csv_path: Path, task_id: int, new_due_ts: int | None, expected_chg_t
 	one when two writes share a second, so it is a version, not a clock reading.
 	"""
 	with _WRITE_LOCK:
-		row = _current_row(csv_path, task_id)
+		row = _current_row(csv_path,task_id)
 		if row["status"] != "open":
 			raise TaskNotOpen(f"task #{task_id} is {row['status']}; only open tasks are editable")
 		stored_chg_ts = _row_chg_ts(row)
 		if stored_chg_ts is None or stored_chg_ts != expected_chg_ts:
-			raise TaskChanged(_row_payload(row, now))
+			raise TaskChanged(_row_payload(row,now))
 		if not csv_path.exists():
 			raise StoreMissing(f"the task store {csv_path} does not exist")
 		taskupdate.append_row(
-			csv_path, task_id, row["status"], row["title"], new_due_ts, max(now, stored_chg_ts + 1),
-			row["category"], row["tags"], row["importance"], row["description"], row.get("queued_on", ""))
-	return read_board(csv_path, now)
+			csv_path,task_id, row["status"], row["title"], new_due_ts, max(now, stored_chg_ts + 1),
+			row["category"], row["tags"], row["importance"], row["description"], row.get("queued_on",""))
+	return read_board(csv_path,now)
 
 def set_category(csv_path: Path, task_id: int, new_category: str, expected_chg_ts: int, now: int) -> dict:
 	"""Move a task to another workstream (change its category): read-check-append.
@@ -169,20 +169,20 @@ def set_category(csv_path: Path, task_id: int, new_category: str, expected_chg_t
 	checked, and every field is copied to the new row because the store is
 	last-row-wins. Only `category` changes. Returns the full board payload.
 	"""
-	new_category = new_category.strip() if isinstance(new_category, str) else ""
+	new_category = new_category.strip() if isinstance(new_category,str) else ""
 	with _WRITE_LOCK:
-		row = _current_row(csv_path, task_id)
+		row = _current_row(csv_path,task_id)
 		if row["status"] != "open":
 			raise TaskNotOpen(f"task #{task_id} is {row['status']}; only open tasks are editable")
 		stored_chg_ts = _row_chg_ts(row)
 		if stored_chg_ts is None or stored_chg_ts != expected_chg_ts:
-			raise TaskChanged(_row_payload(row, now))
+			raise TaskChanged(_row_payload(row,now))
 		if not csv_path.exists():
 			raise StoreMissing(f"the task store {csv_path} does not exist")
 		taskupdate.append_row(
-			csv_path, task_id, row["status"], row["title"], stored_due_ts(row), max(now, stored_chg_ts + 1),
-			new_category, row["tags"], row["importance"], row["description"], row.get("queued_on", ""))
-	return read_board(csv_path, now)
+			csv_path,task_id, row["status"], row["title"], stored_due_ts(row), max(now, stored_chg_ts + 1),
+			new_category, row["tags"], row["importance"], row["description"], row.get("queued_on",""))
+	return read_board(csv_path,now)
 
 def stored_due_ts(row: dict | None) -> int | None:
 	"""The due a raw taskupdate row carries; a malformed or empty column reads as undated."""
@@ -208,8 +208,8 @@ def _month_day(text: str, now: int) -> datetime.date | None:
 	match = _MONTH_DAY_DATE.match(text)
 	if match is None:
 		return None
-	month, day = match.groups()
-	return _valid_day(text, datetime.date.fromtimestamp(now).year, month, day)
+	month,day = match.groups()
+	return _valid_day(text, datetime.date.fromtimestamp(now).year, month,day)
 
 def _valid_day(text: str, year: str | int, month: str, day: str) -> datetime.date:
 	try:
@@ -218,7 +218,7 @@ def _valid_day(text: str, year: str | int, month: str, day: str) -> datetime.dat
 		raise InvalidDue(f"{text} is not a real date; {_GRAMMAR}") from None
 
 def _bumped(text: str, match: re.Match, current_due_ts: int | None, now: int) -> int:
-	sign, amount, unit = match.groups()
+	sign,amount,unit = match.groups()
 	count = int(amount)
 	if count == 0:
 		raise InvalidDue(f"{text} moves by zero days; {_GRAMMAR}")
@@ -227,7 +227,7 @@ def _bumped(text: str, match: re.Match, current_due_ts: int | None, now: int) ->
 	return _noon(base + datetime.timedelta(days=days if sign == "+" else -days))
 
 def _noon(day: datetime.date) -> int:
-	return int(datetime.datetime(day.year, day.month, day.day, 12, 0).timestamp())
+	return int(datetime.datetime(day.year, day.month, day.day, 12,0).timestamp())
 
 def _date_text(due_ts: int | None) -> str | None:
 	if due_ts is None:
@@ -238,7 +238,7 @@ def _current_row(csv_path: Path, task_id: int) -> dict:
 	if not csv_path.exists():
 		raise StoreMissing(f"the task store {csv_path} does not exist")
 	try:
-		row = taskupdate.read_task(csv_path, task_id)
+		row = taskupdate.read_task(csv_path,task_id)
 	except OSError:
 		raise StoreMissing(f"the task store {csv_path} could not be read") from None
 	if row is None:

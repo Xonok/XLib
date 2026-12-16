@@ -15,14 +15,14 @@ def load_stdout():
 	content = raw
 	try:
 		obj = json.loads(raw)
-		if isinstance(obj, dict) and isinstance(obj.get("content"), str):
+		if isinstance(obj,dict) and isinstance(obj.get("content"), str):
 			content = obj["content"]
 	except (json.JSONDecodeError, ValueError):
 		pass
 	return raw, content
 
 def same_total(v):
-	stripped = re.sub(r"[^0-9.]", "", str(v))
+	stripped = re.sub(r"[^0-9.]","", str(v))
 	if not stripped:
 		return False
 	try:
@@ -31,7 +31,7 @@ def same_total(v):
 		return False
 
 def matches(obj):
-	if not isinstance(obj, dict):
+	if not isinstance(obj,dict):
 		return False
 	return (
 		obj.get("vendor") == EXPECTED_VENDOR
@@ -46,7 +46,7 @@ def parse(text):
 		return json.loads(stripped)
 	except (json.JSONDecodeError, ValueError):
 		pass
-	i, j = stripped.find("{"), stripped.rfind("}")
+	i,j = stripped.find("{"), stripped.rfind("}")
 	if i < 0 or j <= i:
 		return None
 	try:
@@ -55,7 +55,7 @@ def parse(text):
 		return None
 
 def main():
-	raw, content = load_stdout()
+	raw,content = load_stdout()
 	parsed = parse(content)
 	ok = matches(parsed)
 	# contract_clean means the output itself parses whole and is right — no fence, no prose

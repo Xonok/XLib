@@ -25,7 +25,7 @@ TOOL = REPO / "tools" / "agent-coord.py"
 LAUNCHER = REPO / "tools" / "oc-agent"
 
 def load_tool():
-	spec = importlib.util.spec_from_file_location("agent_coord", TOOL)
+	spec = importlib.util.spec_from_file_location("agent_coord",TOOL)
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module
@@ -78,21 +78,21 @@ def _fixture(fn):
 @_fixture
 def test_an_allocation_names_the_window_and_stores_it_against_the_launcher(f):
 	pid = os.getpid()
-	xtest.equal(f.allocate(pid), "ws/secretary-1", "the first window is numbered like every other")
+	xtest.equal(f.allocate(pid), "ws/secretary-1","the first window is numbered like every other")
 	key = "pid-%d@%d" % (pid, f.tool.proc_starttime(pid))
-	xtest.equal(f.read_ids().get(key), "ws/secretary-1", "the key records the start time")
+	xtest.equal(f.read_ids().get(key), "ws/secretary-1","the key records the start time")
 
 @_fixture
 def test_a_second_launcher_gets_the_next_number(f):
-	xtest.equal(f.allocate(os.getpid()), "ws/secretary-1", "the first launcher takes 1")
-	xtest.equal(f.allocate(os.getppid()), "ws/secretary-2", "the second does not take the same number")
+	xtest.equal(f.allocate(os.getpid()), "ws/secretary-1","the first launcher takes 1")
+	xtest.equal(f.allocate(os.getppid()), "ws/secretary-2","the second does not take the same number")
 
 @_fixture
 def test_freeing_returns_the_number(f):
 	pid = os.getpid()
-	xtest.equal(f.allocate(pid), "ws/secretary-1", "allocated")
+	xtest.equal(f.allocate(pid), "ws/secretary-1","allocated")
 	f.free(pid)
-	xtest.equal(f.allocate(pid), "ws/secretary-1", "and the number comes back")
+	xtest.equal(f.allocate(pid), "ws/secretary-1","and the number comes back")
 
 @_fixture
 def test_the_client_named_by_the_session_wins_over_the_ancestor(f):
@@ -104,10 +104,10 @@ def test_the_client_named_by_the_session_wins_over_the_ancestor(f):
 	old = os.environ.get("OPENCODE_SESSION_ID")
 	os.environ["OPENCODE_SESSION_ID"] = "ses_this"
 	try:
-		xtest.equal(f.tool.session_client_pid(), 200, "the session's own client is the answer")
+		xtest.equal(f.tool.session_client_pid(), 200,"the session's own client is the answer")
 	finally:
 		if old is None:
-			os.environ.pop("OPENCODE_SESSION_ID", None)
+			os.environ.pop("OPENCODE_SESSION_ID",None)
 		else:
 			os.environ["OPENCODE_SESSION_ID"] = old
 
@@ -118,10 +118,10 @@ def test_the_ancestor_still_answers_when_no_client_names_the_session(f):
 	old = os.environ.get("OPENCODE_SESSION_ID")
 	os.environ["OPENCODE_SESSION_ID"] = "ses_unknown"
 	try:
-		xtest.equal(f.tool.session_client_pid(), 100, "a v1-shaped session still resolves")
+		xtest.equal(f.tool.session_client_pid(), 100,"a v1-shaped session still resolves")
 	finally:
 		if old is None:
-			os.environ.pop("OPENCODE_SESSION_ID", None)
+			os.environ.pop("OPENCODE_SESSION_ID",None)
 		else:
 			os.environ["OPENCODE_SESSION_ID"] = old
 
@@ -131,10 +131,10 @@ def test_a_named_id_wins_over_the_client(f):
 	old = os.environ.get("OPENCODE_AGENT_ID")
 	os.environ["OPENCODE_AGENT_ID"] = "ws/secretary-7"
 	try:
-		xtest.equal(f.tool.session_key(), "ws/secretary-7", "the launcher's allocation is the identity")
+		xtest.equal(f.tool.session_key(), "ws/secretary-7","the launcher's allocation is the identity")
 	finally:
 		if old is None:
-			os.environ.pop("OPENCODE_AGENT_ID", None)
+			os.environ.pop("OPENCODE_AGENT_ID",None)
 		else:
 			os.environ["OPENCODE_AGENT_ID"] = old
 
@@ -182,9 +182,9 @@ def test_the_launcher_exports_the_name_it_allocated():
 		xtest.equal(proc.returncode, 0, proc.stderr or "the launcher runs")
 		xtest.contains("\033]2;secretary-1\007", proc.stdout, "the window is named with its number")
 		exported = (root / "env.txt").read_text(encoding="utf-8")
-		xtest.contains("OPENCODE_AGENT_ID=ws/secretary-1", exported, "the allocated id is exported")
-		xtest.contains("OPENCODE_AGENT_NAME=secretary-1", exported, "the window name is exported")
-		xtest.contains("OPENCODE_AGENT_ROLE=secretary", exported, "the role is exported")
+		xtest.contains("OPENCODE_AGENT_ID=ws/secretary-1",exported,"the allocated id is exported")
+		xtest.contains("OPENCODE_AGENT_NAME=secretary-1",exported,"the window name is exported")
+		xtest.contains("OPENCODE_AGENT_ROLE=secretary",exported,"the role is exported")
 		ids = json.loads((root / ".agents" / "ids.json").read_text(encoding="utf-8"))
 		xtest.equal(ids, {}, "the number is given back when the window closes")
 	finally:

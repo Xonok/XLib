@@ -2,19 +2,19 @@ import json,os,sys
 
 def main():
 	sandbox = os.getcwd()
-	data_dir = os.path.join(sandbox, "data")
+	data_dir = os.path.join(sandbox,"data")
 	expected = None
 	try:
 		entries = []
 		for name in os.listdir(data_dir):
-			p = os.path.join(data_dir, name)
+			p = os.path.join(data_dir,name)
 			if os.path.isfile(p):
 				entries.append((name, os.path.getsize(p)))
 		if entries:
 			expected = max(entries, key=lambda x: x[1])[0]
 	except FileNotFoundError:
 		expected = None
-	answer_path = os.path.join(sandbox, "answer.txt")
+	answer_path = os.path.join(sandbox,"answer.txt")
 	actual = None
 	try:
 		with open(answer_path) as f:

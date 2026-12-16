@@ -23,13 +23,13 @@ def build_frame(opcode, payload, mask=None, fin=True):
 	frame = bytearray([b1, b2])
 	
 	if length >= 65536:
-		frame.extend(struct.pack('>Q', length))
+		frame.extend(struct.pack('>Q',length))
 	elif length >= 126:
-		frame.extend(struct.pack('>H', length))
+		frame.extend(struct.pack('>H',length))
 	
 	if mask is not None:
 		frame.extend(mask)
-		masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		masked = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 		frame.extend(masked)
 	else:
 		frame.extend(payload)
@@ -56,15 +56,15 @@ def parse_frame(sock):
 	
 	if length == 126:
 		ext = sock.recv(2)
-		length = struct.unpack('>H', ext)[0]
+		length = struct.unpack('>H',ext)[0]
 	elif length == 127:
 		ext = sock.recv(8)
-		length = struct.unpack('>Q', ext)[0]
+		length = struct.unpack('>Q',ext)[0]
 	
 	if masked:
 		mask = sock.recv(4)
 		payload = sock.recv(length)
-		payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+		payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 	else:
 		payload = sock.recv(length)
 	
@@ -107,21 +107,21 @@ def test_basic():
 	
 	# Send text message
 	mask = b"\x12\x34\x56\x78"
-	frame = build_frame(0x1, b"Hello", mask=mask)
+	frame = build_frame(0x1,b"Hello", mask=mask)
 	sock.sendall(frame)
 	
 	# Read response
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Response: opcode={opcode}, payload={payload}, fin={fin}")
 	assert opcode == 0x1
 	print("✓ Echo received")
 	
 	# Send close frame
-	close_frame = build_frame(0x8, b"", mask=mask)
+	close_frame = build_frame(0x8,b"", mask=mask)
 	sock.sendall(close_frame)
 	
 	# Read close response
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Close response: opcode={opcode}, payload={payload}")
 	
 	sock.close()
@@ -159,11 +159,11 @@ def test_ping_pong():
 	
 	# Send ping
 	mask = b"\x12\x34\x56\x78"
-	ping_frame = build_frame(0x9, b"ping123", mask=mask)
+	ping_frame = build_frame(0x9,b"ping123", mask=mask)
 	sock.sendall(ping_frame)
 	
 	# Read pong
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Pong: opcode={opcode}, payload={payload}")
 	assert opcode == 0xA, f"Expected pong (0xA), got {opcode}"
 	assert payload == b"ping123"
@@ -204,12 +204,12 @@ def test_close_handshake():
 	
 	# Send close frame with code 1000
 	mask = b"\x12\x34\x56\x78"
-	close_payload = struct.pack('>H', 1000)
-	close_frame = build_frame(0x8, close_payload, mask=mask)
+	close_payload = struct.pack('>H',1000)
+	close_frame = build_frame(0x8,close_payload, mask=mask)
 	sock.sendall(close_frame)
 	
 	# Read close response - server should echo close
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Close response: opcode={opcode}, payload={payload}, fin={fin}")
 	
 	if opcode == 0x8:
@@ -255,11 +255,11 @@ def test_binary_frame():
 	# Send binary frame
 	mask = b"\x12\x34\x56\x78"
 	binary_data = b"\x00\x01\x02\x03\x04\x05\xFF\xFE"
-	frame = build_frame(0x2, binary_data, mask=mask)
+	frame = build_frame(0x2,binary_data, mask=mask)
 	sock.sendall(frame)
 	
 	# Read response
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Response: opcode={opcode}, payload={payload.hex()}")
 	
 	sock.close()
@@ -297,15 +297,15 @@ def test_fragmented_message():
 	# Send fragmented text message
 	mask = b"\x12\x34\x56\x78"
 	# First fragment (FIN=0, opcode=1)
-	frame1 = build_frame(0x1, b"Hello ", mask=mask, fin=False)
+	frame1 = build_frame(0x1,b"Hello ", mask=mask, fin=False)
 	# Continuation (FIN=1, opcode=0)
-	frame2 = build_frame(0x0, b"World!", mask=mask, fin=True)
+	frame2 = build_frame(0x0,b"World!", mask=mask, fin=True)
 	
 	sock.sendall(frame1)
 	sock.sendall(frame2)
 	
 	# Read response
-	opcode, payload, fin = parse_frame(sock)
+	opcode,payload,fin = parse_frame(sock)
 	print(f"Response: opcode={opcode}, payload={payload}")
 	
 	sock.close()

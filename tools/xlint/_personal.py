@@ -66,7 +66,7 @@ def _pattern(token: str):
 def find(lines, tokens) -> list:
 	"""The personal identifiers in `lines`, as (line number, token) pairs."""
 	report = []
-	for index, line in enumerate(lines, start=1):
+	for index,line in enumerate(lines, start=1):
 		for token in tokens:
 			if _pattern(token).search(line):
 				report.append((index, token))
@@ -83,4 +83,4 @@ def check(lines) -> list:
 		return []
 	return [(index, "personal identifier in a tracked file — this repository is public; "
 		"keep the value out of it and say what it was")
-		for index, _token in find(lines, tokens)]
+		for index,_token in find(lines,tokens)]

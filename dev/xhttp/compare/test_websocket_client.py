@@ -9,7 +9,7 @@ import sys,os,socket,time,threading,struct,hashlib,base64
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEV_DIR = os.path.dirname(os.path.dirname(HERE))
 if DEV_DIR not in sys.path:
-	sys.path.insert(0, DEV_DIR)
+	sys.path.insert(0,DEV_DIR)
 
 from xhttp import xhttp
 from xhttp.compare.working_websocket import serve_websocket,compute_accept_key
@@ -20,7 +20,7 @@ def handle_request(req):
 	# Try WebSocket upgrade first
 	ctx = serve_websocket(
 		req,
-		on_message=lambda c, ctx, m: send_echo(c, ctx, m),
+		on_message=lambda c, ctx, m: send_echo(c,ctx,m),
 		on_open=lambda c, ctx: print("WS opened"),
 		on_close=lambda c, ctx: print("WS closed")
 	)
@@ -35,7 +35,7 @@ def handle_request(req):
 		".html": {"folder": web_dir, "mime": "text/html", "compress": True},
 	}
 	
-	xhttp.serve_files(req, config)
+	xhttp.serve_files(req,config)
 
 def send_echo(client, ctx, message):
 	"""Echo the message back to the client."""
@@ -45,7 +45,7 @@ def send_echo(client, ctx, message):
 # Start server in background thread
 def run_server():
 	addr = ("127.0.0.1", 8085)
-	xhttp.serve_forever(addr, handle_request, ())
+	xhttp.serve_forever(addr,handle_request, ())
 
 server_thread = threading.Thread(target=run_server, daemon=True)
 server_thread.start()
@@ -109,7 +109,7 @@ print("✓ WebSocket handshake successful!")
 # Frame format: FIN=1, opcode=1 (text), MASK=1, payload length, mask, masked payload
 payload = b"Hello WebSocket!"
 mask = b"\x12\x34\x56\x78"
-masked_payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+masked_payload = bytes(b ^ mask[i % 4] for i,b in enumerate(payload))
 
 frame = bytearray()
 frame.append(0x81) # FIN=1, opcode=1

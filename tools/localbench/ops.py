@@ -29,7 +29,7 @@ def human_filler(target_tokens, tag=None):
 	Ollama's prompt-prefix KV cache and prefill is actually measured.
 	"""
 	target_chars = max(200, target_tokens * 4)
-	parts, n = [], 0
+	parts,n = [], 0
 	if tag is not None:
 		parts.append(f"Request {tag}.")
 	while sum(len(p) + 1 for p in parts) < target_chars:
@@ -57,7 +57,7 @@ def fail(msg, code=2):
 
 def host_parts(host):
 	if not host:
-		host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+		host = os.environ.get("OLLAMA_HOST","http://localhost:11434")
 	host = host.strip()
 	if "://" not in host:
 		host = "http://" + host
@@ -66,7 +66,7 @@ def host_parts(host):
 	return p.hostname or "localhost", p.port or 11434
 
 def api_ps(host):
-	h, p = host_parts(host)
+	h,p = host_parts(host)
 	try:
 		with urllib.request.urlopen(f"http://{h}:{p}/api/ps", timeout=10) as r:
 			return json.loads(r.read())
@@ -105,7 +105,7 @@ def call(xprompt, model, prompt, host, threads, ctx, num_predict=64, max_turns=1
 		data = {"content": "", "error": (proc.stdout + proc.stderr)[:300]}
 	timings = data.get("timings") or [{}]
 	t = timings[0] if timings else {}
-	return {"wall_s": round(wall, 3), "exit": proc.returncode,
+	return {"wall_s": round(wall,3), "exit": proc.returncode,
 		"prompt_tokens": t.get("prompt_eval_count") or 0,
 		"eval_tokens": t.get("eval_count") or 0,
 		"prefill_s": round((t.get("prompt_eval_duration_ns") or 0) / 1e9, 4),
@@ -114,12 +114,12 @@ def call(xprompt, model, prompt, host, threads, ctx, num_predict=64, max_turns=1
 
 def speed_for_model(xprompt, model, out_dir, host, threads, ctx, extra=None):
 	result = {"model": model, "options": list(extra or []), "lengths": {}, "memory": None}
-	call(xprompt, model, "Reply with exactly: OK", host, threads, min(ctx, 2048), num_predict=8, extra=extra)
-	result["memory"] = ps_entry(host, model)
+	call(xprompt,model,"Reply with exactly: OK",host,threads, min(ctx,2048), num_predict=8, extra=extra)
+	result["memory"] = ps_entry(host,model)
 	for target in LENGTHS:
 		# a unique start per repeat defeats the prompt-prefix cache; otherwise
 		# repeats 2..n report a near-zero prefill and the median is not a measurement
-		runs = [call(xprompt, model, human_filler(target, tag=f"{target}-{i}"), host, threads, ctx, extra=extra) for i in range(REPS)]
+		runs = [call(xprompt,model, human_filler(target, tag=f"{target}-{i}"), host,threads,ctx, extra=extra) for i in range(REPS)]
 		result["lengths"][str(target)] = {
 			"prompt_tokens": median([r["prompt_tokens"] for r in runs]),
 			"prefill_s": median([r["prefill_s"] for r in runs]),
@@ -128,9 +128,9 @@ def speed_for_model(xprompt, model, out_dir, host, threads, ctx, extra=None):
 			"gen_tok_s": median([r["eval_tokens"] / r["gen_s"] for r in runs if r["gen_s"]]),
 			"wall_s": median([r["wall_s"] for r in runs]),
 		}
-	out = os.path.join(out_dir, model.replace(":", "_") + ".json")
-	with open(out, "w", encoding="utf-8") as f:
-		json.dump(result, f, indent=1, sort_keys=True)
+	out = os.path.join(out_dir, model.replace(":","_") + ".json")
+	with open(out,"w", encoding="utf-8") as f:
+		json.dump(result,f, indent=1, sort_keys=True)
 	return result
 
 def count_prompt(tag):
@@ -141,7 +141,7 @@ def count_prompt(tag):
 def concurrency(xprompt, models, out_dir, host, threads, ctx, rounds=3, model_options=None):
 	model_options = model_options or {}
 	def one(model, tag):
-		return call(xprompt, model, count_prompt(tag), host, threads, min(ctx, 2048), num_predict=64, extra=model_options.get(model))
+		return call(xprompt,model, count_prompt(tag), host,threads, min(ctx,2048), num_predict=64, extra=model_options.get(model))
 	timing = {}
 	for m in models:
 		one(m, f"warm-{m}")
@@ -150,19 +150,19 @@ def concurrency(xprompt, models, out_dir, host, threads, ctx, rounds=3, model_op
 	concurrent = []
 	for r in range(rounds):
 		with ThreadPoolExecutor(max_workers=len(models)) as ex:
-			futs = [ex.submit(one, m, f"round{r}-{m}") for m in models]
+			futs = [ex.submit(one,m, f"round{r}-{m}") for m in models]
 			rows = [f.result() for f in futs]
-		concurrent.append({"round": r + 1, "walls": {m: row["wall_s"] for m, row in zip(models, rows)},
-			"errors": {m: row.get("error") for m, row in zip(models, rows)},
-			"eval_tokens": {m: row.get("eval_tokens") for m, row in zip(models, rows)},
+		concurrent.append({"round": r + 1, "walls": {m: row["wall_s"] for m,row in zip(models,rows)},
+			"errors": {m: row.get("error") for m,row in zip(models,rows)},
+			"eval_tokens": {m: row.get("eval_tokens") for m,row in zip(models,rows)},
 			"loadavg": list(os.getloadavg())})
 	result = {"models": models, "options": {m: list(model_options.get(m) or []) for m in models},
 		"solo": timing, "concurrent": concurrent, "ps_after": api_ps(host), "rounds": rounds}
-	failed = [m for m, v in timing.items() if v.get("error")]
+	failed = [m for m,v in timing.items() if v.get("error")]
 	if failed:
 		sys.stderr.write("ops: WARNING solo call failed for " + ", ".join(failed) + "\n")
-	with open(os.path.join(out_dir, "concurrency.json"), "w", encoding="utf-8") as f:
-		json.dump(result, f, indent=1, sort_keys=True)
+	with open(os.path.join(out_dir,"concurrency.json"), "w", encoding="utf-8") as f:
+		json.dump(result,f, indent=1, sort_keys=True)
 	return result
 
 STRESS_PLAN = ((100, 64), (500, 96), (1000, 64))
@@ -172,12 +172,12 @@ def proc_sample():
 	sample = {"ts": round(time.time(), 3), "loadavg": list(os.getloadavg())}
 	with open("/proc/vmstat") as f:
 		for line in f:
-			name, _, value = line.partition(" ")
+			name,_,value = line.partition(" ")
 			if name in ("pswpin", "pswpout", "oom_kill"):
 				sample[name] = int(value)
 	with open("/proc/meminfo") as f:
 		for line in f:
-			name, _, value = line.partition(":")
+			name,_,value = line.partition(":")
 			if name in ("MemAvailable", "SwapFree"):
 				sample[name] = int(value.split()[0])
 	return sample
@@ -189,11 +189,11 @@ def stress_drift(calls):
 	length, because the rotation gives each third a different mix: 12 rounds of a 3-cycle
 	make the first third [100, 500, 1000, 100] and the last [1000, 100, 500, 1000].
 	"""
-	drifts, by_target = [], {}
+	drifts,by_target = [], {}
 	for target in sorted({c["target"] for c in calls}):
 		walls = [c["wall_s"] for c in calls if c["target"] == target]
 		half = max(1, len(walls) // 2)
-		first, last = median(walls[:half]), median(walls[-half:])
+		first,last = median(walls[:half]), median(walls[-half:])
 		by_target[str(target)] = {"calls": len(walls), "wall_median_s": median(walls),
 			"drift_x": round(last / first, 2) if first else None}
 		if first:
@@ -209,20 +209,20 @@ def stress(xprompt, models, out_dir, host, threads, ctx, minutes=10, model_optio
 	"""
 	model_options = model_options or {}
 	for m in models:
-		call(xprompt, m, count_prompt(f"warm-{m}"), host, threads, min(ctx, 2048), num_predict=32, extra=model_options.get(m))
+		call(xprompt,m, count_prompt(f"warm-{m}"), host,threads, min(ctx,2048), num_predict=32, extra=model_options.get(m))
 	before = proc_sample()
 	ps_before = api_ps(host)
 	deadline = time.time() + minutes * 60
-	calls, samples, round_no = [], [], 0
+	calls,samples,round_no = [], [], 0
 	while time.time() < deadline:
 		round_no += 1
-		plan = [(m, *STRESS_PLAN[(round_no + i) % len(STRESS_PLAN)]) for i, m in enumerate(models)]
+		plan = [(m, *STRESS_PLAN[(round_no + i) % len(STRESS_PLAN)]) for i,m in enumerate(models)]
 		with ThreadPoolExecutor(max_workers=len(models)) as ex:
-			futs = [ex.submit(call, xprompt, m, human_filler(target, tag=f"stress-{round_no}-{m}"), host, threads,
+			futs = [ex.submit(call,xprompt,m, human_filler(target, tag=f"stress-{round_no}-{m}"), host,threads,
 				min(ctx, max(2048, target * 2)), num_predict=num_predict, extra=model_options.get(m))
-				for m, target, num_predict in plan]
+				for m,target,num_predict in plan]
 			rows = [f.result() for f in futs]
-		for (m, target, _), row in zip(plan, rows):
+		for (m,target,_),row in zip(plan,rows):
 			calls.append({"round": round_no, "model": m, "target": target, **row})
 		samples.append(proc_sample())
 	after = proc_sample()
@@ -230,8 +230,8 @@ def stress(xprompt, models, out_dir, host, threads, ctx, minutes=10, model_optio
 	summary = {}
 	for m in models:
 		mcalls = [c for c in calls if c["model"] == m]
-		by_target, drift = stress_drift(mcalls)
-		entry = ps_lookup(ps_after, m) or {}
+		by_target,drift = stress_drift(mcalls)
+		entry = ps_lookup(ps_after,m) or {}
 		summary[m] = {"calls": len(mcalls),
 			"failures": sum(1 for c in mcalls if c.get("error") or c.get("exit") != 0),
 			"wall_median_s": median([c["wall_s"] for c in mcalls]),
@@ -242,8 +242,8 @@ def stress(xprompt, models, out_dir, host, threads, ctx, minutes=10, model_optio
 		"options": {m: list(model_options.get(m) or []) for m in models},
 		"before": before, "after": after, "ps_before": ps_before, "ps_after": ps_after,
 		"summary": summary, "calls": calls, "samples": samples}
-	with open(os.path.join(out_dir, "stress.json"), "w", encoding="utf-8") as f:
-		json.dump(result, f, indent=1, sort_keys=True)
+	with open(os.path.join(out_dir,"stress.json"), "w", encoding="utf-8") as f:
+		json.dump(result,f, indent=1, sort_keys=True)
 	return result
 
 def main():
@@ -265,21 +265,21 @@ def main():
 	os.makedirs(args.out, exist_ok=True)
 	model_options = {}
 	for item in args.model_option:
-		model, sep, opt = item.rpartition(":")
+		model,sep,opt = item.rpartition(":")
 		if not sep or "=" not in opt:
 			fail(f"bad --model-option {item!r}; expected MODEL:KEY=VALUE")
 		model_options.setdefault(model, []).append(opt)
 	if args.models:
 		for m in [x.strip() for x in args.models.split(",") if x.strip()]:
-			r = speed_for_model(xprompt, m, args.out, args.host, args.threads, args.ctx, extra=model_options.get(m))
-			print(f"{m}: " + " | ".join(f"{k} tok/s prefill={v['prefill_tok_s']} gen={v['gen_tok_s']}" for k, v in r["lengths"].items()))
+			r = speed_for_model(xprompt,m, args.out, args.host, args.threads, args.ctx, extra=model_options.get(m))
+			print(f"{m}: " + " | ".join(f"{k} tok/s prefill={v['prefill_tok_s']} gen={v['gen_tok_s']}" for k,v in r["lengths"].items()))
 	if args.concurrency:
 		models = [x.strip() for x in args.concurrency.split(",") if x.strip()]
-		r = concurrency(xprompt, models, args.out, args.host, args.threads, args.ctx, model_options=model_options)
+		r = concurrency(xprompt,models, args.out, args.host, args.threads, args.ctx, model_options=model_options)
 		print(json.dumps(r["concurrent"], indent=1))
 	if args.stress:
 		models = [x.strip() for x in args.stress.split(",") if x.strip()]
-		r = stress(xprompt, models, args.out, args.host, args.threads, args.ctx, args.stress_minutes, model_options=model_options)
+		r = stress(xprompt,models, args.out, args.host, args.threads, args.ctx, args.stress_minutes, model_options=model_options)
 		print(json.dumps(r["summary"], indent=1))
 
 if __name__ == "__main__":

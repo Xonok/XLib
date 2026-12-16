@@ -9,8 +9,8 @@ editing `tools/xlint/xlint.py`.
 def check_no_xlib_dev(files):
 	"""Report any mention of `xlib_dev` in a released file under `xlib/`."""
 	report = []
-	for path, lines in files:
-		for index, line in enumerate(lines, start=1):
+	for path,lines in files:
+		for index,line in enumerate(lines, start=1):
 			if "xlib_dev" in line:
 				report.append((path, index, "a released file must not mention xlib_dev"))
 	return report

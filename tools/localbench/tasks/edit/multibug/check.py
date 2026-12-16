@@ -2,7 +2,7 @@ import json,os,subprocess,sys,glob
 
 def main():
 	sandbox = os.getcwd()
-	tests = sorted(glob.glob(os.path.join(sandbox, "test_*.py")))
+	tests = sorted(glob.glob(os.path.join(sandbox,"test_*.py")))
 	outputs = []
 	ok = True
 	for t in tests:

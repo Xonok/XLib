@@ -15,8 +15,8 @@ from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
 	os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(REPO, "dev", "xtest"))
-sys.path.insert(0, os.path.join(REPO, "tools"))
+sys.path.insert(0, os.path.join(REPO,"dev","xtest"))
+sys.path.insert(0, os.path.join(REPO,"tools"))
 
 import xtest,skynet
 
@@ -38,7 +38,7 @@ def test_the_screen_is_given_back_when_the_body_raises():
 				raise RuntimeError("boom")
 	except RuntimeError:
 		raised = True
-	xtest.true(raised, "the error still reaches the caller")
+	xtest.true(raised,"the error still reaches the caller")
 	xtest.true(out.getvalue().endswith("\033[?25h\033[?1049l"), "an exception does not leave the pane taken")
 
 def test_inotify_reports_a_write_to_a_watched_file():
@@ -55,7 +55,7 @@ def test_inotify_reports_a_write_to_a_watched_file():
 		finally:
 			watcher.close()
 	xtest.true(
-		any(watched == path and mask & (skynet._IN_CLOSE_WRITE | skynet._IN_MODIFY) for mask, watched in events),
+		any(watched == path and mask & (skynet._IN_CLOSE_WRITE | skynet._IN_MODIFY) for mask,watched in events),
 		f"the write was reported: {events}")
 
 def test_an_open_and_close_without_a_write_is_not_a_change():
@@ -76,15 +76,15 @@ def test_an_open_and_close_without_a_write_is_not_a_change():
 			# A read-only query opens these for writing and closes them without
 			# writing, which is the event that used to redraw the pane forever.
 			for path in (db, wal):
-				with open(path, "ab"):
+				with open(path,"ab"):
 					pass
-			stamp, changed = skynet._db_changed(watcher, stamp, timeout=0.5)
+			stamp,changed = skynet._db_changed(watcher,stamp, timeout=0.5)
 			current = skynet.db_stamp()
 		finally:
 			watcher.close()
 			skynet.DB_PATH = saved
 	xtest.true(not changed, "an open-close without a write is not a change")
-	xtest.equal(stamp, current, "the old stamp still describes the database")
+	xtest.equal(stamp,current,"the old stamp still describes the database")
 
 def test_a_write_is_a_change():
 	if not skynet.HAS_INOTIFY:
@@ -101,15 +101,15 @@ def test_a_write_is_a_change():
 			watcher.add(Path(folder))
 			stamp = skynet.db_stamp()
 			watcher.read(0.1)
-			with open(wal, "ab") as handle:
+			with open(wal,"ab") as handle:
 				handle.write(b"a message")
-			stamp, changed = skynet._db_changed(watcher, stamp, timeout=0.5)
+			stamp,changed = skynet._db_changed(watcher,stamp, timeout=0.5)
 			current = skynet.db_stamp()
 		finally:
 			watcher.close()
 			skynet.DB_PATH = saved
-	xtest.true(changed, "a write to the WAL is a change")
-	xtest.equal(stamp, current, "the stamp follows the write")
+	xtest.true(changed,"a write to the WAL is a change")
+	xtest.equal(stamp,current,"the stamp follows the write")
 
 def test_without_inotify_the_stamp_decides():
 	with tempfile.TemporaryDirectory() as folder:
@@ -119,21 +119,21 @@ def test_without_inotify_the_stamp_decides():
 		skynet.DB_PATH = str(db)
 		try:
 			stamp = skynet.db_stamp()
-			stamp, changed = skynet._db_changed(None, stamp, timeout=0)
+			stamp,changed = skynet._db_changed(None,stamp, timeout=0)
 			quiet = not changed
-			with open(db, "ab") as handle:
+			with open(db,"ab") as handle:
 				handle.write(b"a message")
-			stamp, changed = skynet._db_changed(None, stamp, timeout=0)
+			stamp,changed = skynet._db_changed(None,stamp, timeout=0)
 		finally:
 			skynet.DB_PATH = saved
-	xtest.true(quiet, "an unchanged database is not a change")
-	xtest.true(changed, "the polling fallback sees a write")
+	xtest.true(quiet,"an unchanged database is not a change")
+	xtest.true(changed,"the polling fallback sees a write")
 
 def test_there_is_no_database_watch_when_inotify_is_missing():
 	saved = skynet.HAS_INOTIFY
 	skynet.HAS_INOTIFY = False
 	try:
-		xtest.equal(skynet._db_watcher(), None, "the caller is told to use the stamp")
+		xtest.equal(skynet._db_watcher(), None,"the caller is told to use the stamp")
 	finally:
 		skynet.HAS_INOTIFY = saved
 

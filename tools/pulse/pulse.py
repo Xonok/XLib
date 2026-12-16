@@ -98,8 +98,8 @@ def log_init(path):
 	return logging.getLogger('pulse')
 
 def deep_merge(base, extra):
-	for key, value in extra.items():
-		if isinstance(value, dict) and isinstance(base.get(key), dict):
+	for key,value in extra.items():
+		if isinstance(value,dict) and isinstance(base.get(key), dict):
 			deep_merge(base[key], value)
 		else:
 			base[key] = value
@@ -138,7 +138,7 @@ class Store:
 		self.conn.execute('PRAGMA busy_timeout=5000')
 		self._schema()
 		try:
-			os.chmod(path, 0o600)
+			os.chmod(path,0o600)
 		except OSError:
 			pass
 		self.q = Queue(maxsize=20000)
@@ -253,12 +253,12 @@ class Store:
 def parse_xprop(text):
 	props = {}
 	for line in (text or '').splitlines():
-		m = re.match(r'^([A-Za-z0-9_]+)\([^)]*\) = (.*)$', line)
+		m = re.match(r'^([A-Za-z0-9_]+)\([^)]*\) = (.*)$',line)
 		if not m:
 			continue
-		key, raw = m.group(1), m.group(2).strip()
+		key,raw = m.group(1), m.group(2).strip()
 		if key == 'WM_CLASS':
-			quoted = re.findall(r'"([^"]*)"', raw)
+			quoted = re.findall(r'"([^"]*)"',raw)
 			props['class'] = quoted[0] if quoted else raw
 			props['class2'] = quoted[1] if len(quoted) > 1 else None
 		elif key == '_NET_WM_NAME':
@@ -277,7 +277,7 @@ def parse_xprop(text):
 	return props
 
 def xprop_props(window_id):
-	rc, out, _ = run(['xprop', '-id', window_id, 'WM_CLASS', '_NET_WM_NAME', '_NET_WM_PID',
+	rc,out,_ = run(['xprop', '-id', window_id, 'WM_CLASS', '_NET_WM_NAME', '_NET_WM_PID',
 		'_NET_WM_WINDOW_TYPE', '_NET_WM_STATE', '_NET_WM_DESKTOP'], timeout=3)
 	if rc != 0:
 		return {}
@@ -304,7 +304,7 @@ class Collector(threading.Thread):
 		self.log = logging.getLogger(f'pulse.{self.name}')
 
 	def emit(self, kind, key=None, data=None, ts_ms=None, source=None):
-		self.store.emit(source or self.name, kind, key, data, ts_ms)
+		self.store.emit(source or self.name, kind,key,data,ts_ms)
 
 	def tick(self):
 		raise NotImplementedError
@@ -331,7 +331,7 @@ class X11Collector(Collector):
 	name = 'x11'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.lock = threading.Lock()
 		self.active = None
 		self.title = None
@@ -368,21 +368,21 @@ class X11Collector(Collector):
 			if STOP.is_set():
 				break
 			if prop == '_NET_ACTIVE_WINDOW':
-				m = re.search(r'window id # (0x[0-9a-fA-F]+)', line)
+				m = re.search(r'window id # (0x[0-9a-fA-F]+)',line)
 				if m:
 					with self.lock:
 						same = m.group(1) == self.active
 					if not same:
 						self._set_window(m.group(1), 'active-window')
 			elif prop == '_NET_CURRENT_DESKTOP':
-				m = re.search(r'=\s*(\d+)', line)
+				m = re.search(r'=\s*(\d+)',line)
 				if m:
 					RUNTIME['workspace'] = int(m.group(1))
 					self.emit('workspace', key=m.group(1), data={'desktop': int(m.group(1))})
 		proc.wait()
 
 	def _seed_workspace(self):
-		_rc, out, _ = run(['xprop', '-root', '_NET_CURRENT_DESKTOP'], timeout=3)
+		_rc,out,_ = run(['xprop', '-root', '_NET_CURRENT_DESKTOP'], timeout=3)
 		m = re.search(r'=\s*(\d+)', out or '')
 		if m:
 			value = int(m.group(1))
@@ -399,7 +399,7 @@ class X11Collector(Collector):
 		for thread in threads:
 			thread.start()
 		# seed the current state without waiting for a change
-		_rc, out, _ = run(['xprop', '-root', '_NET_ACTIVE_WINDOW'], timeout=3)
+		_rc,out,_ = run(['xprop', '-root', '_NET_ACTIVE_WINDOW'], timeout=3)
 		m = re.search(r'window id # (0x[0-9a-fA-F]+)', out or '')
 		if m:
 			self._set_window(m.group(1), 'seed')
@@ -450,7 +450,7 @@ class InputAccumulator:
 			stripped = line.strip()
 			if stripped.startswith('EVENT type'):
 				self._finish()
-				m = re.match(r'EVENT type (\d+) \(([^)]+)\)', stripped)
+				m = re.match(r'EVENT type (\d+) \(([^)]+)\)',stripped)
 				if m:
 					self.current = {'type': int(m.group(1)), 'detail': None, 'vals': {}}
 				return
@@ -458,30 +458,30 @@ class InputAccumulator:
 				return
 			if stripped.startswith('detail:'):
 				try:
-					self.current['detail'] = int(stripped.split(':', 1)[1].strip())
+					self.current['detail'] = int(stripped.split(':',1)[1].strip())
 				except ValueError:
 					pass
 			elif stripped.startswith('valuators:'):
 				return
 			else:
-				m = re.match(r'^(\d+):\s+(-?[\d.]+)', stripped)
+				m = re.match(r'^(\d+):\s+(-?[\d.]+)',stripped)
 				if m:
 					self.current['vals'][int(m.group(1))] = float(m.group(2))
 			if not stripped:
 				self._finish()
 
 	def _finish(self):
-		current, self.current = self.current, None
+		current,self.current = self.current, None
 		if not current:
 			return
 		if current['type'] == 13:
 			self.keys += 1
 		elif current['type'] == 15 and current['detail'] is not None:
 			button = str(current['detail'])
-			self.buttons[button] = self.buttons.get(button, 0) + 1
+			self.buttons[button] = self.buttons.get(button,0) + 1
 		elif current['type'] == 17:
-			dx = current['vals'].get(0, 0.0)
-			dy = current['vals'].get(1, 0.0)
+			dx = current['vals'].get(0,0.0)
+			dy = current['vals'].get(1,0.0)
 			self.motion_events += 1
 			self.motion_px += (dx * dx + dy * dy) ** 0.5
 
@@ -492,8 +492,8 @@ class InputAccumulator:
 				'keys': self.keys,
 				'buttons': buttons,
 				'clicks': sum(buttons.get(str(b), 0) for b in (1, 2, 3)),
-				'scroll': {'up': buttons.get('4', 0), 'down': buttons.get('5', 0),
-					'left': buttons.get('6', 0), 'right': buttons.get('7', 0)},
+				'scroll': {'up': buttons.get('4',0), 'down': buttons.get('5',0),
+					'left': buttons.get('6',0), 'right': buttons.get('7',0)},
 				'motion_events': self.motion_events,
 				'motion_px': round(self.motion_px, 1),
 			}
@@ -506,7 +506,7 @@ class InputCollector(Collector):
 	name = 'input'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.acc = InputAccumulator()
 
 	def run(self):
@@ -546,11 +546,11 @@ class SampleCollector(Collector):
 		super().run()
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.away = False
 
 	def _idle_ms(self):
-		_rc, out, _ = run(['xprintidle'], timeout=2)
+		_rc,out,_ = run(['xprintidle'], timeout=2)
 		try:
 			return int(out.strip())
 		except (ValueError, AttributeError):
@@ -629,14 +629,14 @@ def herdr_sessions(cfg):
 		out.append(sock.parent.name)
 	if cfg.get('herdr_sessions') not in (None, 'auto', ['auto']):
 		wanted = cfg['herdr_sessions']
-		if isinstance(wanted, str):
+		if isinstance(wanted,str):
 			wanted = [wanted]
 		out = [name for name in out if name in wanted]
 	return out
 
 def herdr_snapshot(session):
 	cmd = ['herdr'] + (['--session', session] if session else []) + ['api', 'snapshot']
-	rc, out, err = run(cmd, timeout=8)
+	rc,out,err = run(cmd, timeout=8)
 	if rc != 0:
 		return None, err.strip() or f'exit {rc}'
 	try:
@@ -667,7 +667,7 @@ class HerdrDiffer:
 				'focus': {'workspace_id': focus[0], 'tab_id': focus[1], 'pane_id': focus[2]},
 			}))
 		else:
-			old_focus, old_tabs, old_panes = self.prev
+			old_focus,old_tabs,old_panes = self.prev
 			if focus != old_focus:
 				events.append(('focus', focus[1], {
 					'workspace_id': focus[0], 'tab_id': focus[1], 'pane_id': focus[2],
@@ -676,7 +676,7 @@ class HerdrDiffer:
 					'pane_cwd': panes.get(focus[2], {}).get('cwd'),
 					'agent_status': panes.get(focus[2], {}).get('agent_status'),
 				}))
-			for tab_id, tab in tabs.items():
+			for tab_id,tab in tabs.items():
 				old = old_tabs.get(tab_id)
 				if old is None:
 					events.append(('tab', tab_id, {'op': 'create', 'label': tab.get('label'),
@@ -685,7 +685,7 @@ class HerdrDiffer:
 					events.append(('tab', tab_id, {'op': 'rename', 'from': old.get('label'), 'to': tab.get('label')}))
 			for tab_id in old_tabs.keys() - tabs.keys():
 				events.append(('tab', tab_id, {'op': 'close', 'label': old_tabs[tab_id].get('label')}))
-			for pane_id, pane in panes.items():
+			for pane_id,pane in panes.items():
 				old = old_panes.get(pane_id)
 				if old is None:
 					events.append(('pane', pane_id, {'op': 'create', 'tab_id': pane.get('tab_id'),
@@ -702,14 +702,14 @@ class HerdrDiffer:
 							'tab_id': pane.get('tab_id'), 'cwd': pane.get('cwd')}))
 			for pane_id in old_panes.keys() - panes.keys():
 				events.append(('pane', pane_id, {'op': 'close', 'tab_id': old_panes[pane_id].get('tab_id')}))
-		self.prev = (focus, {k: dict(v) for k, v in tabs.items()}, {k: dict(v) for k, v in panes.items()})
+		self.prev = (focus, {k: dict(v) for k,v in tabs.items()}, {k: dict(v) for k,v in panes.items()})
 		return events
 
 class HerdrCollector(Collector):
 	name = 'herdr'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.sessions = herdr_sessions(cfg)
 		self.differs = {name: HerdrDiffer() for name in self.sessions}
 		self.failures = {}
@@ -717,15 +717,15 @@ class HerdrCollector(Collector):
 
 	def tick(self):
 		for name in self.sessions:
-			snap, err = herdr_snapshot(name)
+			snap,err = herdr_snapshot(name)
 			label = name or 'default'
 			if snap is None:
-				last = self.failures.get(name, 0)
+				last = self.failures.get(name,0)
 				if time.time() - last > 600:
 					self.failures[name] = time.time()
 					self.emit('error', data={'session': label, 'error': err})
 				continue
-			for kind, key, data in self.differs[name].diff(snap):
+			for kind,key,data in self.differs[name].diff(snap):
 				self.emit(kind, key=key, data={'session': label, **data})
 			panes = snap.get('panes', [])
 			working = sum(1 for p in panes if p.get('agent_status') == 'working')
@@ -745,7 +745,7 @@ class OpencodeCollector(Collector):
 	name = 'opencode'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.db = Path(expand(cfg['opencode_db']))
 		if not self.db.exists():
 			self.log.warning('database not found: %s', self.db)
@@ -765,7 +765,7 @@ class OpencodeCollector(Collector):
 				msg_rowid = int(self.store.state_get('opencode.message_rowid', row[0]))
 				session_ms = int(self.store.state_get('opencode.session_ms', row[1]))
 				self.watermarks = (msg_rowid, session_ms)
-			msg_rowid, session_ms = self.watermarks
+			msg_rowid,session_ms = self.watermarks
 			rows = conn.execute(
 				'SELECT rowid, id, session_id, type, seq, time_created, time_updated, length(data) '
 				'FROM session_message WHERE rowid > ? ORDER BY rowid LIMIT 500', (msg_rowid,)).fetchall()
@@ -775,7 +775,7 @@ class OpencodeCollector(Collector):
 					'time_created': row[5], 'time_updated': row[6], 'len': row[7]})
 			if rows:
 				msg_rowid = rows[-1][0]
-				self.store.state_set('opencode.message_rowid', msg_rowid)
+				self.store.state_set('opencode.message_rowid',msg_rowid)
 			sessions = conn.execute(
 				'SELECT id, parent_id, directory, title, agent, model, time_created, time_updated, '
 				'cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write '
@@ -789,7 +789,7 @@ class OpencodeCollector(Collector):
 					'tokens_cache_read': row[12], 'tokens_cache_write': row[13]})
 			if sessions:
 				session_ms = max(r[7] for r in sessions)
-				self.store.state_set('opencode.session_ms', session_ms)
+				self.store.state_set('opencode.session_ms',session_ms)
 			self.watermarks = (msg_rowid, session_ms)
 		finally:
 			conn.close()
@@ -802,7 +802,7 @@ def find_repos(roots, max_depth=4):
 		if not root.exists():
 			continue
 		base_depth = len(root.parts)
-		for dirpath, dirnames, filenames in os.walk(root):
+		for dirpath,dirnames,filenames in os.walk(root):
 			here = Path(dirpath)
 			if '.git' in dirnames or '.git' in filenames:
 				out.append(str(here))
@@ -817,7 +817,7 @@ class GitCollector(Collector):
 	name = 'git'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.repos = find_repos(cfg.get('git_roots', []))
 		self.log.info('repos: %d', len(self.repos))
 		self.known = None
@@ -826,7 +826,7 @@ class GitCollector(Collector):
 		if self.known is None:
 			self.known = set()
 			for repo in self.repos:
-				rc, out, _ = run(['git', '-C', repo, 'log', '--all', '-n', '100',
+				rc,out,_ = run(['git', '-C', repo, 'log', '--all', '-n', '100',
 					'--pretty=format:%H%x1f%at%x1f%an%x1f%s%x1f%D'], timeout=15)
 				if rc == 0:
 					for line in out.splitlines():
@@ -835,7 +835,7 @@ class GitCollector(Collector):
 							self.known.add((repo, parts[0]))
 			self.log.info('known commits: %d', len(self.known))
 		for repo in self.repos:
-			rc, out, _ = run(['git', '-C', repo, 'log', '--all', '-n', '60',
+			rc,out,_ = run(['git', '-C', repo, 'log', '--all', '-n', '60',
 				'--pretty=format:%H%x1f%at%x1f%an%x1f%s%x1f%D'], timeout=15)
 			if rc != 0:
 				continue
@@ -861,9 +861,9 @@ class FsCollector(Collector):
 	name = 'fs'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.roots = [Path(expand(r)) for r in cfg.get('fs_roots', [])]
-		self.exclude = set(cfg.get('fs_exclude', DEFAULT_EXCLUDE))
+		self.exclude = set(cfg.get('fs_exclude',DEFAULT_EXCLUDE))
 		self.seen = {}
 
 	def _prune(self):
@@ -878,7 +878,7 @@ class FsCollector(Collector):
 			if not root.exists():
 				continue
 			base_depth = len(root.parts)
-			for dirpath, dirnames, filenames in os.walk(root):
+			for dirpath,dirnames,filenames in os.walk(root):
 				dirnames[:] = [d for d in dirnames if d not in self.exclude]
 				if len(Path(dirpath).parts) - base_depth >= 8:
 					dirnames[:] = []
@@ -913,7 +913,7 @@ def parse_profiles_ini(path):
 			name = None
 			continue
 		if section and section.startswith('Profile') and '=' in line:
-			key, value = (part.strip() for part in line.split('=', 1))
+			key,value = (part.strip() for part in line.split('=',1))
 			if key == 'Name':
 				name = value
 			elif key == 'Path' and name:
@@ -927,17 +927,17 @@ def firefox_profiles():
 	base = Path.home() / '.mozilla/firefox'
 	profiles = parse_profiles_ini(base / 'profiles.ini')
 	running = set()
-	_rc, out, _ = run(['ps', '-eo', 'args'], timeout=3)
+	_rc,out,_ = run(['ps', '-eo', 'args'], timeout=3)
 	for line in (out or '').splitlines():
-		m = re.search(r'firefox(?:-esr)?\s+-p\s+(\S+)', line)
+		m = re.search(r'firefox(?:-esr)?\s+-p\s+(\S+)',line)
 		if m:
 			running.add(m.group(1))
 	paths = []
-	for name, rel in profiles.items():
+	for name,rel in profiles.items():
 		path = (base / rel).resolve()
 		if path.exists() and (not running or name in running):
 			paths.append((name, path))
-	return paths or [(name, (base / rel).resolve()) for name, rel in profiles.items() if (base / rel).exists()][:1]
+	return paths or [(name, (base / rel).resolve()) for name,rel in profiles.items() if (base / rel).exists()][:1]
 
 def sqlite_copy(src, dst_dir, tag):
 	"""Copy a live SQLite database plus its WAL/SHM siblings."""
@@ -952,7 +952,7 @@ class BrowserCollector(Collector):
 	name = 'browser'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.marks = {}
 
 	def _changed(self, key, files):
@@ -966,7 +966,7 @@ class BrowserCollector(Collector):
 		self._chromium()
 
 	def _firefox(self):
-		for name, profile in firefox_profiles():
+		for name,profile in firefox_profiles():
 			db = profile / 'places.sqlite'
 			if not db.exists():
 				continue
@@ -975,7 +975,7 @@ class BrowserCollector(Collector):
 				continue
 			last = int(self.store.state_get(f'browser.{key}.last', 0))
 			with tempfile.TemporaryDirectory(prefix='pulse-ff-') as tmp:
-				copy = sqlite_copy(db, tmp, 'places')
+				copy = sqlite_copy(db,tmp,'places')
 				try:
 					conn = sqlite3.connect(f'file:{copy.as_posix()}?mode=ro', uri=True, timeout=5)
 					conn.execute('PRAGMA query_only=ON')
@@ -1003,13 +1003,13 @@ class BrowserCollector(Collector):
 			if base.exists():
 				for history in base.glob('*/History'):
 					candidates.append((history.parent.name, history))
-		for name, history in candidates:
+		for name,history in candidates:
 			key = f'chromium:{name}'
 			if not self._changed(key, [history]):
 				continue
 			last = int(self.store.state_get(f'browser.{key}.last', 0))
 			with tempfile.TemporaryDirectory(prefix='pulse-cr-') as tmp:
-				copy = sqlite_copy(history, tmp, 'History')
+				copy = sqlite_copy(history,tmp,'History')
 				try:
 					conn = sqlite3.connect(f'file:{copy.as_posix()}?mode=ro', uri=True, timeout=5)
 					conn.execute('PRAGMA query_only=ON')
@@ -1032,7 +1032,7 @@ class BrowserCollector(Collector):
 				self.store.state_set(f'browser.{key}.last', rows[-1][0])
 
 def parse_minutes(value):
-	m = re.match(r'(\d{1,2})(?::(\d{2}))?', value)
+	m = re.match(r'(\d{1,2})(?::(\d{2}))?',value)
 	if not m:
 		return None
 	return int(m.group(1)) * 60 + int(m.group(2) or 0)
@@ -1046,7 +1046,7 @@ def parse_handlog_text(text, year, month):
 	days = {}
 	current = None
 	for raw in text.splitlines():
-		m = re.match(r'^\s*(\d{1,2})(?:\s*-\s*(\d{1,2}))?\s*$', raw)
+		m = re.match(r'^\s*(\d{1,2})(?:\s*-\s*(\d{1,2}))?\s*$',raw)
 		if m:
 			current = int(m.group(1))
 			days.setdefault(current, [])
@@ -1054,18 +1054,18 @@ def parse_handlog_text(text, year, month):
 		if current is not None:
 			days[current].append(raw.rstrip())
 	out = []
-	for day, block in sorted(days.items()):
+	for day,block in sorted(days.items()):
 		segments = []
 		start = None
 		plan = None
 		flags = []
 		for line in block:
 			if line.strip().lower().startswith('plan:'):
-				plan = line.split(':', 1)[1].strip()[:200]
+				plan = line.split(':',1)[1].strip()[:200]
 			for word in ('sick', "didn't work", 'exemption', 'holiday', 'meeting', 'teaching', 'taught'):
 				if word in line.lower() and word not in flags:
 					flags.append(word)
-			m = re.search(r'(?:Started|Continued)(?:\s+at)?\s+(\d{1,2}(?::\d{2})?)', line, re.IGNORECASE)
+			m = re.search(r'(?:Started|Continued)(?:\s+at)?\s+(\d{1,2}(?::\d{2})?)',line, re.IGNORECASE)
 			if m:
 				value = parse_minutes(m.group(1))
 				if value is not None:
@@ -1073,7 +1073,7 @@ def parse_handlog_text(text, year, month):
 						segments.append((start, value))
 					start = value
 				continue
-			m = re.search(r'(?:Stopped(?:\s+[\w-]+)*|Break)\s+at\s+(\d{1,2}(?::\d{2})?)', line, re.IGNORECASE)
+			m = re.search(r'(?:Stopped(?:\s+[\w-]+)*|Break)\s+at\s+(\d{1,2}(?::\d{2})?)',line, re.IGNORECASE)
 			if m:
 				value = parse_minutes(m.group(1))
 				if start is not None and value is not None and value >= start:
@@ -1081,7 +1081,7 @@ def parse_handlog_text(text, year, month):
 				start = None
 		if not segments:
 			continue
-		total = sum(b - a for a, b in segments)
+		total = sum(b - a for a,b in segments)
 		out.append({
 			'date': f'{year:04d}-{month:02d}-{day:02d}',
 			'start': segments[0][0], 'stop': segments[-1][1],
@@ -1108,7 +1108,7 @@ class HandlogCollector(Collector):
 	name = 'handlog'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.files = handlog_files(cfg)
 		self.log.info('files: %s', [str(p) for p in self.files])
 
@@ -1132,19 +1132,19 @@ class HandlogCollector(Collector):
 				text = path.read_text(errors='replace')
 			except OSError:
 				continue
-			for record in parse_handlog_text(text, year, month):
+			for record in parse_handlog_text(text,year,month):
 				mark = json.dumps(record, sort_keys=True)
 				state_key = f'handlog.{path}.{record["date"]}'
 				if self.store.state_get(state_key) == mark:
 					continue
-				self.store.state_set(state_key, mark)
+				self.store.state_set(state_key,mark)
 				self.emit('day', key=record['date'], data={**record, 'file': str(path)})
 
 class TasksCollector(Collector):
 	name = 'tasks'
 
 	def __init__(self, store, cfg):
-		super().__init__(store, cfg)
+		super().__init__(store,cfg)
 		self.path = Path(expand(cfg['tasks_csv']))
 		self.lines = None
 		self.rows = {}
@@ -1175,7 +1175,7 @@ class TasksCollector(Collector):
 			return
 		lines = self.path.read_text(errors='replace').splitlines()
 		if self.lines is None:
-			stored = int(self.store.state_get('tasks.lines', 0) or 0)
+			stored = int(self.store.state_get('tasks.lines',0) or 0)
 			if stored <= 0 or stored > len(lines):
 				self._snapshot(lines)
 			else:
@@ -1210,24 +1210,24 @@ def install_config(path, git_roots, fs_roots, handlog_globs):
 		print(f'config exists, left alone: {path}')
 	else:
 		path.write_text(json.dumps(cfg, indent=2) + '\n')
-		os.chmod(path, 0o600)
+		os.chmod(path,0o600)
 		print(f'wrote {path}')
 	return cfg
 
 def pulse_running(launcher):
-	_rc, out, _ = run(['ps', '-eo', 'args'], timeout=3)
+	_rc,out,_ = run(['ps', '-eo', 'args'], timeout=3)
 	markers = (f'{launcher} run', f'{launcher}-service')
 	return any(any(marker in line for marker in markers) for line in (out or '').splitlines())
 
 def install(args):
 	data_dir = Path(expand(args.db)).parent
 	data_dir.mkdir(parents=True, exist_ok=True)
-	os.chmod(data_dir, 0o700)
+	os.chmod(data_dir,0o700)
 	cfg_path = Path(expand(args.config))
 	git_roots = args.git_root or [str(HOME / 'GitHub')]
 	fs_roots = args.fs_root or [str(HOME / 'Desktop'), str(HOME / 'Documents'), *git_roots]
 	handlog_globs = args.handlog_glob or [str(HOME / 'Desktop/work-*.txt')]
-	install_config(cfg_path, git_roots, fs_roots, handlog_globs)
+	install_config(cfg_path,git_roots,fs_roots,handlog_globs)
 	bindir = HOME / '.local/bin'
 	bindir.mkdir(parents=True, exist_ok=True)
 	launcher = bindir / 'pulse'
@@ -1250,7 +1250,7 @@ def install(args):
 		'done',
 		'',
 	]))
-	os.chmod(service, 0o700)
+	os.chmod(service,0o700)
 	if args.autostart:
 		autostart = HOME / '.config/autostart/pulse.desktop'
 		autostart.parent.mkdir(parents=True, exist_ok=True)
@@ -1265,7 +1265,7 @@ def install(args):
 			'Hidden=false',
 			'',
 		]))
-		os.chmod(autostart, 0o600)
+		os.chmod(autostart,0o600)
 		print(f'wrote {autostart}')
 	if args.start:
 		if pulse_running(launcher):
@@ -1273,7 +1273,7 @@ def install(args):
 			return 0
 		log = Path(expand(args.log))
 		log.parent.mkdir(parents=True, exist_ok=True)
-		with open(log, 'a') as handle:
+		with open(log,'a') as handle:
 			subprocess.Popen([str(service)], stdin=subprocess.DEVNULL,
 				stdout=handle, stderr=handle, start_new_session=True)
 		print(f'started; log: {log}')
@@ -1292,16 +1292,16 @@ def cmd_run(args):
 		print('pulse is already running')
 		return 0
 	store = Store(Path(expand(args.db)))
-	store.emit('pulse', 'start', data={'pid': os.getpid(), 'once': args.once,
+	store.emit('pulse','start', data={'pid': os.getpid(), 'once': args.once,
 		'boot_id': Path('/proc/sys/kernel/random/boot_id').read_text().strip() if Path('/proc/sys/kernel/random/boot_id').exists() else None,
 		'host': os.uname().nodename, 'python': sys.version.split()[0]})
 	if args.once:
 		collectors = [X11Collector, HerdrCollector, SampleCollector, OpencodeCollector,
 			GitCollector, FsCollector, BrowserCollector, HandlogCollector, TasksCollector]
 		for cls in collectors:
-			collector = cls(store, cfg)
+			collector = cls(store,cfg)
 			if cls is X11Collector:
-				_rc, out, _ = run(['xprop', '-root', '_NET_ACTIVE_WINDOW'], timeout=3)
+				_rc,out,_ = run(['xprop', '-root', '_NET_ACTIVE_WINDOW'], timeout=3)
 				m = re.search(r'window id # (0x[0-9a-fA-F]+)', out or '')
 				if m:
 					collector._set_window(m.group(1), 'once')
@@ -1316,15 +1316,15 @@ def cmd_run(args):
 		store.flush()
 		print(f'wrote one pass to {args.db}')
 		return 0
-	collectors = [X11Collector(store, cfg), InputCollector(store, cfg), SampleCollector(store, cfg), ScreensaverCollector(store, cfg),
-		HerdrCollector(store, cfg), OpencodeCollector(store, cfg), GitCollector(store, cfg),
-		FsCollector(store, cfg), BrowserCollector(store, cfg), HandlogCollector(store, cfg),
-		TasksCollector(store, cfg)]
+	collectors = [X11Collector(store,cfg), InputCollector(store,cfg), SampleCollector(store,cfg), ScreensaverCollector(store,cfg),
+		HerdrCollector(store,cfg), OpencodeCollector(store,cfg), GitCollector(store,cfg),
+		FsCollector(store,cfg), BrowserCollector(store,cfg), HandlogCollector(store,cfg),
+		TasksCollector(store,cfg)]
 	for collector in collectors:
 		collector.start()
 
 	def stop_handler(signum, frame):
-		log.info('signal %s, stopping', signum)
+		log.info('signal %s, stopping',signum)
 		STOP.set()
 
 	signal.signal(signal.SIGTERM, stop_handler)
@@ -1335,7 +1335,7 @@ def cmd_run(args):
 	finally:
 		for collector in collectors:
 			collector.join(timeout=5)
-		store.emit('pulse', 'stop', data={'pid': os.getpid()})
+		store.emit('pulse','stop', data={'pid': os.getpid()})
 		store.flush()
 		log.info('stopped')
 	return 0
@@ -1348,13 +1348,13 @@ def cmd_status(args):
 	conn = sqlite3.connect(f'file:{path.as_posix()}?mode=ro', uri=True)
 	conn.execute('PRAGMA query_only=ON')
 	print(f'database: {path}  ({path.stat().st_size / 1024 / 1024:.1f} MB)')
-	first, last, count = conn.execute('SELECT min(ts_ms), max(ts_ms), count(*) FROM event').fetchone()
+	first,last,count = conn.execute('SELECT min(ts_ms), max(ts_ms), count(*) FROM event').fetchone()
 	print(f'events: {count}  from {iso(first)} to {iso(last)}' if count else 'events: 0')
 	print('\nsource / kind / count:')
-	for source, kind, n in conn.execute('SELECT source, kind, count(*) FROM event GROUP BY source, kind ORDER BY source, kind'):
+	for source,kind,n in conn.execute('SELECT source, kind, count(*) FROM event GROUP BY source, kind ORDER BY source, kind'):
 		print(f'  {source:12} {kind:14} {n:8}')
 	print('\nlast event per source:')
-	for source, ts, kind in conn.execute('SELECT source, max(ts_ms), kind FROM event GROUP BY source ORDER BY max(ts_ms) DESC'):
+	for source,ts,kind in conn.execute('SELECT source, max(ts_ms), kind FROM event GROUP BY source ORDER BY max(ts_ms) DESC'):
 		print(f'  {source:12} {iso(ts)}  {kind}')
 	conn.close()
 	return 0
@@ -1366,7 +1366,7 @@ def cmd_tail(args):
 		return 1
 	conn = sqlite3.connect(f'file:{path.as_posix()}?mode=ro', uri=True)
 	rows = conn.execute('SELECT ts_ms, source, kind, key, data FROM event ORDER BY id DESC LIMIT ?', (args.n,)).fetchall()
-	for ts, source, kind, key, data in reversed(rows):
+	for ts,source,kind,key,data in reversed(rows):
 		print(f'{iso(ts)}  {source:12} {kind:14} {key or "":28} {data[:160]}')
 	conn.close()
 	return 0
@@ -1384,7 +1384,7 @@ def selftest():
 	props = parse_xprop('WM_CLASS(STRING) = "kitty", "Kitty"\n_NET_WM_NAME(UTF8_STRING) = "Dreamer: Agents"\n_NET_WM_PID(CARDINAL) = 10946\n')
 	check('xprop shape', props.get('class') == 'kitty' and props.get('pid') == 10946 and props.get('title') == 'Dreamer: Agents')
 
-	log = parse_handlog_text('1\nStarted at 9.\nStopped at 13.\n2\nStarted at 10.\nBreak at 12.\nContinued at 14.\nStopped at 16.\n', 2026, 12)
+	log = parse_handlog_text('1\nStarted at 9.\nStopped at 13.\n2\nStarted at 10.\nBreak at 12.\nContinued at 14.\nStopped at 16.\n',2026,12)
 	check('handlog segments', len(log) == 2 and log[0]['minutes'] == 240 and log[1]['minutes'] == 240, str(log))
 	acc = InputAccumulator()
 	for line in '''EVENT type 13 (RawKeyPress)
@@ -1428,8 +1428,8 @@ def selftest():
 	differ = HerdrDiffer()
 	first = differ.diff(snap1)
 	second = differ.diff(snap2)
-	first_kinds = {kind for kind, _, _ in first}
-	second_ops = {data.get('op') for kind, _, data in second if kind == 'tab'}
+	first_kinds = {kind for kind,_,_ in first}
+	second_ops = {data.get('op') for kind,_,data in second if kind == 'tab'}
 	check('herdr diff', len(first) == 1 and 'snapshot' in first_kinds and 'rename' in second_ops)
 
 	row = next(csv.reader(['1,open,Review bundler end-to-end,1789299000,1788780600,,,high,desc,']))

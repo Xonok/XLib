@@ -28,14 +28,14 @@ def find_runs(runs_dir):
 	out = []
 	for meta_path in sorted(Path(runs_dir).resolve().rglob("meta.json")):
 		meta = load_meta(meta_path)
-		if isinstance(meta, dict):
+		if isinstance(meta,dict):
 			meta["_meta_path"] = str(meta_path.resolve())
 			out.append(meta)
 	out.sort(key=lambda m: (m.get("started") or "", m.get("model") or "", m.get("task") or "", m.get("case") or "", m.get("repeat") or 0, m.get("_meta_path")))
 	return out
 
 def write_jsonl(rows, out_path):
-	lines = [json.dumps({k: v for k, v in row.items() if k != "_meta_path"}, sort_keys=True) for row in rows]
+	lines = [json.dumps({k: v for k,v in row.items() if k != "_meta_path"}, sort_keys=True) for row in rows]
 	Path(out_path).write_text("".join(line + "\n" for line in lines))
 
 def recheck(row, tasks_dir):
@@ -50,7 +50,7 @@ def recheck(row, tasks_dir):
 	tmp = Path(tempfile.mkdtemp(prefix="localbench-check-"))
 	try:
 		sandbox = tmp / "sandbox"
-		shutil.copytree(final_dir, sandbox)
+		shutil.copytree(final_dir,sandbox)
 		env = {**os.environ,
 			"LB_STDOUT": str(meta_path.parent / "stdout.txt"),
 			"LB_TASK_DIR": str(task_dir),
@@ -62,7 +62,7 @@ def recheck(row, tasks_dir):
 			parsed = json.loads(proc.stdout.strip().splitlines()[-1])
 		except (json.JSONDecodeError, ValueError):
 			return {"checker_error": True, "returncode": proc.returncode}
-		return {"ok": bool(parsed.get("ok")), "contract_clean": bool(parsed.get("contract_clean")), "reason": str(parsed.get("reason", ""))}
+		return {"ok": bool(parsed.get("ok")), "contract_clean": bool(parsed.get("contract_clean")), "reason": str(parsed.get("reason",""))}
 	finally:
 		shutil.rmtree(tmp, ignore_errors=True)
 
@@ -72,13 +72,13 @@ def was_truncated(row):
 	return bool(row.get("truncated")) and (row.get("prompt_tokens") or 0) > 0
 
 def check_rows(rows, tasks_dir):
-	disagreements, missing, errors = [], [], []
+	disagreements,missing,errors = [], [], []
 	truncated = []
 	for row in rows:
 		if was_truncated(row):
 			truncated.append(row)
 			continue
-		result = recheck(row, tasks_dir)
+		result = recheck(row,tasks_dir)
 		if result.get("state_missing"):
 			missing.append(row)
 			continue
@@ -90,9 +90,9 @@ def check_rows(rows, tasks_dir):
 			disagreements.append((row, stored, result))
 	for row in missing:
 		print(f"state_missing: {row.get('model')} {row.get('task')}/{row.get('case')} r{row.get('repeat')} ({row['_meta_path']})")
-	for row, result in errors:
+	for row,result in errors:
 		print(f"checker_error: {row.get('model')} {row.get('task')}/{row.get('case')} r{row.get('repeat')}: {result}")
-	for row, stored, result in disagreements:
+	for row,stored,result in disagreements:
 		print(f"DISAGREE: {row.get('model')} {row.get('task')}/{row.get('case')} r{row.get('repeat')}: stored ok={stored.get('ok')} contract={stored.get('contract_clean')} -> now ok={result.get('ok')} contract={result.get('contract_clean')}")
 	print(f"check: {len(rows)} rows, {len(rows) - len(truncated) - len(missing) - len(errors) - len(disagreements)} agree, {len(disagreements)} disagree, {len(missing)} state_missing, {len(errors)} checker_error, {len(truncated)} truncated (not re-checked)")
 	return 1 if disagreements or errors else 0
@@ -108,7 +108,7 @@ def markdown(rows):
 		"| Model | Family | bench | n | pass | contract | median wall s | prefill tok/s | gen tok/s | native/parsed calls | trunc |",
 		"|---|---|---|---|---|---|---|---|---|---|---|",
 	]
-	for (model, family, bench) in sorted(groups):
+	for (model,family,bench) in sorted(groups):
 		items = groups[(model, family, bench)]
 		live = [r for r in items if not was_truncated(r)]
 		truncs = len(items) - len(live)

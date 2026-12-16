@@ -39,7 +39,7 @@ def bench_version(tasks_dir, run_py):
 	# dedupe by path
 	seen = set()
 	uniq = []
-	for rel, p in files:
+	for rel,p in files:
 		if rel in seen:
 			continue
 		seen.add(rel)
@@ -47,7 +47,7 @@ def bench_version(tasks_dir, run_py):
 	uniq.sort(key=lambda x: x[0])
 	import hashlib
 	h = hashlib.sha256()
-	for rel, p in uniq:
+	for rel,p in uniq:
 		fh = hashlib.sha256()
 		fh.update(p.read_bytes())
 		h.update((rel + "\0" + fh.hexdigest() + "\0").encode())
@@ -129,8 +129,8 @@ def main():
 			raw = proc.stdout
 		except subprocess.TimeoutExpired as e:
 			raw = e.stdout or ""
-			if isinstance(raw, bytes):
-				raw = raw.decode("utf-8", "replace")
+			if isinstance(raw,bytes):
+				raw = raw.decode("utf-8","replace")
 		try:
 			warmup_obj = json.loads(raw)
 		except (json.JSONDecodeError, ValueError):
@@ -140,7 +140,7 @@ def main():
 	runner_opts = {}
 	for o in args.option:
 		if "=" in o:
-			k, v = o.split("=", 1)
+			k,v = o.split("=",1)
 			runner_opts[k] = v
 
 	tasks = load_tasks(tasks_dir, args.task, args.case)
@@ -148,10 +148,10 @@ def main():
 	# accumulate per-case summary
 	case_runs = {}
 
-	for fam, case, case_dir, task in tasks:
+	for fam,case,case_dir,task in tasks:
 		task_tools = task.get("tools", [])
-		max_turns = int(task.get("max_turns", 1))
-		timeout_s = int(task.get("timeout_s", 120))
+		max_turns = int(task.get("max_turns",1))
+		timeout_s = int(task.get("timeout_s",120))
 		task_opts = task.get("options", {}) or {}
 		prompt_text = task.get("prompt")
 		prompt_path = None
@@ -167,15 +167,15 @@ def main():
 			sandbox = workdir / runid
 			sandbox.mkdir(parents=True, exist_ok=True)
 			if fixture.exists():
-				shutil.copytree(fixture, sandbox, dirs_exist_ok=True)
+				shutil.copytree(fixture,sandbox, dirs_exist_ok=True)
 			run_dir = out_dir / runid
 			run_dir.mkdir(parents=True, exist_ok=True)
 
 			# merged options: defaults -> runner -> task (task wins), all str
 			merged = {"temperature": "0", "seed": "42"}
-			for k, v in runner_opts.items():
+			for k,v in runner_opts.items():
 				merged[k] = str(v)
-			for k, v in task_opts.items():
+			for k,v in task_opts.items():
 				merged[k] = str(v)
 
 			started = iso_now()
@@ -196,7 +196,7 @@ def main():
 				if t in TOOL_FLAGS:
 					cmd.append(TOOL_FLAGS[t])
 			cmd.append("--think" if task.get("think", args.think) else "--no-think")
-			for k, v in merged.items():
+			for k,v in merged.items():
 				cmd += ["--option", f"{k}={v}"]
 			if args.host:
 				cmd += ["--host", args.host]
@@ -214,10 +214,10 @@ def main():
 				timed_out = True
 				stdout = e.stdout or ""
 				stderr = e.stderr or ""
-				if isinstance(stdout, bytes):
-					stdout = stdout.decode("utf-8", "replace")
-				if isinstance(stderr, bytes):
-					stderr = stderr.decode("utf-8", "replace")
+				if isinstance(stdout,bytes):
+					stdout = stdout.decode("utf-8","replace")
+				if isinstance(stderr,bytes):
+					stderr = stderr.decode("utf-8","replace")
 				returncode = None
 
 			(run_dir / "stdout.txt").write_text(stdout)
@@ -231,30 +231,30 @@ def main():
 					data = json.loads(stdout)
 				except (json.JSONDecodeError, ValueError):
 					xprompt_error = "stdout was not JSON"
-			if isinstance(data, dict):
+			if isinstance(data,dict):
 				if data.get("error") is not None:
 					xprompt_error = data.get("error")
-			if not isinstance(data, dict):
+			if not isinstance(data,dict):
 				data = {}
 
-			turns = data.get("turns", 0)
-			if not isinstance(turns, int):
+			turns = data.get("turns",0)
+			if not isinstance(turns,int):
 				try:
 					turns = int(turns)
 				except (TypeError, ValueError):
 					turns = 0
 			tool_calls = data.get("tool_calls", [])
-			if not isinstance(tool_calls, list):
+			if not isinstance(tool_calls,list):
 				tool_calls = []
 			timings = data.get("timings", [])
-			if not isinstance(timings, list):
+			if not isinstance(timings,list):
 				timings = []
 
-			prompt_tokens = sum((t.get("prompt_eval_count") or 0) for t in timings if isinstance(t, dict))
+			prompt_tokens = sum((t.get("prompt_eval_count") or 0) for t in timings if isinstance(t,dict))
 			prompt_min = task.get("min_prompt_tokens")
-			eval_tokens = sum((t.get("eval_count") or 0) for t in timings if isinstance(t, dict))
-			prefill_s = sum(((t.get("prompt_eval_duration_ns") or 0) / 1e9) for t in timings if isinstance(t, dict))
-			gen_s = sum(((t.get("eval_duration_ns") or 0) / 1e9) for t in timings if isinstance(t, dict))
+			eval_tokens = sum((t.get("eval_count") or 0) for t in timings if isinstance(t,dict))
+			prefill_s = sum(((t.get("prompt_eval_duration_ns") or 0) / 1e9) for t in timings if isinstance(t,dict))
+			gen_s = sum(((t.get("eval_duration_ns") or 0) / 1e9) for t in timings if isinstance(t,dict))
 			prefill_tok_s = (prompt_tokens / prefill_s) if prefill_s > 0 else None
 			gen_tok_s = (eval_tokens / gen_s) if gen_s > 0 else None
 			wall_time_s = data.get("wall_time_s")
@@ -272,12 +272,12 @@ def main():
 				if cp.stdout.strip():
 					try:
 						parsed = json.loads(cp.stdout.strip().splitlines()[-1])
-						if not isinstance(parsed, dict):
+						if not isinstance(parsed,dict):
 							raise ValueError("bad")
 						checker = {
 							"ok": bool(parsed.get("ok")),
 							"contract_clean": bool(parsed.get("contract_clean")),
-							"reason": str(parsed.get("reason", "")),
+							"reason": str(parsed.get("reason","")),
 							"detail": parsed.get("detail", {}),
 						}
 					except (json.JSONDecodeError, ValueError):
@@ -299,7 +299,7 @@ def main():
 					"ok": False,
 					"contract_clean": False,
 					"reason": f"prompt truncated: {prompt_tokens} tokens, below the case's {prompt_min}; the model's context cannot hold this rung",
-					"detail": {"stdout": (checker.get("detail") or {}).get("stdout", "")},
+					"detail": {"stdout": (checker.get("detail") or {}).get("stdout","")},
 				}
 				print(f"WARNING: {args.model} {fam}/{case} r{rep}: prompt truncated to {prompt_tokens} tokens (min {prompt_min}) — not a model result")
 
@@ -308,12 +308,12 @@ def main():
 			if verify_command is not None:
 				verified = False
 				if tool_calls:
-					write_idx = [i for i, tc in enumerate(tool_calls) if isinstance(tc, dict) and tc.get("name") == "write"]
+					write_idx = [i for i,tc in enumerate(tool_calls) if isinstance(tc,dict) and tc.get("name") == "write"]
 					threshold = max(write_idx) if write_idx else 0
 					pat = re.compile(verify_command)
-					for i, tc in enumerate(tool_calls):
-						if isinstance(tc, dict) and tc.get("name") == "bash" and i > threshold:
-							cmdstr = tc.get("arguments", {}).get("command", "") if isinstance(tc.get("arguments"), dict) else ""
+					for i,tc in enumerate(tool_calls):
+						if isinstance(tc,dict) and tc.get("name") == "bash" and i > threshold:
+							cmdstr = tc.get("arguments", {}).get("command","") if isinstance(tc.get("arguments"), dict) else ""
 							if pat.search(str(cmdstr)):
 								verified = True
 								break
@@ -325,7 +325,7 @@ def main():
 				if final_dir.exists():
 					shutil.rmtree(final_dir)
 				if sandbox.exists():
-					shutil.copytree(sandbox, final_dir, dirs_exist_ok=True)
+					shutil.copytree(sandbox,final_dir, dirs_exist_ok=True)
 				final_state_kept = True
 			if not args.keep:
 				shutil.rmtree(sandbox, ignore_errors=True)
