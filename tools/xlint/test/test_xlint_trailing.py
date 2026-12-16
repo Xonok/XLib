@@ -21,7 +21,7 @@ def _every_check_on():
 	"""
 	flags = [
 		"no_double_blank", "no_space_indent", "no_trailing", "no_def_one_line",
-		"no_def_comment", "no_final_newline", "no_imports", "no_double_space",
+		"no_def_comment", "no_final_newline", "no_imports", "no_comma_space", "no_double_space",
 		"no_absolute_paths", "no_js_double_blank", "no_js_space_indent",
 		"no_js_trailing", "no_js_final_newline", "no_html_double_blank",
 		"no_html_space_indent", "no_html_trailing", "no_html_final_newline",

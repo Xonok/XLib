@@ -457,6 +457,7 @@ _BUILTIN_DISABLES = [
 	("final-newline", "no_final_newline"),
 	("leading-blank", "no_leading_blank"),
 	("imports", "no_imports"),
+	("comma-space", "no_comma_space"),
 	("double-space", "no_double_space"),
 	("absolute-paths", "no_absolute_paths"),
 	("personal", "no_personal"),

@@ -95,6 +95,9 @@ def check_def_comment(lines):
 def check_imports(lines):
 	return _python.check_imports(lines)
 
+def check_comma_space(lines):
+	return _python.check_comma_space(lines)
+
 def check_js_trailing_whitespace(lines):
 	return _js.check_js_trailing_whitespace(lines)
 
@@ -143,6 +146,7 @@ def main():
 	parser.add_argument("--no-final-newline", action="store_true", help="disable final newline and trailing blank line checks")
 	parser.add_argument("--no-leading-blank", action="store_true", help="disable the empty-leading-line check")
 	parser.add_argument("--no-imports", action="store_true", help="disable import style check")
+	parser.add_argument("--no-comma-space", action="store_true", help="disable comma spacing check in Python unpacking and calls")
 	parser.add_argument("--no-double-space", action="store_true", help="disable mid-line double space check")
 	parser.add_argument("--no-absolute-paths", action="store_true", help="disable absolute system path check in Markdown")
 	parser.add_argument("--no-personal", action="store_true", help="disable the personal identifier check in tracked files")

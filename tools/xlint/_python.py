@@ -1,4 +1,4 @@
-import argparse,ast,contextlib,ctypes,errno,importlib.util,io,itertools,os,re,select,signal,struct,sys,tempfile,termios,time,tokenize,types,subprocess
+import argparse,ast,bisect,contextlib,ctypes,errno,importlib.util,io,itertools,os,re,select,signal,struct,sys,tempfile,termios,time,tokenize,types,subprocess
 try: import tomllib
 except ImportError: import tomli as tomllib
 from pathlib import Path
@@ -275,5 +275,89 @@ def check_imports(lines):
 				else:
 					prev_plain = False
 	return report
+def _char_column(line, byte_column):
+	"""Convert an AST UTF-8 byte column to a character column."""
+	return len(line.encode("utf-8")[:byte_column].decode("utf-8"))
+def _line_offsets(lines):
+	offsets = []
+	offset = 0
+	for line in lines:
+		offsets.append(offset)
+		offset += len(line) + 1
+	return offsets
+def check_comma_space(lines):
+	"""Report spaces after commas in unpacking targets and simple call arguments.
 
-__all__ = ['_python_exempt_spans', '_python_string_lines', '_python_docstring_lines', '_is_permitted_multiline', '_one_argument_per_line', '_spanned_def_lines', '_signature_end', '_is_gap', 'check_def_one_line', '_def_lines', '_comment_lines', 'check_def_comment', 'check_imports']
+	An unpacking target is unambiguous, so every separator comma in a Store-context
+	tuple or list is checked. A call is checked only between two simple positional
+	values — bare names or literals; keyword arguments and dense arguments (attributes,
+	nested calls, operators, starred values) stay under the readability rule. A dotted
+	callable does not exempt its arguments.
+	"""
+	source = "".join(line + "\n" for line in lines)
+	try:
+		tree = ast.parse(source)
+	except (SyntaxError, ValueError):
+		return []
+	try:
+		tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+	except (tokenize.TokenError, IndentationError, SyntaxError):
+		return []
+	offsets = _line_offsets(lines)
+	comma_tokens = [token for token in tokens
+		if token.type == tokenize.OP and token.string == "," and token.end[0] == token.start[0]]
+	comma_offsets = [offsets[token.start[0] - 1] + token.start[1] for token in comma_tokens]
+
+	def start_offset(node):
+		line = lines[node.lineno - 1]
+		return offsets[node.lineno - 1] + _char_column(line, node.col_offset)
+
+	def end_offset(node):
+		line = lines[node.end_lineno - 1]
+		return offsets[node.end_lineno - 1] + _char_column(line, node.end_col_offset)
+
+	def comma_between(first, second):
+		first_end = end_offset(first)
+		second_start = start_offset(second)
+		index = bisect.bisect_left(comma_offsets, first_end)
+		if index < len(comma_offsets) and comma_offsets[index] < second_start:
+			return comma_tokens[index]
+		return None
+
+	def has_space_after(token):
+		line = lines[token.end[0] - 1] if token.end[0] <= len(lines) else ""
+		index = token.end[1]
+		if index >= len(line) or line[index] not in " \t":
+			return False
+		rest = line[index:].lstrip(" \t")
+		return bool(rest) and not rest.startswith("#")
+
+	def report_pair(first, second, message, findings):
+		if isinstance(first, ast.keyword) or isinstance(second, ast.keyword):
+			return
+		if not (isinstance(first, (ast.Name, ast.Constant)) and isinstance(second, (ast.Name, ast.Constant))):
+			return
+		token = comma_between(first, second)
+		if token is not None and has_space_after(token):
+			findings.add((token.start[0], message))
+
+	findings = set()
+	for node in ast.walk(tree):
+		if isinstance(node, (ast.Tuple, ast.List)) and isinstance(node.ctx, ast.Store):
+			for first, second in zip(node.elts, node.elts[1:]):
+				token = comma_between(first, second)
+				if token is not None and has_space_after(token):
+					findings.add((token.start[0], "space after comma in unpacking"))
+		elif isinstance(node, ast.Call):
+			arguments = list(node.args) + list(node.keywords)
+			if len(arguments) < 2:
+				continue
+			try:
+				arguments.sort(key = lambda node: (node.lineno, node.col_offset))
+			except AttributeError:
+				continue
+			for first, second in zip(arguments, arguments[1:]):
+				report_pair(first, second, "space after comma in call", findings)
+	return sorted(findings)
+
+__all__ = ['_python_exempt_spans', '_python_string_lines', '_python_docstring_lines', '_is_permitted_multiline', '_one_argument_per_line', '_spanned_def_lines', '_signature_end', '_is_gap', 'check_def_one_line', '_def_lines', '_comment_lines', 'check_def_comment', 'check_imports', '_char_column', '_line_offsets', 'check_comma_space']

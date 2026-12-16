@@ -5,7 +5,7 @@ from pathlib import Path
 from ._io import _ABSOLUTE_PATH_RE,_DOUBLE_SPACE_RE,_SPACE_INDENT_RE,_is_tracked_file
 from ._languages import _Check,_SUFFIX_TO_LANGUAGE
 from . import _html,_languages as _lang_mod,_personal,_banned_git
-from ._python import _python_docstring_lines,_python_exempt_spans,_python_string_lines,check_def_comment,check_def_one_line,check_imports
+from ._python import _python_docstring_lines,_python_exempt_spans,_python_string_lines,check_comma_space,check_def_comment,check_def_one_line,check_imports
 from ._markdown import _blockquote_exempt,_fence_exempt,_frontmatter_exempt,_markdown_exempt_spans
 from ._js import _js_exempt_lines,check_js_double_blank,check_js_final_newline,check_js_space_indent,check_js_trailing_blank,check_js_trailing_whitespace
 from ._repo_rules import _disabled_canonical
@@ -207,4 +207,4 @@ def check_file(path, args):
 _lang_mod._LANGUAGE_CHECKS = _lang_mod.build_language_checks()
 _LANGUAGE_CHECKS = _lang_mod._LANGUAGE_CHECKS
 
-__all__ = ['check_compact_control', 'check_double_blank', 'check_space_indent', 'check_space_indent_exempt', 'check_trailing_whitespace', 'check_double_space', '_line_has_double_space', 'check_absolute_paths', 'check_trailing_blank', 'check_final_newline', 'check_leading_blank', 'check_file', '_Check', '_LANGUAGE_CHECKS', '_SUFFIX_TO_LANGUAGE']
+__all__ = ['check_compact_control', 'check_double_blank', 'check_space_indent', 'check_space_indent_exempt', 'check_trailing_whitespace', 'check_double_space', '_line_has_double_space', 'check_absolute_paths', 'check_trailing_blank', 'check_final_newline', 'check_leading_blank', 'check_file', '_Check', '_LANGUAGE_CHECKS', '_SUFFIX_TO_LANGUAGE', 'check_comma_space']

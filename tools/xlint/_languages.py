@@ -60,7 +60,7 @@ class _Check:
 def _py_checks():
 	from ._checks import (check_leading_blank,check_double_blank,check_space_indent_exempt,
 		check_trailing_whitespace, check_def_one_line, check_def_comment, check_trailing_blank,
-		check_final_newline, check_imports, check_double_space, check_absolute_paths)
+		check_final_newline, check_imports, check_comma_space, check_double_space, check_absolute_paths)
 	from ._python import _python_string_lines,_python_docstring_lines
 
 	return [
@@ -72,6 +72,7 @@ def _py_checks():
 		_Check("no_def_comment", "def-comment", "def-comment", lambda lines, text, path, tracked: check_def_comment(text)),
 		_Check("no_final_newline", "final-newline", "final-newline", lambda lines, text, path, tracked: check_trailing_blank(text) + check_final_newline(lines)),
 		_Check("no_imports", "imports", "imports", lambda lines, text, path, tracked: check_imports(text)),
+		_Check("no_comma_space", "comma-space", "comma-space", lambda lines, text, path, tracked: check_comma_space(text)),
 		_Check("no_double_space", "double-space", "double-space", lambda lines, text, path, tracked: check_double_space(text, True)),
 		_Check("no_absolute_paths", "absolute-paths", "absolute-paths", lambda lines, text, path, tracked: check_absolute_paths(text, _python_string_lines(text) - _python_docstring_lines(text), path) if tracked else [], tracked_only=True),
 	]

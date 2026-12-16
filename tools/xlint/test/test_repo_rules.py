@@ -49,7 +49,7 @@ def _flag_rule(message, paths = ("code.py",)):
 		f"\treturn [{{\"name\": \"flag\", \"check\": check{selection}}}]\n"
 		"\n"
 		"def check(files):\n"
-		f"\treturn [(path, 1, {message!r}) for path, lines in files]\n"
+		f"\treturn [(path, 1, {message!r}) for path,lines in files]\n"
 	)
 
 def _names_rule(paths = None):
@@ -60,7 +60,7 @@ def _names_rule(paths = None):
 		f"\treturn [{{\"name\": \"names\", \"check\": check{selection}}}]\n"
 		"\n"
 		"def check(files):\n"
-		"\treturn [(path, None, path.name) for path, lines in files]\n"
+		"\treturn [(path, None, path.name) for path,lines in files]\n"
 	)
 
 def _problems(root):
