@@ -9,14 +9,15 @@ start with `test_` and that are not tests, and a runner that picks them up
 would run a browser and a socket server where a suite was meant.
 
 Every suite is run by `xtest`, the repository's own testing library, in
-`dev/xtest/`. The suites are written in two styles — plain functions and
-`unittest.TestCase` classes — and xtest runs both, so the style of a suite is
-not a reason for it not to run.
+`dev/xtest/`, or by its own `test.py` script when the suite folder has one.
+The suites are written in two styles — plain functions and `unittest.TestCase`
+classes — and xtest runs both, so the style of a suite is not a reason for it
+not to run.
 
 Exit status is 0 if every suite passed, 1 otherwise.
 """
 
-import os,sys
+import os,subprocess,sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -29,7 +30,7 @@ SUITES = [
 	"dev/xtest/test",
 	"dev/xconf/test",
 	"dev/watcher/test",
-	# xcsv is being rewritten; its old suite is archived in dev/xcsv/old/test.
+	"dev/xcsv",
 	"dev/xschema/test",
 	"tools/bbprs/test",
 	"tools/taskview/test",
@@ -66,7 +67,11 @@ def main():
 	for suite in suites:
 		print("")
 		print("=== %s" % suite)
-		outcome = xtest.run([os.path.join(ROOT, suite)])
+		folder = os.path.join(ROOT, suite)
+		if os.path.isfile(os.path.join(folder, "test.py")):
+			outcome = subprocess.run([sys.executable, "test.py"], cwd = folder).returncode
+		else:
+			outcome = xtest.run([folder])
 		# xtest prints one line per test; the totals are what the summary needs.
 		if outcome:
 			failed += 1

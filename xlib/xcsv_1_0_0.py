@@ -1,160 +1,139 @@
-############   from file: csv_tok.py   ############
+## /_/_tokenize.py
+# A value's name states its type.
+__tokenizeline = str
+__tokenizetoken = str | None
+__tokenize_ESCAPES = {"\\n":"\n","\\r":"\r","\\\\":"\\"}
+# Marks a comment token, written raw to the end of the line.
+class __tokenizeComment(str):
+	def __new__(cls,txt: str):
+		if not txt.startswith("//"):
+			raise ValueError("a comment must start with //")
+		if "\n" in txt or "\r" in txt:
+			raise ValueError("a comment cannot contain a newline")
+		return super().__new__(cls,txt)
 
-def csv_tok_tokenize(line):
-	"""Tokenize a CSV line into a list of tokens.
-
-	Returns (tokens, error) where:
-	- tokens is a list of strings/None values, or None if line is empty/comment
-	- error is None on success, or a string describing the error
-	"""
-	if not line or not line.strip():
-		return (None, None)
-	if line.strip().startswith("//"):
-		return (None, None)
-	if line.endswith("\n"):
-		line = line[:-1]
-	in_quotes = False
-	comment_pos = -1
-	i = 0
-	while i < len(line):
-		c = line[i]
-		if c == '"':
-			in_quotes = not in_quotes
-		elif c == '/' and not in_quotes and i + 1 < len(line) and line[i + 1] == '/':
-			comment_pos = i
-			break
-		i += 1
-	if comment_pos >= 0:
-		line = line[:comment_pos].rstrip()
-	if not line:
-		return (None, None)
+# Split one CSV line into its tokens; a missing line gives [], an empty field None.
+def __tokenizetokenize(line: __tokenizeline | None) -> list[__tokenizetoken]:
+	if line is None: return []
+	if not isinstance(line,str):
+		raise TypeError(f"line must be a string, not {type(line).__name__}")
+	line = __tokenize_strip_eol(line)
 	tokens = []
 	i = 0
-	n = len(line)
-	while i < n:
-		c = line[i]
-		if c == '"':
-			i += 1
-			field = []
-			while i < n:
-				c = line[i]
-				if c == '"':
-					if i + 1 < n and line[i + 1] == '"':
-						field.append('"')
-						i += 2
-					else:
-						i += 1
-						break
-				else:
-					field.append(c)
-					i += 1
-			else:
-				return (None, "unterminated quoted field")
-			tokens.append("".join(field))
-			if i < n and line[i] == ',':
-				i += 1
-		elif c == ',':
-			tokens.append(None)
-			i += 1
+	while i < len(line):
+		i = __tokenize_skip_space(line,i)
+		if line.startswith("//",i):
+			tokens.append(__tokenizeComment(line[i:].rstrip()))
+			return tokens
+		if line.startswith('"',i):
+			txt,i = __tokenize_quoted(line,i)
 		else:
-			start = i
-			while i < n and line[i] != ',':
-				i += 1
-			field = line[start:i]
-			tokens.append(field if field else None)
-			if i < n and line[i] == ',':
-				i += 1
-	if line.endswith(','):
+			txt,i = __tokenize_unquoted(line,i)
+		tokens.append(txt)
+		i += 1
+	if not line or line.endswith(","):
 		tokens.append(None)
-	return (tokens, None)
+	return tokens
 
-############   from file: csv_ser.py   ############
+def __tokenize_strip_eol(line: __tokenizeline) -> __tokenizeline:
+	if line.endswith("\r\n"): return line[:-2]
+	if line.endswith(("\n","\r")): return line[:-1]
+	return line
+def __tokenize_skip_space(line: __tokenizeline, idx: int) -> int:
+	while idx < len(line) and line[idx].isspace():
+		idx += 1
+	return idx
+# Read the quoted field at idx; return its text and the index where it ends.
+def __tokenize_quoted(line: __tokenizeline, idx: int) -> tuple[__tokenizetoken, int]:
+	idx += 1
+	chars = []
+	while True:
+		if idx == len(line):
+			raise ValueError("unterminated quote")
+		if line.startswith('""',idx):
+			# Ordinary CSV: a doubled quote is one literal quote.
+			chars.append('"')
+			idx += 2
+		elif line[idx:idx + 2] in __tokenize_ESCAPES:
+			# Only the escapes serialize writes are decoded; anything else stays raw.
+			chars.append(__tokenize_ESCAPES[line[idx:idx + 2]])
+			idx += 2
+		elif line[idx] == '"':
+			idx = __tokenize_skip_space(line,idx + 1)
+			if idx < len(line) and line[idx] != ",":
+				raise ValueError("a quoted field must be followed by a comma or the end of the line")
+			return "".join(chars),idx
+		else:
+			chars.append(line[idx])
+			idx += 1
+# Read the unquoted field at idx; return its token and the index where it ends.
+def __tokenize_unquoted(line: __tokenizeline, idx: int) -> tuple[__tokenizetoken, int]:
+	end = idx
+	while end < len(line) and line[end] != ",":
+		end += 1
+	return line[idx:end].strip() or None,end
+##! /_/_tokenize.py
+## /_/_serialize.py
 
-def csv_ser_serialize(*args):
-	"""Serialize arguments into a CSV line.
+# A value's name states its type.
+__serializeline = str
+__serializevalue = str | int | float | bool | None
+__serializeComment = __tokenizeComment
+# Escape slashes so literal \n or \r sequences stay text instead of decoding to newlines.
+__serialize_ESCAPES = str.maketrans({"\\":"\\\\",'"':'""',"\n":"\\n","\r":"\\r"})
 
-	Returns (string, error) where:
-	- string is the CSV line (with trailing newline), or None on error
-	- error is None on success, or a string describing the error
-	"""
+# Join values into one CSV line ending with a newline; no values means no line.
+def __serializeserialize(*values: __serializevalue) -> __serializeline | None:
+	if not values: return None
 	fields = []
-	for arg in args:
-		if arg is None:
-			fields.append("")
+	for idx,value in enumerate(values):
+		if isinstance(value,__serializeComment):
+			if idx < len(values) - 1:
+				raise ValueError("a comment must be the last token")
+			fields.append(str(value))
 		else:
-			csv_ser_s = str(arg)
-			if ',' in csv_ser_s or '"' in csv_ser_s or '\n' in csv_ser_s:
-				csv_ser_s = '"' + csv_ser_s.replace('"', '""') + '"'
-			fields.append(csv_ser_s)
-	return (",".join(fields) + "\n", None)
+			fields.append(__serialize_encode(value,idx))
+	return ",".join(fields) + "\n"
 
-############   from file: csv_file.py   ############
+# Pack txt into a comment token for serialize.
+def __serializecomment(txt: str) -> __serializeComment:
+	return __serializeComment("//" + txt)
 
-def csv_file_write_line(path, *data):
-	"""Append a CSV line to a file.
+# Encode one value as a CSV field.
+def __serialize_encode(value: __serializevalue, idx: int) -> str:
+	if value is None: return ""
+	if not isinstance(value,(str,int,float,bool)):
+		raise TypeError(f"value {idx} must be a string or number, not {type(value).__name__}")
+	txt = str(value)
+	empty = not txt
+	padded = txt.strip() != txt
+	has_comma = "," in txt
+	has_quote = '"' in txt
+	has_line_break = "\n" in txt or "\r" in txt
+	has_comment_prefix = txt.startswith("//")
+	needs_quote = empty or padded or has_comma or has_quote or has_line_break or has_comment_prefix
+	if not needs_quote: return txt
+	return '"' + txt.translate(__serialize_ESCAPES) + '"'
+##! /_/_serialize.py
+## xcsv.py
+"""xcsv's raw layer: CSV lines and their tokens.
 
-	Returns (None, error) where:
-	- error is None on success, or a string describing the error
-	"""
-	line, error = serialize(*data)
-	if error:
-		return (None, error)
-	try:
-		with open(path, "a") as f:
-			f.write(line)
-	except IOError as e:
-		return (None, str(e))
-	return (None, None)
+tokenize - split a CSV line into its tokens; None (no line) gives [], an empty field is None.
+serialize - join values into one CSV line ending in a newline; no values gives None.
+comment - turn text into a comment token; serialize writes it raw, last.
+Comment - the comment token type; tokenize returns it and comment(txt) makes it.
+"""
 
-def csv_file_write_entry(path, schema, **data):
-	"""Append a structured entry to a CSV file.
+# A value's name states its type.
+line = str
+token = str | None
+value = str | int | float | bool | None
+Comment = __tokenizeComment
 
-	Returns (None, error) where:
-	- error is None on success, or a string describing the error
-	"""
-	tokens = [None] * len(schema)
-	for key, value in data.items():
-		if key not in schema:
-			return (None, "unknown key: %s" % key)
-		csv_file_idx = schema[key]
-		tokens[csv_file_idx] = value
-	return csv_file_write_line(path, *tokens)
-
-def schema_parse(header):
-	"""Parse a header line into a schema dict.
-
-	Returns (schema, error) where:
-	- schema is a dict mapping column names to indices, or None on error
-	- error is None on success, or a string describing the error
-	"""
-	tokens, error = csv_tok_tokenize(header)
-	if error:
-		return (None, error)
-	if tokens is None:
-		return (None, "empty header")
-	schema = {}
-	for i, key in enumerate(tokens):
-		if key is None:
-			return (None, "empty column name at index %d" % i)
-		schema[key] = i
-	return (schema, None)
-
-def parse_line(line, schema):
-	"""Parse a data line using a schema.
-
-	Returns (data, error) where:
-	- data is a dict mapping column names to values, or None on error
-	- error is None on success, or a string describing the error
-	"""
-	tokens, error = csv_tok_tokenize(line)
-	if error:
-		return (None, error)
-	if tokens is None:
-		return (None, "empty line")
-	data = {}
-	for key, idx in schema.items():
-		if idx < len(tokens):
-			data[key] = tokens[idx]
-		else:
-			data[key] = None
-	return (data, None)
+def tokenize(line: line | None) -> list[token]:
+	return __tokenizetokenize(line)
+def serialize(*values: value) -> line | None:
+	return __serializeserialize(*values)
+def comment(txt: str) -> Comment:
+	return __serializecomment(txt)
+##! xcsv.py

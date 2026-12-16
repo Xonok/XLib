@@ -3,45 +3,42 @@
 **Purpose:** working memory for this rewrite across `/new`, not reviewed by the
 human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
-**Last updated:** 2026-12-15.
+**Last updated:** 2026-12-16.
 
 ## Layout
 
-`dev/xcsv/`: `xcsv.py` (API), `_/` internals, `test/` (`__init__.py`, `raw.py`),
-`test.py` (orchestrator), JSON cases adjacent, `INTENT.md`, `AGENT_STATE.md`, `old/`.
+`dev/xcsv/`: `xcsv.py` (API), `_/` internals, `test/` (`__init__.py`, `raw.py`), `test.py` (orchestrator), JSON cases, `README.md`, `SPEC.md`, `VERSIONS.md`, `INTENT.md`, `AGENT_STATE.md`, `old/`.
 
 ## State
 
-- `_/_tokenize.py`: `line`, `token`, `_ESCAPES`, `tokenize`; helpers `_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
-- `_/_serialize.py`: `line`, `value = str | int | float | bool | None`; `serialize`
-	quotes when needed and escapes `\n`/`\r`/`\\` in quotes; `comment(txt)` adds
-	`//` itself and writes raw, last; a bad value raises `TypeError` naming idx.
-- `xcsv.py`: docstring, `from ._ import _serialize,_tokenize`, own aliases,
-	wrappers `tokenize`, `serialize`, `comment` with identical headers (S19).
-- `test.py` imports `test.raw` and calls its three test functions; `test/raw.py`
-	imports `_serialize`/`_tokenize` and runs the JSON cases. Run from its folder:
-	`cd dev/xcsv && python3 test.py`. Cases and roundtrip green.
-- Committed on `master`; released `xlib/xcsv_1_1_0.py` untouched.
+- `_/_tokenize.py`: `line`, `token`, `_ESCAPES`, `Comment`, `tokenize`; helpers `_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
+- `_/_serialize.py`: imports `_tokenize`; `line`, `value = str | int | float | bool | None`; `serialize` returns `None` for no values, else quotes and escapes `\n`/`\r`/`\\`; `comment(txt)` returns `Comment` adding `//`, writes raw, last; bad value raises `TypeError` naming idx.
+- `xcsv.py`: docstring lists `Comment`, `from ._ import _serialize,_tokenize`, own aliases,
+	`Comment = _tokenize.Comment`, wrappers with identical headers (S19).
+- `test.py` imports `test.raw` and calls its four test functions; `test/raw.py`
+	imports `_serialize`/`_tokenize` and runs the JSON cases. `tools/run_tests.py` runs it from its folder.
+- Released `xlib/xcsv_1_0_0.py`; old releases removed; committed 2026-12-16.
 
 ## Behavior
 
-- Non-`str` line raises `TypeError`; tokens are trimmed outside quotes.
-- Blank/whitespace line gives `[]`; empty unquoted field is `None`.
-- `//` at a field's first non-space is one comment token to line end, right-trimmed; quoted `"//x"` and mid-field `//` are data.
+- Non-`str` line raises `TypeError`; `None` is no line and gives `[]`; blank/empty line gives `[None]`; unquoted empty field is `None`; tokens trimmed outside quotes.
+- `//` at a field's first non-space is one `Comment` token to line end, right-trimmed; quoted `"//x"` and mid-field `//` are data; comments round-trip.
+- `Comment` is the public str subtype; its constructor requires `//` and no newline; plain strings starting `//` stay data and quote on write (S33).
 - LF, CRLF and CR accepted; LF only on output.
 - Ordinary CSV quoting; doubled quotes; mid-field quote literal; junk after a
 	closing quote or an unterminated quote raises `ValueError`.
 - Quoted fields decode `\n`/`\r`/`\\`; other backslashes and raw newlines stay literal.
-- A single `None` serializes to an empty line, which tokenizes as `[]`.
+- Unicode fields/comments round-trip; only `\n`/`\r` are line breaks and strip matches the tokenizer (S36).
+- `tokenize(None)` is `[]`; `serialize()` is `None` (no line); `serialize(None)` is `"\n"`; everything round-trips (S34).
+- A newline is part of its line: a file's last newline does not start an empty line; a missing final newline is added in the file mode (S32).
 
 ## Open
 
-- Comment tokens from `tokenize` are still plain strings; comment tagging open.
 - Table mode: short rows, header row, schema-change row; network framing.
 
 ## Next
 
-Next: the table layer (S18). Escapes implemented leniently (S26); awaiting review (S21).
+Raw layer released as 1_0_0; next the table layer (S18).
 
 ## Standing rules
 
@@ -69,11 +66,13 @@ passes on tests alone. Never ask him to repeat a rule.
 	internal version with an identical header; types defined in both files (not
 	mirrored), errors mirrored; top docstring lists each API item with a dash.
 	Extra notes before a header only if needed. Delay structure calls.
-- S20: S19's architecture intent outranks the older AI-paraphrased rules in `doc/`;
-	written during the autonomy experiment.
+- S20: S19's architecture intent outranks the older AI-paraphrased rules in `doc/`; written during the autonomy experiment.
 - S21: no commit right after finishing; leave changes for his review, then commit when asked.
 - S23: import files whole, never names from them; a name stays qualified by its source.
 - S24: files in `_/` carry a leading `_` in their name, so imports need no alias.
 - S27: blank lines break blocks — API functions grouped by mode, internals by layer (export, sub, helper).
 - S28: `txt` not `text`; `token` names only strings/null; `comment(txt)` adds `//` itself.
 - S30: tests live in `test/`; `test.py` stays the orchestrator; import the package directly, no path tricks; coupled tests share one file.
+- S32: newline belongs to its line; missing final newline is added at file mode.
+- S34: `tokenize(None)->[]`; `tokenize("")->[None]`; `serialize()->None`; `serialize(None)->"\n"`.
+- S33: `Comment` is a public type; plain strings starting `//` are data, never comments; `comment(txt)` writes one.

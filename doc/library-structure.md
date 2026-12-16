@@ -45,6 +45,22 @@ dev/xcsv/
 	versioned don't need a `VERSIONS.md`; they may still want a SPEC (marduk,
 	pybundle and taskview have one).
 
+### Authorship lines
+
+Each dev `README.md` ends with an `## XLib rules` section that says who wrote
+the library and how AI may edit it. There are three cases:
+
+- **AI-written** — an AI authored it; AI may edit it.
+- **Hand-written** — the human authored it; AI should not edit it.
+- **Human-reviewed** — AI writes as faster hands while the human reviews every
+	line and owns the intent; AI may edit it only under the same line-by-line
+	review, not independently.
+
+The last case's standard wording is: *"This library(xcsv) is human-reviewed:
+AI writes as faster hands and the human reviews every line. AI may edit it only
+under that same line-by-line review, not independently. Its spec and its tests
+follow the same process."*
+
 ## Release naming
 
 Released files are `xlib/<library>_<major>_<minor>_<revision>.py`, e.g.

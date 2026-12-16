@@ -485,3 +485,97 @@ feedback was applied.
 > 2. Yes.
 > 3. Choose based on point 1.
 > 4. Choose based on point 1.
+
+## S32 — 2026-12-15
+
+> I feel like the distinction between an empty line and a line with None is irrelevant in the raw mode. Raw mode doesn't know or care how many tokens there should be, so treating None as [] makes sense.
+> The one edge case to be careful of is what to do about the very last newline. I'd say that a newline is generally part of the line, so the very last newline doesn't immediately mean an empty line.
+> This also implies that if a file is entirely lacking a final newline, then that should be transparently added once we get to a mode where it matters.
+
+## S33 — 2026-12-15
+
+> It seems there's currently a conflict regarding what exactly a comment is.
+> Serialize needs to know what is or isn't a comment, because adding something that starts with // in quotes is different from adding a comment.
+> Tokenize has a similar concern, since reading from the stream, the knowledge of what is a comment might disappear.
+> I'd want comments to not be an issue for an average consumer, but I also want them handled properly when writing, so that they can actually be written purposefully.
+> Currently it seems the code forces a trade - either everything starting with // is a comment, or nothing is.
+
+## S34 — 2026-12-15
+
+> I'd say the empty string situation needs tweaking.
+> The right mapping is:
+> *tokenize(None) -> []
+> *tokenize("") -> [None]
+> *tokenize(",") -> [None,None]
+>
+> This removed the 2-to-1 mapping and thus makes everything roundtrippable.
+
+## S35 — 2026-12-16
+
+> In _serialize, I'd move the serialize function above comment, since comment is meant to be used with it. It's the same reason that puts helpers below - reading helpers means not having the context that they're relevant in.
+> I see that comments are not encoded. That might be the right solution, but let's analyze it to be sure.
+>
+> Is it reasonably possible to have the definition of value automatically match with what's checked in _encode? If doing so is a hack, it's not worth it, but if an elegant solution exists it would perhaps be an improvement.
+>
+> needs_quote is too long. I'd shorten it and make it more legible by keeping the line, but factoring the conditions into named checks right before.
+> Essentially, needs_quote would become a compressed expression of what is being tested, not how.
+> The how would be separate variables whose purpose is to give things understandable names.
+>
+> I guess I still have doubts about the details of how to escape slashes, but I'm not necessarily sure if I know what improvement would look like or whether the current form is really bad, or just something I don't fully understand.
+> The key insight is to think about why we escape slashes. We escape them because some of the things CSV depends on are encoded in that way.
+> So really we don't care about slashes at all, we care about the underlying characters: newline, carriage return, quotation mark.
+> Even slashes themselves don't necessarily need to be escaped. The escaping is just a way to defeat parsers that convert a slash + something into a codepoint, not a general need to escape everything that contains a literal slash.
+
+## S36 — 2026-12-16
+
+> Something to consider for roundtrippability: non-american unicode like with Boötes and 日本人(or any word with chinese characters really).
+>
+> With that said, chances are we won't have much issue with unicode unless python happens to be triggerhappy.
+
+## S37 — 2026-12-16
+
+> There are some unnecessary spaces after commas. The rule is to not add a space except for readability or grouping. An example of 2 excess spaces:
+> "txt, i = _quoted(line, )"
+> The space before "end" in "return line[idx:end].strip() or None, end" is confusing, because it suggests the part after the or isn't a single group.
+> Add a why comment about the slash thing.
+> There is at least one place where an if is on line line but too long. It's:
+> if not line or line.endswith(","): tokens.append(None)
+> You can gradually see whether there is a derivable logic for how long an if needs to be to fail the "very short" criterion.
+
+## S38 — 2026-12-16
+
+> Generally, I'd say I'm getting too much into the weeds by now. I can't find any substantial faults anymore, so if there are any, it's likely more on the obscure side that I'm unlikely to notice anyway.
+> What saves things for me is that the remaining code is unlikely to require touching those files. If this holds true, the abstraction of the raw layer holds and I can stop thinking about the exact details.
+> This is similar to code I've written myself in the sense that I won't remember every last detail, but if I've done a good enough job I won't have to.
+> If I could somehow believe that a piece of code never needs to be read again, I would not care about its structure. The reason I care is that in practice that's not something I can rely on.
+>
+> Is the raw layer done with this? Assuming we treat it as a useful piece on its own, it should be enough for a release if it's fully done.
+
+## S39 — 2026-12-16
+
+> 1. You can commit.
+> 2. You can add documentation. Explain the readme issue.
+> 3. I'd say remove the old ones, since they're not in use anywhere as far as we know.
+> 4. Have it run test.py.
+>
+> About comment edges:
+> *Trimmed whitespace - I'm fine with that.
+> *Directly constructed Comment with newline - would moving the validation into the constructor fix it, or would that break something?
+
+## S40 — 2026-12-16
+
+> I guess don't commit before we finish this discussion.
+
+## S41 — 2026-12-16
+
+> "This library(xcsv) is hand-written and reviewed line by line. AI acts as hands
+> under that review and does not edit it independently.
+> Its spec and its tests follow the same process."
+>
+> This is slightly confusing. I'd say there needs to be standard phrasing for the case between "hand-written" and "ai-written", since right now it kind of says that it's hand-written and also that it isn't.
+
+## S42 — 2026-12-16
+
+> The "middle case" in authorship lines doesn't match with the ordering of the cases. Should be "The last case's" since it is last in that list.
+>
+> Making a release and committing would be fine now.

@@ -38,7 +38,7 @@ NOT_TESTS = [
 # that suite is what the model runs and what the episode's checker exercises. Those files
 # are not this repository's tests and no runner here is supposed to reach them, so the
 # whole tree is excluded rather than every episode being listed above.
-NOT_TEST_TREES = ("tools/modelbench/episodes/",)
+NOT_TEST_TREES = ("tools/modelbench/episodes/", "dev/xcsv/old/")
 
 def test_every_suite_the_runner_lists_exists():
 	for suite in run_tests.SUITES:
@@ -46,7 +46,13 @@ def test_every_suite_the_runner_lists_exists():
 
 def test_every_suite_holds_at_least_one_test():
 	for suite in run_tests.SUITES:
-		found = list((ROOT / suite).glob("test_*.py"))
+		folder = ROOT / suite
+		runner = folder / "test.py"
+		if runner.is_file():
+			xtest.contains("__main__", runner.read_text(encoding="utf-8"),
+				f"{suite}/test.py cannot be run on its own")
+			continue
+		found = list(folder.glob("test_*.py"))
 		xtest.true(found, f"{suite} is listed but holds no test file")
 
 def test_every_test_file_is_in_a_suite_or_a_listed_exception():
@@ -79,6 +85,11 @@ def test_the_runner_reaches_every_suite_it_lists():
 	# list that the runner cannot load is a suite that silently does nothing.
 	for suite in run_tests.SUITES:
 		folder = ROOT / suite
+		runner = folder / "test.py"
+		if runner.is_file():
+			xtest.contains("__main__", runner.read_text(encoding="utf-8"),
+				f"{suite}/test.py cannot be run on its own")
+			continue
 		files = [str(p) for p in sorted(folder.glob("test_*.py"))]
 		xtest.true(files, f"{suite} holds no test file")
 		# The internal, because the public `run` also runs them, and the

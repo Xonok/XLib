@@ -1,11 +1,11 @@
 [
-	["", []],
-	["\n", []],
-	["\r", []],
-	["\r\n", []],
-	[" ", []],
-	["\t", []],
-	[" \n", []],
+	["", [null]],
+	["\n", [null]],
+	["\r", [null]],
+	["\r\n", [null]],
+	[" ", [null]],
+	["\t", [null]],
+	[" \n", [null]],
 	["a", ["a"]],
 	["a\n", ["a"]],
 	["a\r", ["a"]],
@@ -88,7 +88,10 @@
 	["\"a\" b", {"error": "ValueError"}],
 	["\"a\"//x", {"error": "ValueError"}],
 	["\"a\" //x", {"error": "ValueError"}],
-	[null, {"error": "TypeError"}],
+	[null, []],
 	[0, {"error": "TypeError"}],
-	[["a"], {"error": "TypeError"}]
+	[["a"], {"error": "TypeError"}],
+	["Boötes\n", ["Boötes"]],
+	["日本人\n", ["日本人"]],
+	["\"日,本\"\n", ["日,本"]]
 ]
