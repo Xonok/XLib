@@ -579,3 +579,89 @@ feedback was applied.
 > The "middle case" in authorship lines doesn't match with the ordering of the cases. Should be "The last case's" since it is last in that list.
 >
 > Making a release and committing would be fine now.
+
+## S43 — 2026-12-21
+
+> Let's see. The table mode needs to essentially consist of:
+> *A write method that takes in a schema and kw args for the key-value mapping.
+> *A read method that takes in a schema and returns a dict.
+>
+> One constraint is that the schema is essentially a mapping between positional and key-based systems.
+
+## S44 — 2026-12-21
+
+> 1. Read takes a raw line and internally uses tokenize, unless there's something to gain from passing it tokens directly.
+> 2. The table layer should have a helper for reading the schema line, probably. For anything not too complicated this should be enough.
+> 3. Line must exactly match schema, except comments don't count and lines with only a comment don't count either. This error can be suppressed by a specific flag, in which case any structural error would end up in the dictionary with a specific key.
+> The reading still emits values by line as a dict, with comments as a specific key unlikely to be written by accident. Whether comments are in the dict or not should be a flag, but I'm not sure which way the default should be. Let's say for roundtrippability it should be that they do remain in.
+> Keys that start with _ don't count for the mandatory columns. When reading, a schema that doesn't include them will simply make the output not return those columns.
+> 4. Comments handled as described above. Headers are a data issue, so they can't be standardized in content. Reschema is not an issue at this stage, since I'm assuming
+
+## S45 — 2026-12-21
+
+> 1. The schema helper returns the whole schema, including keys that start with underscores. Perhaps it should have an optional flag to not return the underscore ones, since the obvious next step for those who don't care is to drop those by filtering. Might as well allow the filtering as an option in the helper itself.
+> 2. In order to keep the keys in data separate from the details of xcsv, I'd say any key that xcsv inserts on its own starts and ends with double underscore. This includes: error, comment
+> Error messages are specifically for structural errors, i.e. errors specific to xcsv. Any more generic errors fall through and stop the program as usual.
+> The error is a string.
+> Structural errors need to be specific to xcsv, so error types will have to be defined, with CSVError(also defined here) as base.
+> 3. Read should return a dict as usual. The alternative would be skipping, but I'm not sure whether that could be kept convenient, as it might result in situations where nothing at all is returned if the last line is a comment. Therefore, if that risk will be there anyway, might as well return a dict for comment lines.
+> 4. Let's see. The constraint here is whether forgetting a key is the kind of error that's easy to make and hard to catch. XCSV could automatically catch it, but that leaves it unclear how to represent empty fields.
+> I'd say it seems reasonable to require non-optional fields and throw an error if they're not provided. Empty fields can be represented as None, which I assume will ensure they're in the kwargs table.
+> It can write comments as usual, no issue there.
+> It should not write errors, since that creates a confusing situation where it's unclear where errors came from.
+> 5. The header helper just reads a line and tokenizes it. Right now it looks like it could just be a wrapper over tokenize, with no behaviour of its own. Whether it needs behaviour of its own is unclear to me right now.
+
+## S46 — 2026-12-21
+
+> 1. Not mandatory applies to anything starting with _. The idea is that having a key starts with that is the standard way to make optional columns. I did that in hive armada and it worked fine.
+> 2. The dict contains whatever results are available. Missing keys can't be provided, extra values can't be associated with keys, since by definition the associated key isn't in the schema.
+> Hm, maybe the suppression should be a TODO comment with the constraint that we won't do it before there is an actual usecase for it. No need to make it complicated first thing in the morning.
+> 3. All errors specific to xcsv and nothing else. Each particular kind of csv error is a subtype, so it could be caught separately if needed.
+> Overall I want there to be a clean split between errors of wrong input and errors where the xcsv itself broke in some way.
+> Having to track down internal errors in a program is not fun, so the error cases that can be caught should be and should be expressed in a way that makes sense for the domain.
+> This seems to imply that the raw mode functions should have CSV errors too. Let's not do that right now, but TODO comments are fine to add.
+> 4. Extra kwargs are an error, yes. Optionals are anything starting with underscore.
+> Comments carry the full comment text, except the starting // and surrounding whitespace. On this layer, comments don't need a class wrapper and probably shouldn't accept it, to keep things simple.
+> Errors should not be passed back to write: error. If someone wants to do that, they need to remap the key to show that they're doing it intentionally.
+> 5. We'll think about it.
+
+## S47 — 2026-12-21
+
+> 1. Optional headers function mostly as usual. The only way they are different is that a missing value for an optional doesn't break things and that they can be avoided in reading by adjusting the header.
+> Hm, it seems the schema read helper can't be a pure wrapper over tokenize then, since schemas absolutely have to include positional information, but dropping optional headers would shift things.
+> Therefore it seems the schema format must be a list of header-position pairs. Then dropping optional headers doesn't shift anything, which solves some of the edge cases.
+> 2. Raw line.
+> 3. You can think of the names. Just leave a comment so that I'd think them through when I get to review.
+> 4. Okay, let's avoid stripping any extra whitespace in this case. There's no point doing extra work to make things harder to prove correct.
+> 5. We can discuss it.
+
+## S48 — 2026-12-21
+
+> I think schema should just be a dict, to make it easier to use internally.
+> 1. Yes. If the schema provided doesn't include a position, then nothing is returned for that position, since nothing can be. That's intentional.
+> 2. Entirely omitted.
+> 3. Let's make the schema format a dict. Sounds good otherwise.
+
+## S49 — 2026-12-21
+
+> Ah, for writing. In that case yes. It's also an example of why null should be treated as "not specified" instead of "specified, is null".
+
+## S50 — 2026-12-21
+
+> 1. For write, the kwargs need to include all mandatory keys, but their values don't have any such restriction. None is fine to specifically say "I know it's mandatory, but I have nothing to provide."
+> 2. In kwargs, it counts as provided.
+>
+> I'd say "specified, is null" is something that simply can't be distinguished from "not specified". That seems fine.
+
+## S51 — 2026-12-21
+
+> For reading, when a field is required and is available, but null, the results should include it as None.
+
+## S52 — 2026-12-21
+
+> For consistency, read needs to return every key that the schema contains. Failure to return even one is an error, even if that key is optional. This is to avoid inconsistency about what is required. It would be annoying if dictionaries sometimes had a key and sometimes didn't.
+> For writing, every position in the schema needs to be written in some form, even if that form is null. This is to avoid inconsistencies with line length. A truncated line is otherwise harder to distinguish from an intentionally shortened one. Let's just avoid intentionally shortening them, since a couple extra commas are not worth this much effort to avoid.
+
+## S53 — 2026-12-21
+
+> Comment-only lines stay the one exception. If there is anything before the comment, it's not a comment-only line.

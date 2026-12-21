@@ -3,7 +3,7 @@
 **Purpose:** working memory for this rewrite across `/new`, not reviewed by the
 human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
-**Last updated:** 2026-12-16.
+**Last updated:** 2026-12-21.
 
 ## Layout
 
@@ -34,11 +34,12 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Open
 
-- Table mode: short rows, header row, schema-change row; network framing.
+- Table mode (S43–S53): schema = dict `{name: position}`; helper `schema(line,skip_optional=False)` builds it from the header line; `read(line,schema)` tokenizes, maps every schema position (missing position for any key errors; null -> `None`; unmapped/extra positions ignored); comment-only line (only a `Comment` token) returns dict; `write(schema,**kwargs)->line` requires every mandatory key (any value, `None` fine), optional omitted/`None` alike, writes every schema position (empty fields for holes/omitted, length = max position + 1), extra kwargs error, accepts `__comment__` plain text preserving whitespace except `//`, rejects `__error__`; comments default in; `CSVError` subtypes (names TODO for review); suppression/`__error__`, raw-mode errors, reschema deferred.
+- Open: error names, comment flag name, schema-helper empty/duplicate headers.
 
 ## Next
 
-Raw layer released as 1_0_0; next the table layer (S18).
+Table mode design settled S43–S53; next write table API and code (2026-12-21).
 
 ## Standing rules
 
