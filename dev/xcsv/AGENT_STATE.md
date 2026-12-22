@@ -16,7 +16,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 - `xcsv.py`: docstring lists API; imports `_serialize,_table,_tokenize`; aliases/errors bound; wrappers with identical headers (S19).
 - `test.py` imports `test.raw` and `test.table` and calls their tests; `test/raw.py` imports `_serialize`/`_tokenize` and runs the JSON cases; `tools/run_tests.py` runs it from its folder.
 - `_/_table.py`: `CSVError` direct subtypes (RowIncomplete, FieldMissing/Extra/Forbidden, HeaderEmpty/Duplicate, CommentObject, WriteEmpty); `read_schema` rejects empty/duplicate headers; `read`/`write`; `test/table.py` reads `read_schema.json`/`read.json`/`write.json`; committed 2026-12-22.
-- Released `xlib/xcsv_1_0_0.py`; old releases removed; committed 2026-12-16.
+- Released `xlib/xcsv_1_0_0.py` (raw, 2026-12-16) and `xlib/xcsv_1_1_0.py` (table, 2026-12-22); old releases removed.
 
 ## Behavior
 
@@ -39,7 +39,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Next
 
-Table mode done and committed 2026-12-22; SPEC/README updated; next separate type pass or release when asked.
+Table mode done, docs updated and xcsv 1_1_0 released/committed 2026-12-22; next separate type pass when asked.
 
 ## Standing rules
 
