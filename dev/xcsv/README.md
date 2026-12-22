@@ -1,7 +1,8 @@
 # xcsv
 
 A CSV library with `//` comment support, quoting, and schema-aware parsing.
-The public API is the raw layer: CSV lines to tokens and tokens back to lines.
+The public API has two layers: raw CSV lines to tokens and tokens back to
+lines, and table rows to dicts and back through a header-defined schema.
 
 `SPEC.md` has the module map, the data flow, and the invariants.
 

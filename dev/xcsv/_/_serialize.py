@@ -8,6 +8,7 @@ Comment = _tokenize.Comment
 _ESCAPES = str.maketrans({"\\":"\\\\",'"':'""',"\n":"\\n","\r":"\\r"})
 
 # Join values into one CSV line ending with a newline; no values means no line.
+# TODO: use CSVError subtypes for xcsv's input errors.
 def serialize(*values: value) -> line | None:
 	if not values: return None
 	fields = []
@@ -25,7 +26,7 @@ def comment(txt: str) -> Comment:
 	return Comment("//" + txt)
 
 # Encode one value as a CSV field.
-def _encode(value: value, idx: int) -> str:
+def _encode(value:value, idx:int) -> str:
 	if value is None: return ""
 	if not isinstance(value,(str,int,float,bool)):
 		raise TypeError(f"value {idx} must be a string or number, not {type(value).__name__}")

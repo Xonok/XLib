@@ -1,0 +1,18 @@
+[
+	["x,y,z\n", {"a": 0, "b": 1, "c": 2}, true, {"a": "x", "b": "y", "c": "z"}],
+	["x,,z\n", {"a": 0, "b": 1, "c": 2}, true, {"a": "x", "b": null, "c": "z"}],
+	["x,\n", {"a": 0, "_b": 1}, true, {"a": "x", "_b": null}],
+	["\"a,b\",c\n", {"a": 0, "b": 1}, true, {"a": "a,b", "b": "c"}],
+	["x,y,z\n", {"a": 0, "c": 2}, true, {"a": "x", "c": "z"}],
+	["x,y,z\n", {"a": 0}, true, {"a": "x"}],
+	["x,y, // note \n", {"a": 0, "b": 1}, true, {"a": "x", "b": "y", "__comment__": " note"}],
+	["x,y, // note \n", {"a": 0, "b": 1}, false, {"a": "x", "b": "y"}],
+	["// note \n", {"a": 0, "b": 1}, true, {"__comment__": " note"}],
+	["// note \n", {"a": 0, "b": 1}, false, {}],
+	["a,//\n", {"a": 0}, true, {"a": "a", "__comment__": ""}],
+	["x\n", {"a": 0, "b": 1}, true, {"error": "CSVErrorRowIncomplete"}],
+	["x\n", {"a": 0, "_b": 1}, true, {"error": "CSVErrorRowIncomplete"}],
+	["x, // note\n", {"a": 0, "b": 1}, true, {"error": "CSVErrorRowIncomplete"}],
+	["x,y\n", {"a": 0, "b": 1, "c": 2}, true, {"error": "CSVErrorRowIncomplete"}],
+	["x,y\n", {"a": 0, "c": 2}, true, {"error": "CSVErrorRowIncomplete"}]
+]

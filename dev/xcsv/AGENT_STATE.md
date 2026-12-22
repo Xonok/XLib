@@ -3,20 +3,19 @@
 **Purpose:** working memory for this rewrite across `/new`, not reviewed by the
 human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
-**Last updated:** 2026-12-21.
+**Last updated:** 2026-12-22.
 
 ## Layout
 
-`dev/xcsv/`: `xcsv.py` (API), `_/` internals, `test/` (`__init__.py`, `raw.py`), `test.py` (orchestrator), JSON cases, `README.md`, `SPEC.md`, `VERSIONS.md`, `INTENT.md`, `AGENT_STATE.md`, `old/`.
+`dev/xcsv/`: `xcsv.py` (API), `_/` internals, `test/` (`__init__.py`, `raw.py`, `table.py`), `test.py` (orchestrator), JSON cases, `README.md`, `SPEC.md`, `VERSIONS.md`, `INTENT.md`, `AGENT_STATE.md`, `old/`.
 
 ## State
 
 - `_/_tokenize.py`: `line`, `token`, `_ESCAPES`, `Comment`, `tokenize`; helpers `_strip_eol`, `_skip_space`, `_quoted`, `_unquoted`. No imports.
 - `_/_serialize.py`: imports `_tokenize`; `line`, `value = str | int | float | bool | None`; `serialize` returns `None` for no values, else quotes and escapes `\n`/`\r`/`\\`; `comment(txt)` returns `Comment` adding `//`, writes raw, last; bad value raises `TypeError` naming idx.
-- `xcsv.py`: docstring lists `Comment`, `from ._ import _serialize,_tokenize`, own aliases,
-	`Comment = _tokenize.Comment`, wrappers with identical headers (S19).
-- `test.py` imports `test.raw` and calls its four test functions; `test/raw.py`
-	imports `_serialize`/`_tokenize` and runs the JSON cases. `tools/run_tests.py` runs it from its folder.
+- `xcsv.py`: docstring lists API; imports `_serialize,_table,_tokenize`; aliases/errors bound; wrappers with identical headers (S19).
+- `test.py` imports `test.raw` and `test.table` and calls their tests; `test/raw.py` imports `_serialize`/`_tokenize` and runs the JSON cases; `tools/run_tests.py` runs it from its folder.
+- `_/_table.py`: `CSVError` direct subtypes (RowIncomplete, FieldMissing/Extra/Forbidden, HeaderEmpty/Duplicate, CommentObject, WriteEmpty); `read_schema` rejects empty/duplicate headers; `read`/`write`; `test/table.py` reads `read_schema.json`/`read.json`/`write.json`; committed 2026-12-22.
 - Released `xlib/xcsv_1_0_0.py`; old releases removed; committed 2026-12-16.
 
 ## Behavior
@@ -34,12 +33,13 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Open
 
-- Table mode (S43–S53): schema = dict `{name: position}`; helper `schema(line,skip_optional=False)` builds it from the header line; `read(line,schema)` tokenizes, maps every schema position (missing position for any key errors; null -> `None`; unmapped/extra positions ignored); comment-only line (only a `Comment` token) returns dict; `write(schema,**kwargs)->line` requires every mandatory key (any value, `None` fine), optional omitted/`None` alike, writes every schema position (empty fields for holes/omitted, length = max position + 1), extra kwargs error, accepts `__comment__` plain text preserving whitespace except `//`, rejects `__error__`; comments default in; `CSVError` subtypes (names TODO for review); suppression/`__error__`, raw-mode errors, reschema deferred.
-- Open: error names, comment flag name, schema-helper empty/duplicate headers.
+- Open: separate type-check/conversion pass for field/comment values (distinct type error from Comment object).
+- Deferred: reschema, network framing, error suppression/`__error__`; raw-mode CSV errors (TODO comments).
+- Design: INTENT S43–S58; schema dict `{name:position}`; `read_schema`/`read`/`write`; comments `__comment__`; direct `CSVError` subtypes.
 
 ## Next
 
-Table mode design settled S43–S53; next write table API and code (2026-12-21).
+Table mode done and committed 2026-12-22; SPEC/README updated; next separate type pass or release when asked.
 
 ## Standing rules
 
@@ -48,8 +48,7 @@ passes on tests alone. Never ask him to repeat a rule.
 
 - S8: "I wrote it" test; imports expensive; signatures and call graphs first; heavy coverage.
 - S10: minimal docs; define types; factor out; Xonok is the name; record preferences.
-- S11: structure as perceived-complexity cost — one file first, minimal depth,
-	`test.py` adjacent, data separate only when justified.
+- S11: structure as perceived-complexity cost — one file first, minimal depth, `test.py` adjacent, data separate only when justified.
 - S12: keep this file small; names say what, comments why; short guards on one line;
 	one abstraction layer per function; blank lines sparingly; shorter code preferred.
 - S13: implicit abstraction counts — the name must match the body. Short single-
@@ -77,3 +76,4 @@ passes on tests alone. Never ask him to repeat a rule.
 - S32: newline belongs to its line; missing final newline is added at file mode.
 - S34: `tokenize(None)->[]`; `tokenize("")->[None]`; `serialize()->None`; `serialize(None)->"\n"`.
 - S33: `Comment` is a public type; plain strings starting `//` are data, never comments; `comment(txt)` writes one.
+- S54: multi-argument typed defs: no space between arg and type hint or around default values (`read(line:line, schema:schema, comments:bool=True)`).

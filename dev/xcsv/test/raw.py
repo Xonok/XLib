@@ -39,7 +39,7 @@ def test_roundtrip() -> None:
 		assert _serialize.serialize(*roundtrip) == expected, f"{roundtrip!r} serialized to {_serialize.serialize(*roundtrip)!r}, expected {expected!r}"
 
 # Check one tokenizer case: expected tokens, or an object naming the error.
-def _check_tokenize(raw: object, expected: list[_tokenize.token] | dict[str, str]) -> None:
+def _check_tokenize(raw:object, expected:list[_tokenize.token] | dict[str, str]) -> None:
 	if isinstance(expected,dict):
 		try:
 			_tokenize.tokenize(raw)
@@ -52,7 +52,7 @@ def _check_tokenize(raw: object, expected: list[_tokenize.token] | dict[str, str
 	else:
 		raise AssertionError(f"malformed case result {expected!r}")
 # Check one serializer case: expected line, or an object naming the error.
-def _check_serialize(raw: list[object], expected: str | dict[str, str]) -> None:
+def _check_serialize(raw:list[object], expected:str | dict[str, str]) -> None:
 	if isinstance(expected,dict):
 		try:
 			_serialize.serialize(*[_argument(token) for token in raw])

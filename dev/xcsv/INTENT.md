@@ -665,3 +665,58 @@ feedback was applied.
 ## S53 — 2026-12-21
 
 > Comment-only lines stay the one exception. If there is anything before the comment, it's not a comment-only line.
+
+## S54 — 2026-12-21
+
+> For cases where a function has multiple arguments and they have type hints, I'd avoid the space between argument name and type hint.
+> This is to group related information together.
+> For cases where a value is also provided, I'd also remove the spaces between that and the preceding part.
+
+## S55 — 2026-12-21 (table code review annotations)
+
+The human's `#x:` annotations from `dev/xcsv/_/_table.py` and
+`dev/xcsv/test/table.py`, kept verbatim. The code comments themselves were
+removed after the feedback was applied.
+
+**On `_/_table.py`:**
+
+> Names are fine.
+> I guess remove the TODO, since it's speculative anyway. We'll make whatever choices are necessary once they are, and no sooner.
+> rename the comments flag to keep_comments
+> the if tokens is an exit condition. Output is fully predictable if tokens is None, Therefore, guard.
+> this sounds like failure to write instead of not allowed to write.
+> if read as failure to write, leaves confusion - fail why?
+> reword so reads properly.
+> Forbidden fields should be distinct from excess fields in error type.
+
+**On `test/table.py`:**
+
+> test cases should be stored as data when reasonably possible.
+
+## S56 — 2026-12-21 (more table review annotations)
+
+More `#x:` annotations from `dev/xcsv/_/_table.py`, kept verbatim; removed
+after the feedback was applied.
+
+> overall, try to make names easier to read by putting the common part first.
+> if error is last, then the noisy part of the error name is in a different position each time and can't be ignored when skimming.
+> this principle isn't limited to the word Error. In general put the unsurprising parts first, so they'd visually chunk together when multiple lines have similar content.
+> add guard for no tokens in general, to separate it from the comment case.
+> the idea is that different guard cases should not be combined when a simpler preceding guard could be used instead.
+
+## S57 — 2026-12-21 (more `_table` review annotations)
+
+> names could be sorted futher. For example by treating Field and Row as the next level after Error.
+> short enough to be one line.
+
+## S58 — 2026-12-21
+
+> 1. Header must not contain empty fields. That needs to be a straight error.
+> Duplicate headers also not okay.
+> Each specific error type needs to be a subtype of the main one. No hierarchy needed beyond that.
+> 2. Add an error for the Comment object in particular, but as a separate pass also check types for what can be reasonably converted to string. Separate errors for comments and type issues.
+> 3. Let's simply not allow write to return None. Treat cases that would otherwise require that as errors.
+
+## S59 — 2026-12-22
+
+> Update documentation as needed and commit.

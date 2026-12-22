@@ -1,0 +1,11 @@
+[
+	["a,b,c\n", false, {"a": 0, "b": 1, "c": 2}],
+	["a,_b,c\n", false, {"a": 0, "_b": 1, "c": 2}],
+	["a,_b,c\n", true, {"a": 0, "c": 2}],
+	["\"a,b\",c\n", false, {"a,b": 0, "c": 1}],
+	["a,,b\n", false, {"error": "CSVErrorHeaderEmpty"}],
+	["\n", false, {"error": "CSVErrorHeaderEmpty"}],
+	["a,b,a\n", false, {"error": "CSVErrorHeaderDuplicate"}],
+	["a,_b,a\n", true, {"error": "CSVErrorHeaderDuplicate"}],
+	["a,_b,_b\n", true, {"error": "CSVErrorHeaderDuplicate"}]
+]

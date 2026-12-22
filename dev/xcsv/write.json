@@ -1,0 +1,23 @@
+[
+	[{"a": 0, "b": 1, "c": 2}, {"a": "x", "b": "y", "c": "z"}, "x,y,z\n"],
+	[{"a": 0, "b": 1, "c": 2}, {"a": "x", "b": null, "c": "z"}, "x,,z\n"],
+	[{"a": 0, "_b": 1}, {"a": "x"}, "x,\n"],
+	[{"a": 0, "_b": 1, "c": 2}, {"a": "x", "c": "z"}, "x,,z\n"],
+	[{"a": 0, "c": 2}, {"a": "x", "c": "z"}, "x,,z\n"],
+	[{"a": 0}, {"a": null}, "\n"],
+	[{"a": 0}, {"a": 1}, "1\n"],
+	[{"a": 0}, {"a": "a,b"}, "\"a,b\"\n"],
+	[{"a": 0}, {"a": "//x"}, "\"//x\"\n"],
+	[{"a": 0}, {"a": "x", "__comment__": "note"}, "x,//note\n"],
+	[{"a": 0}, {"a": "x", "__comment__": " note"}, "x,// note\n"],
+	[{"a": 0}, {"a": "x", "__comment__": null}, "x\n"],
+	[{}, {"__comment__": "note"}, "//note\n"],
+	[{"a": 0, "b": 1}, {"a": "x"}, {"error": "CSVErrorFieldMissing"}],
+	[{"a": 0, "_b": 1}, {}, {"error": "CSVErrorFieldMissing"}],
+	[{"a": 0}, {"a": "x", "b": "y"}, {"error": "CSVErrorFieldExtra"}],
+	[{"a": 0}, {"a": "x", "__error__": "bad"}, {"error": "CSVErrorFieldForbidden"}],
+	[{"a": 0}, {"__error__": "bad"}, {"error": "CSVErrorFieldForbidden"}],
+	[{"a": 0}, {"a": "x", "__comment__": {"comment": "note"}}, {"error": "CSVErrorCommentObject"}],
+	[{}, {}, {"error": "CSVErrorWriteEmpty"}],
+	[{}, {"__comment__": null}, {"error": "CSVErrorWriteEmpty"}]
+]
