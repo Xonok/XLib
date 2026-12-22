@@ -724,3 +724,8 @@ after the feedback was applied.
 ## S60 — 2026-12-22
 
 > Make a release and commit it.
+
+## S61 — 2026-12-22
+
+> 1. Do this.
+> 2. Right, I mistyped. What I meant is the parser layer. The layer where reschema has any meaning, since it deals with files meant to last long enough that treating them as append-only is sensible.

@@ -18,6 +18,10 @@
 	[{"a": 0}, {"a": "x", "__error__": "bad"}, {"error": "CSVErrorFieldForbidden"}],
 	[{"a": 0}, {"__error__": "bad"}, {"error": "CSVErrorFieldForbidden"}],
 	[{"a": 0}, {"a": "x", "__comment__": {"comment": "note"}}, {"error": "CSVErrorCommentObject"}],
+	[{"a": 0}, {"a": {"comment": "note"}}, {"error": "CSVErrorCommentObject"}],
+	[{"a": 0}, {"a": [1, 2]}, {"error": "CSVErrorValueType"}],
+	[{"a": 0}, {"a": {"x": 1}}, {"error": "CSVErrorValueType"}],
+	[{"a": 0}, {"a": "x", "__comment__": 5}, {"error": "CSVErrorValueType"}],
 	[{}, {}, {"error": "CSVErrorWriteEmpty"}],
 	[{}, {"__comment__": null}, {"error": "CSVErrorWriteEmpty"}]
 ]

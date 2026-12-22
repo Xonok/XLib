@@ -8,6 +8,7 @@ class CSVErrorFieldForbidden(CSVError): pass
 class CSVErrorHeaderEmpty(CSVError): pass
 class CSVErrorHeaderDuplicate(CSVError): pass
 class CSVErrorCommentObject(CSVError): pass
+class CSVErrorValueType(CSVError): pass
 class CSVErrorWriteEmpty(CSVError): pass
 
 # A value's name states its type.
@@ -47,8 +48,6 @@ def read(line:line, schema:schema, keep_comments:bool=True) -> dict[str,token]:
 
 # Write an entry matching schema into one CSV line; every schema position gets a field.
 def write(schema:schema, **kwargs:value) -> line:
-	if isinstance(kwargs.get("__comment__"),_tokenize.Comment):
-		raise CSVErrorCommentObject("__comment__ must be plain text, not a Comment")
 	if "__error__" in kwargs:
 		raise CSVErrorFieldForbidden("writing '__error__' is not allowed")
 	for name in kwargs:
@@ -57,6 +56,7 @@ def write(schema:schema, **kwargs:value) -> line:
 	for name in schema:
 		if not name.startswith("_") and name not in kwargs:
 			raise CSVErrorFieldMissing(f"missing required field {name!r}")
+	_check_types(kwargs)
 	values = [None] * (max(schema.values()) + 1 if schema else 0)
 	for name,pos in schema.items():
 		if name in kwargs:
@@ -67,3 +67,15 @@ def write(schema:schema, **kwargs:value) -> line:
 	if not values:
 		raise CSVErrorWriteEmpty("nothing to write")
 	return _serialize.serialize(*values)
+
+# Check that every supplied value can be written; comment text is plain text, not a Comment.
+def _check_types(kwargs:dict[str,value]) -> None:
+	for name,value in kwargs.items():
+		if value is None: continue
+		if isinstance(value,_tokenize.Comment):
+			raise CSVErrorCommentObject(f"{name!r} must be plain text, not a Comment")
+		if name == "__comment__":
+			if not isinstance(value,str):
+				raise CSVErrorValueType(f"__comment__ must be a string, not {type(value).__name__}")
+		elif not isinstance(value,(str,int,float,bool)):
+			raise CSVErrorValueType(f"field {name!r} must be a string or number, not {type(value).__name__}")

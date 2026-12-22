@@ -15,7 +15,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 - `_/_serialize.py`: imports `_tokenize`; `line`, `value = str | int | float | bool | None`; `serialize` returns `None` for no values, else quotes and escapes `\n`/`\r`/`\\`; `comment(txt)` returns `Comment` adding `//`, writes raw, last; bad value raises `TypeError` naming idx.
 - `xcsv.py`: docstring lists API; imports `_serialize,_table,_tokenize`; aliases/errors bound; wrappers with identical headers (S19).
 - `test.py` imports `test.raw` and `test.table` and calls their tests; `test/raw.py` imports `_serialize`/`_tokenize` and runs the JSON cases; `tools/run_tests.py` runs it from its folder.
-- `_/_table.py`: `CSVError` direct subtypes (RowIncomplete, FieldMissing/Extra/Forbidden, HeaderEmpty/Duplicate, CommentObject, WriteEmpty); `read_schema` rejects empty/duplicate headers; `read`/`write`; `test/table.py` reads `read_schema.json`/`read.json`/`write.json`; committed 2026-12-22.
+- `_/_table.py`: `CSVError` direct subtypes (RowIncomplete, FieldMissing/Extra/Forbidden, HeaderEmpty/Duplicate, CommentObject, ValueType, WriteEmpty); `read_schema` rejects empty/duplicate headers; `read`/`write`; `_check_types` pass; `test/table.py` reads `read_schema.json`/`read.json`/`write.json`; committed 2026-12-22.
 - Released `xlib/xcsv_1_0_0.py` (raw, 2026-12-16) and `xlib/xcsv_1_1_0.py` (table, 2026-12-22); old releases removed.
 
 ## Behavior
@@ -30,16 +30,16 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 - Unicode fields/comments round-trip; only `\n`/`\r` are line breaks and strip matches the tokenizer (S36).
 - `tokenize(None)` is `[]`; `serialize()` is `None` (no line); `serialize(None)` is `"\n"`; everything round-trips (S34).
 - A newline is part of its line: a file's last newline does not start an empty line; a missing final newline is added in the file mode (S32).
+- write fields take str/int/float/bool/None; a Comment object anywhere raises CSVErrorCommentObject, other bad field/comment types raise CSVErrorValueType.
 
 ## Open
 
-- Open: separate type-check/conversion pass for field/comment values (distinct type error from Comment object).
-- Deferred: reschema, network framing, error suppression/`__error__`; raw-mode CSV errors (TODO comments).
+- Deferred: parser layer (reschema, append-only files), network framing, error suppression/`__error__`; raw-mode CSV errors (TODO comments).
 - Design: INTENT S43–S58; schema dict `{name:position}`; `read_schema`/`read`/`write`; comments `__comment__`; direct `CSVError` subtypes.
 
 ## Next
 
-Table mode done, docs updated and xcsv 1_1_0 released/committed 2026-12-22; next separate type pass when asked.
+Type pass written 2026-12-22, awaiting review; next is the parser layer (reschema over append-only files) when asked.
 
 ## Standing rules
 

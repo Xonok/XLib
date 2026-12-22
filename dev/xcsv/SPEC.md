@@ -39,8 +39,8 @@ Table:
 	to one line; `__comment__` writes a trailing comment.
 - Errors: `CSVError` is the base; `CSVErrorRowIncomplete`,
 	`CSVErrorFieldMissing`, `CSVErrorFieldExtra`, `CSVErrorFieldForbidden`,
-	`CSVErrorHeaderEmpty`, `CSVErrorHeaderDuplicate`, `CSVErrorCommentObject` and
-	`CSVErrorWriteEmpty` are direct subclasses.
+	`CSVErrorHeaderEmpty`, `CSVErrorHeaderDuplicate`, `CSVErrorCommentObject`,
+	`CSVErrorValueType` and `CSVErrorWriteEmpty` are direct subclasses.
 
 ## Invariants
 
@@ -74,7 +74,10 @@ Table:
 - `write` requires every schema key not starting `_` to be present (its value may
 	be `None`); optional `_` keys may be omitted. Extra keyword arguments raise
 	`CSVErrorFieldExtra`; `__error__` raises `CSVErrorFieldForbidden`.
+- `write` values must be `str`, `int`, `float`, `bool` or `None`: any other field
+	value raises `CSVErrorValueType`, as does a `__comment__` that is neither
+	`None` nor a string. A `Comment` object anywhere among the values raises
+	`CSVErrorCommentObject` instead of being written raw.
 - `write` emits every position through the highest schema position, filling
-	omitted optional keys, `None` and gaps with empty fields. A `Comment` object
-	in `__comment__` raises `CSVErrorCommentObject`. If there is nothing to write
-	it raises `CSVErrorWriteEmpty`; it never returns `None`.
+	omitted optional keys, `None` and gaps with empty fields. If there is nothing
+	to write it raises `CSVErrorWriteEmpty`; it never returns `None`.

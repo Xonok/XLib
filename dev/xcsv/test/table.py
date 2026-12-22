@@ -10,6 +10,7 @@ _ERRORS = {
 	"CSVErrorFieldExtra":_table.CSVErrorFieldExtra,
 	"CSVErrorFieldForbidden":_table.CSVErrorFieldForbidden,
 	"CSVErrorCommentObject":_table.CSVErrorCommentObject,
+	"CSVErrorValueType":_table.CSVErrorValueType,
 	"CSVErrorWriteEmpty":_table.CSVErrorWriteEmpty,
 }
 

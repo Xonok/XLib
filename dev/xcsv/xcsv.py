@@ -14,7 +14,8 @@ CSVErrorFieldExtra - write got a field the schema does not name.
 CSVErrorFieldForbidden - write got a field it may not write, such as __error__.
 CSVErrorHeaderEmpty - read_schema found an empty header field.
 CSVErrorHeaderDuplicate - read_schema found the same header name twice.
-CSVErrorCommentObject - write got a Comment object in __comment__ instead of plain text.
+CSVErrorCommentObject - write got a Comment object where plain text belongs.
+CSVErrorValueType - write got a field or comment value that cannot be written as text.
 CSVErrorWriteEmpty - write had no field or comment to write.
 """
 from ._ import _serialize,_table,_tokenize
@@ -33,6 +34,7 @@ CSVErrorFieldForbidden = _table.CSVErrorFieldForbidden
 CSVErrorHeaderEmpty = _table.CSVErrorHeaderEmpty
 CSVErrorHeaderDuplicate = _table.CSVErrorHeaderDuplicate
 CSVErrorCommentObject = _table.CSVErrorCommentObject
+CSVErrorValueType = _table.CSVErrorValueType
 CSVErrorWriteEmpty = _table.CSVErrorWriteEmpty
 
 def tokenize(line: line | None) -> list[token]:
