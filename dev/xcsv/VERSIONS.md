@@ -2,6 +2,15 @@
 
 > **Convention:** each entry cites the epiq ref of the release's ticket (e.g. `[ABC1234]`). Entries without a ref were released before this convention.
 
+## 1_1_1 [TSKP7D0]
+
+Write validation fix: `write` now checks the types of every supplied value
+before writing. Fields accept `str`, `int`, `float`, `bool` or `None`; any other
+type raises the new `CSVErrorValueType`. `__comment__` must be plain text, so a
+non-string comment also raises `CSVErrorValueType`, and a `Comment` object
+anywhere among the values raises `CSVErrorCommentObject` instead of being
+written raw. The rest of the `1_1_0` API is unchanged.
+
 ## 1_1_0 [TSKP7D0]
 
 Table-layer release: `read_schema`, `read`, `write`, the `schema` type and the

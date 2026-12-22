@@ -16,7 +16,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 - `xcsv.py`: docstring lists API; imports `_serialize,_table,_tokenize`; aliases/errors bound; wrappers with identical headers (S19).
 - `test.py` imports `test.raw` and `test.table` and calls their tests; `test/raw.py` imports `_serialize`/`_tokenize` and runs the JSON cases; `tools/run_tests.py` runs it from its folder.
 - `_/_table.py`: `CSVError` direct subtypes (RowIncomplete, FieldMissing/Extra/Forbidden, HeaderEmpty/Duplicate, CommentObject, ValueType, WriteEmpty); `read_schema` rejects empty/duplicate headers; `read`/`write`; `_check_types` pass; `test/table.py` reads `read_schema.json`/`read.json`/`write.json`; committed 2026-12-22.
-- Released `xlib/xcsv_1_0_0.py` (raw, 2026-12-16) and `xlib/xcsv_1_1_0.py` (table, 2026-12-22); old releases removed.
+- Released `xlib/xcsv_1_0_0.py` (raw, 2026-12-16), `xlib/xcsv_1_1_0.py` (table, 2026-12-22) and `xlib/xcsv_1_1_1.py` (type check, 2026-12-22); old releases removed.
 
 ## Behavior
 
@@ -39,7 +39,7 @@ human, committed with every xcsv commit (S7). Keep it under 80 lines.
 
 ## Next
 
-Type pass written 2026-12-22, awaiting review; next is the parser layer (reschema over append-only files) when asked.
+Type pass done, xcsv 1_1_1 released/committed 2026-12-22; next is the parser layer (reschema over append-only files) when asked.
 
 ## Standing rules
 
