@@ -13,7 +13,7 @@ stood still.
 
 Terminal contract: TERMINAL.md.
 """
-import argparse,calendar,contextlib,ctypes,datetime,json,math,os,select,signal,shutil,sqlite3,struct,sys,termios,time,urllib.error,urllib.request
+import argparse,calendar,contextlib,ctypes,datetime,fcntl,json,math,os,select,signal,shutil,sqlite3,struct,sys,termios,time,urllib.error,urllib.request
 from pathlib import Path
 
 NAME = "Skynet"
@@ -251,13 +251,10 @@ def _parse_time(text):
 		raise ValueError("time has no timezone")
 	return parsed
 
-def _nearest_utc_midnight(value):
-	"""The UTC midnight closest to `value`; a tie goes to the next one."""
+def _utc_midnight(value):
+	"""The start of `value`'s UTC day: the reset clocktime percentage math assumes."""
 	utc = value.astimezone(datetime.timezone.utc)
-	midnight = utc.replace(hour=0, minute=0, second=0, microsecond=0)
-	if (utc - midnight).total_seconds() >= 43200:
-		midnight += datetime.timedelta(days=1)
-	return midnight
+	return utc.replace(hour=0, minute=0, second=0, microsecond=0)
 
 def days_left(value=None, now=None):
 	"""Days left until the Go subscription's limits refresh.
@@ -319,8 +316,8 @@ def go_quota(credential, now, fetch):
 	if access is None:
 		return {"state": "absent"}
 	try:
-		start = _parse_time(access["startsAt"])
-		end = _nearest_utc_midnight(_parse_time(access["endsAt"]))
+		start = _utc_midnight(_parse_time(access["startsAt"]))
+		end = _utc_midnight(_parse_time(access["endsAt"]))
 		meter = access["meters"]["month"]
 		limit = int(meter["limitMicroCents"])
 		used = int(meter["usedMicroCents"])
@@ -857,10 +854,31 @@ def _load_day_state(state_path, key="go"):
 	value = state.get(key)
 	return value if isinstance(value,dict) else {}
 
-def _write_day_state(state_path, go_state, key="go"):
-	"""Replace the state for `key` atomically, preserving the other keys."""
+@contextlib.contextmanager
+def _state_lock(state_path):
+	"""Serialize state read-modify-write across processes sharing `state_path`."""
+	if state_path is None:
+		yield
+		return
 	path = Path(state_path)
-	path.parent.mkdir(parents=True, exist_ok=True)
+	try:
+		path.parent.mkdir(parents=True, exist_ok=True)
+		fd = os.open(path.parent, os.O_RDONLY)
+	except OSError:
+		yield
+		return
+	try:
+		fcntl.flock(fd, fcntl.LOCK_EX)
+		yield
+	finally:
+		try:
+			fcntl.flock(fd, fcntl.LOCK_UN)
+		finally:
+			os.close(fd)
+
+def _save_day_state(state_path, go_state, key):
+	"""Replace the state for `key`, preserving the other keys; caller holds the lock."""
+	path = Path(state_path)
 	existing = {}
 	try:
 		with open(path, encoding="utf-8") as file:
@@ -871,11 +889,16 @@ def _write_day_state(state_path, go_state, key="go"):
 		existing = {}
 	existing["version"] = 1
 	existing[key] = go_state
-	temporary = path.with_name(path.name + ".tmp")
+	temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
 	with open(temporary,"w", encoding="utf-8") as file:
 		json.dump(existing,file, sort_keys=True)
 		file.write("\n")
 	os.replace(temporary,path)
+
+def _write_day_state(state_path, go_state, key="go"):
+	"""Replace the state for `key` atomically, preserving the other keys."""
+	with _state_lock(state_path):
+		_save_day_state(state_path,go_state,key)
 
 def update_day_state(state_path, go, now, key="go", day_used=None):
 	"""The reading today is measured against, persisted for the next run.
@@ -894,42 +917,43 @@ def update_day_state(state_path, go, now, key="go", day_used=None):
 	"""
 	if go["state"] != "ok":
 		return None
-	stored = _load_day_state(state_path,key)
-	utc = now.astimezone(datetime.timezone.utc)
-	today = utc.date().isoformat()
-	last_used = _number(stored.get("last_used"))
-	baseline = _number(stored.get("day_start_used")) if stored.get("day") == today else None
-	if day_used is not None:
-		baseline = go["used"] - max(0, int(day_used))
-	elif stored.get("period_start") != go["period_start"]:
-		# The provider reset the monthly meter. Keep the day continuous by
-		# carrying the pre-reset spend into the new baseline, so today's share
-		# does not jump back to zero in the middle of the day.
-		if baseline is not None and last_used is not None:
-			baseline -= last_used
-		else:
+	with _state_lock(state_path):
+		stored = _load_day_state(state_path,key)
+		utc = now.astimezone(datetime.timezone.utc)
+		today = utc.date().isoformat()
+		last_used = _number(stored.get("last_used"))
+		baseline = _number(stored.get("day_start_used")) if stored.get("day") == today else None
+		if day_used is not None:
+			baseline = go["used"] - max(0, int(day_used))
+		elif stored.get("period_start") != go["period_start"]:
+			# The provider reset the monthly meter. Keep the day continuous by
+			# carrying the pre-reset spend into the new baseline, so today's share
+			# does not jump back to zero in the middle of the day.
+			if baseline is not None and last_used is not None:
+				baseline -= last_used
+			else:
+				baseline = None
+		elif last_used is not None and go["used"] < last_used:
 			baseline = None
-	elif last_used is not None and go["used"] < last_used:
-		baseline = None
-	if baseline is None:
-		baseline = go["used"]
-	state = {
-		"day": today,
-		"day_start_used": baseline,
-		"last_used": go["used"],
-		"last_seen": int(now.timestamp()),
-		"period_start": go["period_start"],
-	}
-	for field in ("cursor_limit", "other_limit", "period_end", "period_days",
-			"period_months", "period_length", "product"):
-		if field in stored and field not in state:
-			state[field] = stored[field]
-	if state_path is not None:
-		try:
-			_write_day_state(state_path,state,key)
-		except (OSError, TypeError, ValueError):
-			pass
-	return baseline
+		if baseline is None:
+			baseline = go["used"]
+		state = {
+			"day": today,
+			"day_start_used": baseline,
+			"last_used": go["used"],
+			"last_seen": int(now.timestamp()),
+			"period_start": go["period_start"],
+		}
+		for field in ("cursor_limit", "other_limit", "period_end", "period_days",
+				"period_months", "period_length", "product"):
+			if field in stored and field not in state:
+				state[field] = stored[field]
+		if state_path is not None:
+			try:
+				_save_day_state(state_path,state,key)
+			except (OSError, TypeError, ValueError):
+				pass
+		return baseline
 
 def sample_quota(now=None, state_path=None, fetch=None, db_path=None, cursor_config=None, cursor_db_path=None):
 	"""All quotas at one instant, with the day baselines updated.

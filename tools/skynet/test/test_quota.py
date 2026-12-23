@@ -194,15 +194,17 @@ def test_go_parses_the_month_meter_as_integers():
 	go = skynet.go_quota(credential,NOW, _Fetch({GO_URL: _go_response(used=300_000_000)}))
 	xtest.equal((go["limit"], go["used"]), (LIMIT, 300_000_000), "microcents stay integers")
 
-def test_the_subscription_reset_rounds_to_the_nearest_utc_midnight():
+def test_the_period_bounds_snap_to_utc_midnight():
+	# The Go meter resets mid-day at 16:47Z; the percentage math assumes the
+	# reset clocktime is UTC midnight (02:00 local in winter) on the reset date.
 	credential = {"state": "ok", "access": ACCESS, "expires": int(NOW.timestamp() * 1000) + 1000, "server": "https://opencode.ai/console"}
-	for end,expected in (
-		("2026-10-31T16:47:40.000Z", datetime.datetime(2026,11,1, tzinfo=UTC)),
-		("2026-10-31T09:00:00.000Z", datetime.datetime(2026,10,31, tzinfo=UTC)),
-		("2026-10-31T12:00:00.000Z", datetime.datetime(2026,11,1, tzinfo=UTC)),
-	):
-		go = skynet.go_quota(credential,NOW, _Fetch({GO_URL: _go_response(end=end)}))
-		xtest.equal(go["end"], expected, f"{end} rounds to the closer midnight")
+	for end in ("2026-10-31T16:47:40.000Z", "2026-10-31T09:00:00.000Z", "2026-10-31T23:59:59.000Z"):
+		go = skynet.go_quota(credential,NOW, _Fetch({GO_URL: _go_response(
+			start="2026-10-01T16:47:40.000Z", end=end)}))
+		xtest.equal(go["start"], datetime.datetime(2026,10,1,tzinfo=UTC), "the start is assumed at 02:00 local / 00:00Z on its date")
+		xtest.equal(go["end"], datetime.datetime(2026,10,31,tzinfo=UTC), "the reset is assumed at 02:00 local / 00:00Z on its date")
+		xtest.equal(go["period_start"],"2026-10-01T16:47:40.000Z","the raw start is kept to detect the provider reset")
+		xtest.equal((go["end"] - go["start"]).total_seconds() / 86400,30,"the assumed period is whole days")
 
 def test_an_expired_go_token_is_unavailable_without_a_request():
 	credential = {"state": "ok", "access": ACCESS, "expires": int(NOW.timestamp() * 1000) - 1, "server": "https://opencode.ai/console"}
@@ -595,6 +597,39 @@ def test_a_write_failure_still_returns_the_baseline():
 		path.mkdir()
 		baseline = skynet.update_day_state(path, _ok_go(used=123_000_000), _utc(2026,10,26,10))
 	xtest.equal(baseline,123_000_000,"an unwritable state file must not hide today's pace")
+
+def test_a_state_write_does_not_use_a_shared_temp_name():
+	# Two watchers share this file; a fixed quota.json.tmp let one replace the
+	# other's half-written temp and corrupt the state, resetting today to 0%.
+	with tempfile.TemporaryDirectory() as folder:
+		path = Path(folder) / "quota.json"
+		stale = path.with_name("quota.json.tmp")
+		stale.write_text("stale", encoding="utf-8")
+		skynet._write_day_state(path,{"day": "2026-10-26"},"go")
+		xtest.true(stale.exists() and stale.read_text(encoding="utf-8") == "stale",
+			"a shared temp path is left untouched")
+		xtest.equal(_load(path)["go"]["day"],"2026-10-26","the state still lands")
+
+def test_concurrent_state_updates_keep_both_keys():
+	import threading
+	with tempfile.TemporaryDirectory() as folder:
+		path = Path(folder) / "quota.json"
+		with skynet._state_lock(path):
+			started = threading.Event()
+			finished = threading.Event()
+			def writer():
+				started.set()
+				skynet._write_day_state(path, {"n": 1}, "cursor")
+				finished.set()
+			thread = threading.Thread(target=writer)
+			thread.start()
+			started.wait()
+			xtest.true(not finished.wait(0.2), "a second writer waits for the state lock")
+		thread.join()
+		skynet._write_day_state(path, {"n": 2}, "go")
+		saved = _load(path)
+	xtest.true("cursor" in saved and "go" in saved,
+		"serialized read-modify-write keeps both writers' keys")
 
 # --- display ---------------------------------------------------------------
 

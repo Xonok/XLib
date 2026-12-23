@@ -412,6 +412,12 @@ its first read. The subscription reset is rounded to the nearest UTC midnight
 for the period length, because the exact `endsAt` (16:47Z) falls in active
 hours.
 
+**Follow-up 2026-12-23:** both period bounds are snapped to 00:00Z of their
+UTC date for the percentage math, assuming the reset clocktime is 02:00 local
+in winter; the raw `startsAt` remains `period_start` for detecting the
+provider's reset. Concurrent watchers share the state file, so updates are
+serialized under a directory lock with process-unique temp files.
+
 ### Q3 — State location
 
 - **A (recommended).** `~/.local/share/skynet/quota.json`, beside the other

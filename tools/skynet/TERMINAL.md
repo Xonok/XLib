@@ -42,8 +42,9 @@ numbers still add up.
 	source's spend as a percentage of its sustainable daily allowance; Go takes
 	it from the first reading after UTC midnight, while Cursor counts it from
 	its message log. `pace` is the average rate with `%/d`. The subscription
-	reset is rounded to the nearest UTC midnight for the pace, and `(Nd left)`
-	is shown where the source has a known end. A configured source that cannot
+	reset is assumed at 00:00Z of the provider's reset date (02:00 local in
+	winter) for the pace and today budget, and `(Nd left)` is shown where the
+	source has a known end. A configured source that cannot
 	be read shows `?`; one that is not configured is omitted. The read is
 	synchronous with a three-second timeout and a failure never removes a
 	table.

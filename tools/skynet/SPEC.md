@@ -72,17 +72,19 @@ Response fields used:
 | Field | Meaning |
 |---|---|
 | `product` | `go` or `go-plus`; display `Go` or `Go+` |
-| `access.startsAt` | paid period start |
-| `access.endsAt` | paid period end, rounded to the nearest UTC midnight for the pace |
+| `access.startsAt` | paid period start, snapped to 00:00Z of its UTC date for the pace; raw kept as `period_start` |
+| `access.endsAt` | paid period end, snapped to 00:00Z of its UTC date for the pace |
 | `access.meters.month.limitMicroCents` | the period allowance |
 | `access.meters.month.usedMicroCents` | the amount used |
 
 `fiveHour` and `week` are present and are **not** shown (DRAFT Q10 A).
 Microcents are `1 dollar = 100_000_000`; keep the integers and format only at
-render time (DRAFT Q7 A). The period end is rounded to the nearest UTC
-midnight for the pace, with a tie going to the next midnight (the human's
-2026-10-26 convenience ruling). The raw `access.endsAt` is not used for the
-period length; the meter itself still resets when the provider resets `used`.
+render time (DRAFT Q7 A). Both period bounds are snapped to 00:00Z of their
+UTC date for the percentage math — the reset clocktime is assumed to be 02:00
+local in winter rather than the provider's 16:47:40Z (the human's 2026-12-23
+ruling). The raw `access.startsAt` is kept in `period_start` to detect a
+provider reset, and the meter itself still resets when the provider resets
+`used`.
 
 The meter is not the local `session_message.data.cost` column. For
 `opencode-go/deepseek-v4.1-flash` the meter runs at `0.75×` the local list
@@ -220,8 +222,9 @@ which is close enough. `today ?` is only for Go unavailable.
 
 UTC is the day boundary because OpenRouter's free counter and the Go `week`
 meter reset at 00:00Z; the Go `month` meter resets at `access.endsAt`
-(16:47:40Z on 2026-11-24), so the period end is rounded to the nearest UTC
-midnight for the pace rather than treated as the day reset.
+(16:47:40Z on 2026-11-24), so both period bounds are snapped to 00:00Z of
+their UTC date (02:00 local in winter) for the pace rather than treated as
+the day reset.
 
 **File:** `~/.local/share/skynet/quota.json` (JSON, version 1):
 
@@ -404,9 +407,10 @@ independently.
 - **R2.7** 401, 403, network, timeout and JSON errors make Go `unavailable`.
 - **R2.8** Do not parse or display `fiveHour` or `week` in the quota line
 	(DRAFT Q10 A).
-- **R2.9** Round `access.endsAt` to the nearest UTC midnight for the period
-	length, with a tie to the next midnight; the meter's own reset is
-	unchanged.
+- **R2.9** Snap `access.startsAt` and `access.endsAt` to 00:00Z of their
+	respective UTC dates for the period length and pace (the assumed reset
+	clocktime is 02:00 local in winter); keep the raw `startsAt` as
+	`period_start` and leave the meter's own reset unchanged.
 
 ### OpenRouter
 
@@ -448,8 +452,10 @@ independently.
 	dropping to zero; on a new day it starts at the current `used`. A
 	decreasing `used` without a period change restarts at the current `used`.
 - **R5.5** Keep an existing `day_start_used` for the same day.
-- **R5.6** Write atomically; a write failure is not fatal — the current
-	render keeps the baseline, and the next run starts from its first reading.
+- **R5.6** Write atomically under a per-directory lock with a process-unique
+	temp file, so concurrent watchers cannot corrupt or drop each other's
+	state; a write failure is not fatal — the current render keeps the
+	baseline, and the next run starts from its first reading.
 - **R5.7** The state file is per-machine and untracked.
 
 ### Display
@@ -575,6 +581,9 @@ rule ids keep their numbers.
 	per-model correction, not a constant multiplier.
 - The Go meter may lag; the day share moves only when the meter does, so it can
 	jump in a batch rather than smoothly.
+- The Go month meter's actual reset clocktime is mid-day (16:47:40Z); the
+	pace and the today budget assume it resets at 00:00Z on that UTC date
+	(02:00 local in winter).
 - The Go meter is not Zen list price; quota dollars are the meter's unit.
 - OpenRouter's counter is a UTC-day, free-models-only counter.
 - Free usage has no nominal value in either API; "dollars saved by a
